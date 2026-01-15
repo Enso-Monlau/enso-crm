@@ -33,3 +33,7 @@ logs:
 # Access app container shell
 shell:
 	docker-compose exec app bash
+
+# Generate Laravel APP_KEY
+key:
+	docker exec enso_app php artisan key:generate
