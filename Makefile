@@ -1,39 +1,61 @@
-.PHONY: build up down restart logs shell dev start
+.PHONY: install build start stop restart logs shell migrate key
 
-# Build Docker containers
+# ==============================================================================
+# SETUP INICIAL (ejecutar una sola vez al clonar el proyecto)
+# ==============================================================================
+
+# Instalación completa del proyecto
+install: build
+	cp src/.env.example src/.env
+	docker compose up -d
+	docker exec enso_app composer install
+	docker exec enso_app npm install
+	docker exec enso_app php artisan key:generate
+	docker exec enso_app php artisan migrate
+	@echo ""
+	@echo "============================================"
+	@echo "  Instalacion completa!"
+	@echo "  Ejecuta: make start"
+	@echo "  Accede a: http://localhost:8080"
+	@echo "============================================"
+
+# Construir contenedores Docker
 build:
 	docker compose build
 
-# Start containers in detached mode
-up:
-	docker compose up -d
+# ==============================================================================
+# USO DIARIO
+# ==============================================================================
 
-# Run Vite dev server in background (port 5173)
-dev:
-	docker exec -d enso_app bash -c "cd /var/www && npm run dev -- --port 5173 --strictPort"
-
-# Start project (up + dev) - Access: http://localhost:8080
+# Iniciar proyecto (ejecutar cada vez que quieras trabajar)
 start:
 	docker compose up -d
 	docker exec -d enso_app bash -c "cd /var/www && npm run dev -- --port 5173 --strictPort"
 	@echo "App running at http://localhost:8080"
 
-# Stop and remove containers
-down:
-	docker-compose down
+# Detener proyecto
+stop:
+	docker compose down
 
-# Restart containers
-restart:
-	docker-compose down && docker-compose up -d
+# Reiniciar proyecto
+restart: stop start
 
-# View logs
+# ==============================================================================
+# UTILIDADES
+# ==============================================================================
+
+# Ver logs de los contenedores
 logs:
-	docker-compose logs -f
+	docker compose logs -f
 
-# Access app container shell
+# Acceder al shell del contenedor
 shell:
-	docker-compose exec app bash
+	docker exec -it enso_app bash
 
-# Generate Laravel APP_KEY
+# Ejecutar migraciones
+migrate:
+	docker exec enso_app php artisan migrate
+
+# Generar APP_KEY
 key:
 	docker exec enso_app php artisan key:generate
