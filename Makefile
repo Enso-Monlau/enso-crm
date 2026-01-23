@@ -11,7 +11,6 @@ install: build
 	docker exec enso_app composer install
 	docker exec enso_app npm install
 	docker exec enso_app php artisan key:generate
-	docker exec enso_app php artisan migrate
 	@echo ""
 	@echo "============================================"
 	@echo "  Instalacion completa!"
