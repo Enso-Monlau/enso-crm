@@ -28,7 +28,6 @@ backend:
 	$(DOCKER_COMPOSE) up -d --build
 	$(DOCKER_COMPOSE) exec $(APP_CONTAINER) composer install
 	$(DOCKER_COMPOSE) exec $(APP_CONTAINER) php artisan key:generate
-	$(DOCKER_COMPOSE) exec $(APP_CONTAINER) php artisan migrate
 
 frontend:
 	npm install
