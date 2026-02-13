@@ -22,6 +22,6 @@ class City extends Model
 
     public function userData()
     {
-        return $this->hasMany(UserData::class, 'document_type_is', 'id');
+        return $this->hasMany(UserData::class, 'userData_id', 'id');
     }
 }
