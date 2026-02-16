@@ -6,5 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class Email extends Model
 {
-    //
+    use HasFactory;
+
+    protected $fillable = [
+        'user_id',
+        'email',
+        'email_hash',
+    ];
+
+    public $timestamps = true;
 }

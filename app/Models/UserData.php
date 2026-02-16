@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class UserData extends Model
 {
+
+    use HasFactory, SoftDeletes;
     protected $table = 'users_data';
 
     protected $fillable = [
@@ -17,7 +21,7 @@ class UserData extends Model
         'address',
         'postal_code',
         'social_security',
-        'healt_card',
+        'health_card',
         'phone_number',
         'user_id',
         'city_id',
