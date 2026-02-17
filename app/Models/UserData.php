@@ -34,11 +34,15 @@ class UserData extends Model
         'nie',
     ];
 
+    protected $casts = [
+        'birthdate' => 'date',
+    ];
+
     public $timestamps = true;
 
     public function user()
     {
-        //
+        return $this->belongsTo(User::class, 'user_id', 'id');
     }
 
     public function city()
