@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Country extends Model
 {
+    use HasFactory;
     protected $table = 'countries';
 
     protected $fillable = [
@@ -15,8 +18,8 @@ class Country extends Model
 
     public $timestamps = true;
 
-    public function provinces()
+    public function provinces(): HasMany
     {
-        return $this->hasMany(Province::class, 'country_id', 'id');
+        return $this->hasMany(Province::class, 'country_id');
     }
 }

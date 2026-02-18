@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Database\Eloquent\SoftDeletes;
-class UserCourse extends Model
+class UserCourse extends Pivot
 {
     use HasFactory, SoftDeletes;
     protected $table = 'users_courses';
+
+    public $incrementing = true;
 
     protected $fillable = [
         'academic_course',
