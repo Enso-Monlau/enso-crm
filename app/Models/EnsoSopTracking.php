@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EnsoSopTracking extends Model
 {
@@ -19,4 +20,12 @@ class EnsoSopTracking extends Model
     ];
 
     public $timestamps = true;
+
+    public function user(): BelongsTo{
+        return $this->belongsTo(User::class, 'student_id');
+    }
+
+    public function ensoFile(): BelongsTo{
+        return $this->belongsTo(EnsoFile::class, 'file_id');
+    }
 }
