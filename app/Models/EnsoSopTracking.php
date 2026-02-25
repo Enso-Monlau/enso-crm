@@ -16,16 +16,12 @@ class EnsoSopTracking extends Model
         'student_id',
         'tracking_date',
         'notes',
-        'file_id',
     ];
 
     public $timestamps = true;
 
-    public function user(): BelongsTo{
-        return $this->belongsTo(User::class, 'student_id');
+    public function ensoUser(): BelongsTo{
+        return $this->belongsTo(EnsoUser::class, 'student_id');
     }
 
-    public function ensoFile(): BelongsTo{
-        return $this->belongsTo(EnsoFile::class, 'file_id');
-    }
 }

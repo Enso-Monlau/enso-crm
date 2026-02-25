@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Course extends Model
@@ -25,18 +24,27 @@ class Course extends Model
 
     public $timestamps = true;
 
-    public function trainingArea(): BelongsTo{
+    public function trainingArea(): BelongsTo
+    {
         return $this->belongsTo(TrainingArea::class, 'training_area_id');
     }
 
-    public function center(): BelongsTo{
+    public function center(): BelongsTo
+    {
         return $this->belongsTo(Center::class, 'center_id');
     }
 
-    public function users(): BelongsToMany{
+    public function users(): BelongsToMany
+    {
         return $this->belongsToMany(User::class, 'users_courses')
-        ->using(UserCourse::class)
-        ->withPivot(['id', 'academic_course', 'role_id', 'year_level', 'is_withdrawn'])
-        ->withTimestamps();
+            ->using(UserCourse::class)
+            ->withPivot(['id', 'academic_course', 'role_id', 'year_level', 'is_withdrawn'])
+            ->withTimestamps();
     }
+
+    public function collections(): BelongsToMany
+    {
+        return $this->belongsToMany(EnsoCollection::class, 'enso_course_collections', 'course_id', 'collection_id');
+    }
+
 }

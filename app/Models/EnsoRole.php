@@ -4,23 +4,20 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class EnsoTutor extends Model
+class EnsoRole extends Model
 {
     use HasFactory;
 
     protected $fillable = [
-        'role_id',
         'name',
-        'last_name_1',
-        'last_name_2',
-        'birthdate',
-        'dni',
-        'address',
-        'postal_code',
-        'phone_number',
-        'email',
+        'description',
     ];
 
     public $timestamps = true;
+
+    public function ensoUsers(): HasMany{
+        return $this->hasMany(EnsoUser::class, 'role_id');
+    }
 }
