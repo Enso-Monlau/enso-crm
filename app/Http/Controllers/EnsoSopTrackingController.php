@@ -12,7 +12,8 @@ class EnsoSopTrackingController extends Controller
      */
     public function index()
     {
-        $tracking = EnsoSopTracking::all();
+        $tracking = EnsoSopTracking::with(['student', 'file'])
+        ->get();
         return response()->json($tracking);
     }
 
@@ -26,14 +27,6 @@ class EnsoSopTrackingController extends Controller
             ->orderBy('tracked_at', 'desc')
             ->get();
         return response()->json($trackings);
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
     }
 
     /**
@@ -57,7 +50,8 @@ class EnsoSopTrackingController extends Controller
      */
     public function show(string $id)
     {
-        //
+        $sopTracking = EnsoSopTracking::with(['student', 'file'])->findOrFail($id);
+        return response()->json($sopTracking);
     }
 
     /**
@@ -73,7 +67,14 @@ class EnsoSopTrackingController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        //
+        $sopTracking = EnsoSopTracking::findOrFail($id);
+        $request->validate([
+            'student_id' => 'required|exists:enso_users,id',
+            'tracking_date' => 'required|date',
+            'notes' => 'required|string',
+        ]);
+        $sopTracking->update($request->all());
+        return response()->json($sopTracking);
     }
 
     /**
@@ -81,6 +82,8 @@ class EnsoSopTrackingController extends Controller
      */
     public function destroy(string $id)
     {
-        //
+        $sopTracking = EnsoSopTracking::findOrFail($id);
+        $sopTracking->delete();
+        return redirect()->route('sop-tracking.index')->with('success', 'SOP tracking entry deleted successfully');
     }
 }

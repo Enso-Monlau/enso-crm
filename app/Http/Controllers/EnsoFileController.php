@@ -8,22 +8,6 @@ use App\Models\EnsoFile;
 class EnsoFileController extends Controller
 {
     /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        //
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
      * Store a newly created resource in storage.
      */
     public function store(Request $request)
@@ -64,7 +48,8 @@ class EnsoFileController extends Controller
      */
     public function show(string $id)
     {
-        //
+        $file = EnsoFile::findOrFail($id);
+        return response()->json($file);
     }
 
     /**
@@ -72,7 +57,8 @@ class EnsoFileController extends Controller
      */
     public function edit(string $id)
     {
-        //
+        $file = EnsoFile::findOrFail($id);
+        return view('files.edit', compact('file'));
     }
 
     /**
@@ -80,7 +66,15 @@ class EnsoFileController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        //
+        $request->validate([
+            'owner_id'   => 'required|exists:enso_users,id',
+            'table_name' => 'required|string',
+            'fk_id'      => 'required|integer',
+            'type'       => 'nullable|string'
+        ]);
+        $file = EnsoFile::findOrFail($id);
+        $file->update($request->only(['owner_id', 'table_name', 'fk_id', 'type']));
+        return response()->json($file);
     }
 
     /**
@@ -88,6 +82,8 @@ class EnsoFileController extends Controller
      */
     public function destroy(string $id)
     {
-        //
+        $file = EnsoFile::findOrFail($id);
+        $file->delete();
+        return redirect()->route('files.index')->with('success', 'File deleted successfully');
     }
 }
