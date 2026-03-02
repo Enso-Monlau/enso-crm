@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EnsoMessageRecipient extends Model
 {
@@ -20,5 +21,16 @@ class EnsoMessageRecipient extends Model
     ];
 
     public $timestamps = false;
+
+
+    public function recipient(): BelongsTo{
+        return $this->belongsTo(EnsoUser::class, 'recipient_id');
+    }
+    public function message(): BelongsTo{
+        return $this->belongsTo(EnsoMessage::class, 'message_id');
+    }
+    public function recipientType(): BelongsTo{
+        return $this->belongsTo(EnsoRecipientType::class, 'recipient_type_id');
+    }
 
 }

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class EnsoMessage extends Model
 {
@@ -14,17 +15,17 @@ class EnsoMessage extends Model
         'sender_id',
         'subject_message',
         'body',
-        'file_id',
     ];
 
-    const CREATED_AT = 'date_sent';
+    const CREATED_AT = 'sent_at';
     const UPDATED_AT = null;
 
     public function sender(): BelongsTo{
-        return $this->belongsTo(User::class, 'sender_id');
+        return $this->belongsTo(EnsoUser::class, 'sender_id');
     }
 
-    public function ensoFile(): BelongsTo{
-        return $this->belongsTo(EnsoFile::class, 'file_id');
+    //message recipient
+    public function recipients(): HasMany{
+        return $this->hasMany(EnsoMessageRecipient::class, 'message_id');
     }
 }

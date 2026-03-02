@@ -52,8 +52,5 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
-    public function ensoFiles(): HasMany{
-        return $this->hasMany(EnsoFile::class, 'student_id');
-    }
-
+    
 }

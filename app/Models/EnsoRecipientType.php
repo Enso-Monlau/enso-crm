@@ -11,9 +11,12 @@ class EnsoRecipientType extends Model
     protected $table = 'enso_recipient_type'; //hay que cambiar el nombre en la base de datos y poner enso_recipient_types
 
     protected $fillable = [
-        'recipient_name'
+        'name'
     ];
 
     public $timestamps = false;
 
+    public function messageRecipients(){
+        return $this->hasMany(EnsoMessageRecipient::class, 'recipient_type_id');
+    }
 }
