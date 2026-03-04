@@ -3,8 +3,34 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class EnsoGame extends Model
 {
-    //
+    protected $table = 'enso_games';
+
+    protected $fillable = [
+        'name',
+        'description',
+        'path',
+    ];
+
+    // Un juego puede estar en muchas colecciones (pivot)
+    public function collectionGames(): HasMany
+    {
+        return $this->hasMany(EnsoCollectionGame::class, 'game_id');
+    }
+
+    // Relación many-to-many con colecciones a través del pivot
+    public function collections(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            EnsoCollection::class,
+            'enso_collections_game',
+            'game_id',
+            'collection_id'
+        )->withPivot(['min_errors', 'max_errors', 'min_time', 'max_time'])
+        ->withTimestamps();
+    }
 }
