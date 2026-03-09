@@ -10,33 +10,36 @@ export const TextArea: React.FC<TextAreaProps> = ({
   label, 
   helperText, 
   error, 
-  className, 
+  className = "", 
   ...props 
 }) => {
   return (
-    <div className={`flex flex-col gap-1.5 w-full ${className}`}>
+    <div className={`inline-flex flex-col justify-start items-start gap-1.5 w-full ${className}`}>
       {label && (
-        <label className="text-sm font-medium text-gray-700">
-          {label} {props.required && <span className="text-primary">*</span>}
+        <label className="justify-center text-sm font-medium text-text-body font-sans">
+          {label} {props.required && <span className="text-state-error">*</span>}
         </label>
       )}
       
       <textarea
         className={`
-          w-full min-h-25 px-3 py-2
-          bg-white rounded-md 
-          border border-gray-300 shadow-sm
-          text-sm text-gray-900 placeholder:text-gray-400
-          focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary
-          transition-all duration-200
-          resize-y
-          ${error ? 'border-primary' : ''}
+          self-stretch h-24 px-3 py-2.5
+          bg-bg-card rounded-md shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]
+          outline -outline-offset-1 outline-border-line
+          text-sm text-text-main placeholder:text-text-muted font-normal font-sans
+          focus:outline-2 focus:-outline-offset-2 focus:outline-brand-primary
+          transition-all duration-200 resize-y
+          disabled:bg-bg-app disabled:text-text-muted
+          ${error 
+            ? 'outline-state-error focus:outline-state-error text-state-error bg-state-error-subtle/30' 
+            : ''
+          }
         `}
         {...props}
       />
       
       {(helperText || error) && (
-        <span className={`text-xs ${error ? 'text-primary' : 'text-gray-500'}`}>
+        <span className={`justify-center text-xs font-normal font-sans ${error ? 'text-state-error' : 'text-text-muted'}`}>
           {error || helperText}
         </span>
       )}

@@ -1,64 +1,78 @@
-import React, { useMemo } from 'react';
+import React, { useMemo } from "react";
 
 interface ProgressBarProps {
-  startDate: string | Date;
-  endDate: string | Date;
-  className?: string;
-  showLabels?: boolean; 
-  height?: 'sm' | 'md'; 
+    startDate: string | Date;
+    endDate: string | Date;
+    className?: string;
+    leftLabel?: React.ReactNode;
+    rightLabel?: React.ReactNode;
+    showDefaultLabels?: boolean;
 }
 
-export const ProgressBar: React.FC<ProgressBarProps> = ({ 
-  startDate, 
-  endDate, 
-  className = '',
-  showLabels = false,
-  height = 'md'
+export const ProgressBar: React.FC<ProgressBarProps> = ({
+    startDate,
+    endDate,
+    className = "",
+    leftLabel,
+    rightLabel,
+    showDefaultLabels = false,
 }) => {
-  
-  const progressData = useMemo(() => {
-    const start = new Date(startDate).getTime();
-    const end = new Date(endDate).getTime();
-    const now = new Date().getTime();
+    const progressData = useMemo(() => {
+        const start = new Date(startDate).getTime();
+        const end = new Date(endDate).getTime();
+        const now = new Date().getTime();
 
-    if (isNaN(start) || isNaN(end) || start > end) {
-      return { percentage: 0, daysLeft: 0, status: 'error' };
-    }
+        if (isNaN(start) || isNaN(end) || start > end) {
+            return { percentage: 0, daysLeft: 0, status: "error" };
+        }
 
-    const totalDuration = end - start;
-    const elapsed = now - start;
+        const totalDuration = end - start;
+        const elapsed = now - start;
 
-    let percentage = (elapsed / totalDuration) * 100;
-    
-    percentage = Math.min(Math.max(percentage, 0), 100);
+        let percentage = (elapsed / totalDuration) * 100;
 
-    const msPerDay = 1000 * 60 * 60 * 24;
-    const daysLeft = Math.ceil((end - now) / msPerDay);
+        percentage = Math.min(Math.max(percentage, 0), 100);
 
-    const colorClass = "bg-primary";
+        const msPerDay = 1000 * 60 * 60 * 24;
+        const daysLeft = Math.ceil((end - now) / msPerDay);
 
-    return { percentage, daysLeft, colorClass };
-  }, [startDate, endDate]);
+        return { percentage, daysLeft };
+    }, [startDate, endDate]);
 
-  const heightClass = height === 'sm' ? 'h-1.5' : 'h-2.5';
+    const displayLeftLabel =
+        leftLabel ||
+        (showDefaultLabels
+            ? progressData.daysLeft > 0
+                ? `${progressData.daysLeft} días restantes`
+                : "Expirado"
+            : null);
+    const displayRightLabel =
+        rightLabel ||
+        (showDefaultLabels ? `${Math.round(progressData.percentage)}%` : null);
 
-  return (
-    <div className={`w-full ${className}`}>
-      
-      {showLabels && (
-        <div className="flex justify-between mb-1 text-xs font-medium text-text-secondary">
-          <span className={progressData.daysLeft < 30 ? "text-primary font-medium" : ""}>
-            {progressData.daysLeft > 0 ? `${progressData.daysLeft} días restantes` : 'Expirado'}
-          </span>
+    return (
+        <div
+            className={`inline-flex flex-col justify-center items-start gap-2 w-full ${className}`}
+        >
+            {(displayLeftLabel || displayRightLabel) && (
+                <div className="w-full flex justify-between items-center">
+                    <div
+                        className={`text-xs font-normal font-sans ${progressData.daysLeft < 30 && showDefaultLabels ? "text-state-warning" : "text-text-body"}`}
+                    >
+                        {displayLeftLabel}
+                    </div>
+                    <div className="text-xs font-normal font-sans text-text-body text-right">
+                        {displayRightLabel}
+                    </div>
+                </div>
+            )}
+
+            <div className="w-full h-1 bg-border-line rounded-full overflow-hidden">
+                <div
+                    className="h-full bg-brand-primary transition-all duration-500 ease-out rounded-full"
+                    style={{ width: `${progressData.percentage}%` }}
+                />
+            </div>
         </div>
-      )}
-
-      <div className={`w-full bg-gray-200 ${heightClass} overflow-hidden`}>
-        <div 
-          className={`${heightClass} ${progressData.colorClass} transition-all duration-500 ease-out`} 
-          style={{ width: `${progressData.percentage}%` }}
-        />
-      </div>
-    </div>
-  );
+    );
 };

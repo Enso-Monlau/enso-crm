@@ -10,6 +10,7 @@ interface AsyncSelectProps {
   label?: string;
   placeholder?: string;
   helperText?: string;
+  error?: string; 
   icon?: React.ReactNode;
   
   value?: string; 
@@ -25,6 +26,7 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
   label,
   placeholder = "Search...",
   helperText,
+  error,
   icon,
   value,
   initialDisplayValue = "",
@@ -100,25 +102,29 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
   };
 
   return (
-    <div className="w-full relative inline-flex flex-col justify-center items-start gap-1.5 font-sans" ref={containerRef}>
+    <div className="inline-flex flex-col justify-start items-start gap-2 w-full relative" ref={containerRef}>
       
       {label && (
-        <div className="text-gray-700 text-sm font-medium">{label}</div>
+        <label className="self-stretch text-sm font-medium text-text-body font-sans">
+          {label}
+        </label>
       )}
 
       <div 
         className={`
-            self-stretch h-10 px-3 bg-white rounded-md shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] 
-            outline-1 -outline-offset-1 inline-flex items-center gap-3.5 relative
-            ${isOpen ? 'outline-primary ring-1 ring-primary' : 'outline-gray-300'}
-            ${disabled ? 'bg-gray-50 cursor-not-allowed opacity-75' : ''}
+          self-stretch w-full h-10 px-3
+          bg-bg-card rounded-md shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]
+          outline -outline-offset-1 
+          flex items-center gap-2
+          transition-all duration-200
+          
+          ${disabled ? 'bg-bg-app cursor-not-allowed opacity-75' : ''}
+          ${isOpen ? 'outline-2 -outline-offset-2 outline-brand-primary' : 'outline-border-line'}
+          ${error && !isOpen ? 'outline-state-error bg-state-error-subtle/30' : ''}
         `}
       >
-        <div className="w-7 h-7 relative flex justify-center items-center shrink-0">
-          <div className="w-7 h-7 absolute bg-gray-100 rounded-full"></div>
-          <span className="shrink-0 text-stone-400 relative z-10">
-            {icon || <Search size={14} />}
-          </span>
+        <div className="text-text-muted flex justify-center items-center shrink-0">
+          {icon || <Search size={16} />}
         </div>
 
         <input
@@ -130,44 +136,55 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
           }}
           placeholder={placeholder}
           disabled={disabled}
-          className="flex-1 h-full w-full bg-transparent border-none outline-none text-gray-900 text-sm font-normal placeholder:text-gray-400"
+          className={`
+            flex-1 h-full w-full bg-transparent border-none outline-none 
+            text-sm text-text-main font-normal font-sans
+            placeholder:text-text-muted
+            disabled:text-text-muted disabled:cursor-not-allowed
+            ${error ? 'text-state-error' : ''}
+          `}
         />
 
-        <div className="w-5 h-5 flex justify-center items-center shrink-0">
+        <div className="flex justify-center items-center shrink-0 w-5 h-5">
           {loading ? (
-            <Loader2 className="w-4 h-4 text-primary animate-spin" />
-          ) : inputValue ? (
-            <button onClick={handleClear} className="hover:text-red-500 text-gray-300 transition-colors">
+            <Loader2 className="w-4 h-4 text-brand-primary animate-spin" />
+          ) : inputValue && !disabled ? (
+            <button onClick={handleClear} className="text-text-muted hover:text-state-error transition-colors focus:outline-none rounded-sm focus:ring-1 focus:ring-state-error">
                 <XCircle className="w-4 h-4" />
             </button>
           ) : (
-            <ChevronDown className="w-4 h-4 text-gray-300" />
+            <ChevronDown className="w-4 h-4 text-text-muted" />
           )}
         </div>
       </div>
 
       {isOpen && options.length > 0 && (
-        <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-white rounded-md shadow-lg border border-gray-100 py-1 z-50 max-h-60 overflow-y-auto animate-in fade-in slide-in-from-top-1">
+        <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-bg-card rounded-md shadow-lg outline-1 outline-border-line py-1 z-50 max-h-60 overflow-y-auto animate-in fade-in slide-in-from-top-1">
             {options.map((opt) => (
                 <button
                     key={opt.value}
                     onClick={() => handleSelect(opt)}
-                    className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-primary transition-colors flex items-center justify-between group"
+                    className="w-full text-left px-4 py-2 text-sm text-text-main hover:bg-bg-app hover:text-brand-primary transition-colors flex items-center justify-between group"
                 >
-                    <span>{opt.label}</span>
-                    {opt.value === value && <span className="w-1.5 h-1.5 rounded-full bg-primary" />}
+                    <span className="font-sans">{opt.label}</span>
+                    {opt.value === value && <span className="w-1.5 h-1.5 rounded-full bg-brand-primary" />}
                 </button>
             ))}
         </div>
       )}
       
       {isOpen && !loading && inputValue && options.length === 0 && (
-         <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-white rounded-md shadow-lg border border-gray-100 p-3 text-center z-50">
-            <span className="text-xs text-gray-400">No results found</span>
+         <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-bg-card rounded-md shadow-lg outline-1 outline-border-line p-3 text-center z-50">
+            <span className="text-sm font-sans text-text-muted">No results found</span>
          </div>
       )}
 
-      {helperText && <div className="text-gray-500 text-xs font-normal">{helperText}</div>}
+      {(helperText || error) && (
+        <span className={`self-stretch text-xs font-normal font-sans ${error ? 'text-state-error' : 'text-text-muted'}`}>
+          {error || helperText}
+        </span>
+      )}
+      
     </div>
   );
 };

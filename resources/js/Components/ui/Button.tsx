@@ -1,8 +1,7 @@
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost';
-
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'icon-only';
 type IconPosition = 'left' | 'right';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -23,14 +22,16 @@ export const Button: React.FC<ButtonProps> = ({
   ...props 
 }) => {
   
-  const baseStyles = "inline-flex items-center justify-center h-10 px-4 rounded-md font-medium text-sm transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none gap-2.5";
+  const baseStyles = "inline-flex items-center justify-center h-10 font-medium text-sm font-sans transition-all focus:outline-2 focus:-outline-offset-2 focus:outline-brand-primary disabled:opacity-50 disabled:cursor-not-allowed";
   
   const variants = {
-    primary: "bg-primary text-white hover:bg-primary-hover shadow-sm focus:ring-primary/30 border border-transparent",
+    primary: "bg-brand-primary text-white hover:opacity-90 px-4 gap-2.5 rounded-md shadow-sm",
     
-    secondary: "bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 focus:ring-gray-200 shadow-sm",
+    secondary: "bg-brand-surface text-brand-primary outline outline-1 -outline-offset-1 outline-brand-primary hover:bg-brand-primary/10 px-4 gap-2.5 rounded-md",
+  
+    ghost: "bg-transparent text-text-body hover:bg-border-line/50 hover:text-text-main px-2.5 py-1.5 gap-1.5 rounded-md", 
     
-    ghost: "bg-transparent text-primary hover:bg-primary/5 hover:text-primary-hover px-2.5", 
+    'icon-only': "w-10 h-10 bg-brand-surface text-brand-primary rounded-full hover:bg-brand-primary/10 gap-0",
   };
 
   return (
@@ -39,16 +40,18 @@ export const Button: React.FC<ButtonProps> = ({
       disabled={disabled || isLoading}
       {...props}
     >
-      {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+      {isLoading && <Loader2 className="w-4 h-4 animate-spin shrink-0" />}
 
       {!isLoading && icon && iconPosition === 'left' && (
-        <span className="shrink-0">{icon}</span>
+        <span className="shrink-0 flex items-center justify-center">{icon}</span>
       )}
 
-      <span>{children}</span>
+      {variant !== 'icon-only' && children && (
+        <span>{children}</span>
+      )}
 
       {!isLoading && icon && iconPosition === 'right' && (
-        <span className="shrink-0">{icon}</span>
+        <span className="shrink-0 flex items-center justify-center">{icon}</span>
       )}
     </button>
   );
