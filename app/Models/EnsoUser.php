@@ -27,6 +27,18 @@ class EnsoUser extends Model
 
     public $timestamps = true;
 
+    protected $hidden = [
+        'password',
+    ];
+    protected $casts = [
+        'birthdate' => 'date',
+        'password' => 'hashed',
+    ];
+    public function isAzureUser(): bool
+    {
+        return $this->source === 'azure';
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'external_user_id');
