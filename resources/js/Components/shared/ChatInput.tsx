@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Send } from 'lucide-react';
-import { Button } from '../ui/Button'; // ¡Átomo recuperado!
+import { Button } from '../ui/Button'; 
 
 interface ChatInputProps {
   label?: string; 

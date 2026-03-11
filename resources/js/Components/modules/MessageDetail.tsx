@@ -7,7 +7,7 @@ interface MessageDetailProps {
   senderName: string;
   senderEmail: string;
   date: string;
-  content: string; // En la vida real esto podría ser HTML (usarías dangerouslySetInnerHTML)
+  content: string;
 }
 
 export const MessageDetail: React.FC<MessageDetailProps> = ({
@@ -19,7 +19,6 @@ export const MessageDetail: React.FC<MessageDetailProps> = ({
   return (
     <div className="w-full bg-bg-card rounded-lg shadow-sm outline -outline-offset-1 outline-border-line p-6 flex flex-col gap-6">
       
-      {/* Cabecera del correo */}
       <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
         
         <div className="flex items-center gap-4">
@@ -41,12 +40,10 @@ export const MessageDetail: React.FC<MessageDetailProps> = ({
         
       </div>
 
-      {/* Contenido */}
       <div className="text-base text-text-main font-sans leading-relaxed whitespace-pre-wrap">
         {content}
       </div>
 
-      {/* Footer del correo */}
       <div className="flex justify-between items-center border-t border-border-line pt-4 mt-4">
         <span className="text-text-main font-sans text-sm">{date}</span>
         <div className="flex items-center gap-2">

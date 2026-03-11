@@ -23,7 +23,6 @@ export const Tabs: React.FC<TabsProps> = ({
   className = ''
 }) => {
   
-  // Diccionario para el color de la línea inferior según el theme
   const activeBorderColors: Record<TabTheme, string> = {
     brand: 'border-brand-primary',
     fp:    'border-fp-primary',

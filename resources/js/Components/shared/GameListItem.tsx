@@ -8,13 +8,13 @@ interface GameListItemProps {
   variant?: GameListVariant;
   title: string;
   icon?: React.ReactNode;
-  // Valores iniciales para la edición
+
   initialDifficulty?: 'Baja' | 'Media' | 'Alta';
   initialRange?: [number, number];
   initialDuration?: number;
   initialXP?: number;
   
-  onAdd?: () => void; // Para la versión reducida
+  onAdd?: () => void; 
   onSave?: (data: any) => void;
   onDelete?: () => void;
 }
@@ -36,7 +36,6 @@ export const GameListItem: React.FC<GameListItemProps> = ({
 
   const baseStyles = "w-full bg-bg-card rounded-xl shadow-sm outline  -outline-offset-1 outline-border-line overflow-hidden transition-all duration-300";
 
-  // --- CABECERA COMÚN ---
   const Header = (
     <div className="w-full p-4 flex justify-between items-center gap-4">
       <div className="flex items-center gap-4">
@@ -72,14 +71,11 @@ export const GameListItem: React.FC<GameListItemProps> = ({
     <div className={`${baseStyles} ${isExpanded ? 'shadow-md' : ''}`}>
       {Header}
 
-      {/* --- CUERPO DESPLEGADO (EDICIÓN) --- */}
       {isExpanded && (
         <div className="px-6 pb-6 pt-2 border-t border-border-line bg-bg-app/20 flex flex-col gap-8">
           
-          {/* Grid de Configuración */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             
-            {/* 1. Dificultad (Selector tipo Segmented Control) */}
             <div className="flex flex-col gap-3">
               <label className="text-xs font-medium text-text-body flex items-center gap-2">
                 <Gauge size={14} /> Dificultad
@@ -101,7 +97,6 @@ export const GameListItem: React.FC<GameListItemProps> = ({
               </div>
             </div>
 
-            {/* 2. Rango (min-max) */}
             <div className="flex flex-col gap-3">
               <label className="text-xs font-medium text-text-body">Rango (min - max)</label>
               <div className="flex items-center gap-4 h-10 px-2 bg-bg-card rounded-lg outline  outline-border-line">
@@ -113,7 +108,6 @@ export const GameListItem: React.FC<GameListItemProps> = ({
               </div>
             </div>
 
-            {/* 3. Duración */}
             <div className="flex flex-col gap-3">
               <label className="text-xs font-medium text-text-body flex items-center gap-2">
                 <Clock size={14} /> Duración
@@ -124,7 +118,6 @@ export const GameListItem: React.FC<GameListItemProps> = ({
               </div>
             </div>
 
-            {/* 4. Gamificación: XP Reward (Nuevo campo) */}
             <div className="flex flex-col gap-3">
               <label className="text-xs font-medium text-text-body flex items-center gap-2">
                 <Trophy size={14} className="text-brand-primary" /> Recompensa XP
@@ -137,7 +130,6 @@ export const GameListItem: React.FC<GameListItemProps> = ({
 
           </div>
 
-          {/* Acciones del Footer */}
           <div className="flex justify-end gap-3 pt-4 border-t border-border-line/50">
             <Button 
               variant="secondary" 

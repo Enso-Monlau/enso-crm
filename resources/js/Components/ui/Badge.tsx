@@ -2,9 +2,8 @@ import React from 'react';
 
 export type BadgeVariant = 'green' | 'red' | 'gray' | 'blue' | 'yellow';
 
-// 1. Extendemos para aceptar props nativas (title, aria-label, onClick...)
 interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
-  label?: string; // 2. Ahora es opcional
+  label?: string; 
   variant?: BadgeVariant;
   withDot?: boolean; 
 }
@@ -14,7 +13,7 @@ export const Badge: React.FC<BadgeProps> = ({
   variant = 'gray', 
   withDot = true,
   className = '',
-  ...props // Recogemos cualquier otra propiedad (ej: title)
+  ...props 
 }) => {
   
   const styles: Record<BadgeVariant, string> = {
@@ -36,14 +35,12 @@ export const Badge: React.FC<BadgeProps> = ({
         ${styles[variant]}
         ${className} 
       `}
-      {...props} // Inyectamos las props nativas al div principal
+      {...props} 
     >
-      {/* Añadimos shrink-0 al puntito para que no se aplaste nunca */}
       {withDot && (
         <div className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
       )}
       
-      {/* 3. Solo pintamos el texto si realmente nos han pasado un label */}
       {label && (
         <span className="text-center leading-none">{label}</span>
       )}

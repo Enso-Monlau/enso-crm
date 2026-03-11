@@ -21,7 +21,6 @@ export const CalendarMonthGrid: React.FC<CalendarMonthGridProps> = ({
   className = ''
 }) => {
   
-  // Días fijos de la semana
   const weekDays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
   return (
@@ -33,7 +32,6 @@ export const CalendarMonthGrid: React.FC<CalendarMonthGridProps> = ({
         ${className}
       `}
     >
-      {/* 1. Cabecera de los días */}
       <div className="grid grid-cols-7 w-full border-b border-border-line bg-bg-app/30">
         {weekDays.map((dayName) => (
           <div 
@@ -45,7 +43,6 @@ export const CalendarMonthGrid: React.FC<CalendarMonthGridProps> = ({
         ))}
       </div>
 
-      {/* 2. Cuadrícula de los días del mes */}
       <div className="grid grid-cols-7 w-full">
         {days.map((day) => (
           <CalendarDay
@@ -55,7 +52,6 @@ export const CalendarMonthGrid: React.FC<CalendarMonthGridProps> = ({
             isCurrentMonth={day.isCurrentMonth}
             events={day.events}
             onClick={() => onDayClick?.(day.date)}
-            // Aquí es donde se solapan las líneas para hacer el grid perfecto
             className="outline outline-offset-1 outline-border-line"
           />
         ))}

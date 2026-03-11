@@ -8,10 +8,9 @@ export type Stage = 'eso' | 'fp' | 'brand';
 interface CollectionCardProps {
   title: string;
   description: string;
-  stages: Stage[]; // Array para mostrar múltiples badges si es necesario
+  stages: Stage[]; 
   icon?: React.ReactNode;
   
-  // Acciones (si no se pasa la función, el botón no se renderiza)
   onPlay?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;

@@ -9,13 +9,12 @@ export type GameCardVariant = 'normal' | 'reduced' | 'gamified';
 interface GameCardProps {
   variant?: GameCardVariant;
   title: string;
-  category?: string; // Ej: "Memoria", "Lógica"
+  category?: string; 
   description?: string;
   icon?: React.ReactNode;
   
-  // Props extra para la versión gamificada
   xpReward?: number;
-  progress?: number; // 0 a 100
+  progress?: number; 
   isHot?: boolean;
 
   onPlay?: () => void;
@@ -27,7 +26,7 @@ export const GameCard: React.FC<GameCardProps> = ({
   title,
   category = 'Juego',
   description,
-  icon = <Package size={48} />, // Icono por defecto (Box)
+  icon = <Package size={48} />, 
   xpReward = 50,
   progress = 0,
   isHot = false,

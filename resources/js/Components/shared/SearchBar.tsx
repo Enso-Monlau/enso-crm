@@ -3,7 +3,6 @@ import { Search } from 'lucide-react';
 
 type SearchVariant = 'default' | 'compact';
 
-// Extendemos de InputHTMLAttributes para que acepte 'value', 'onChange', etc. nativos de React
 interface SearchBarProps extends React.InputHTMLAttributes<HTMLInputElement> {
   className?: string;
   variant?: SearchVariant;
@@ -19,7 +18,6 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   const isCompact = variant === 'compact';
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // El atajo Ctrl+K ahora "enfoca" el input para empezar a teclear
   useEffect(() => {
     if (isCompact) return;
 
@@ -38,7 +36,6 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
   return (
     <div
-      // Si el usuario hace clic en el borde gris o en el icono, también enfocamos el input
       onClick={() => inputRef.current?.focus()} 
       className={`
         group flex items-center justify-center gap-2.5
@@ -51,12 +48,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         ${className}
       `}
     >
-      {/* Icono Lupa */}
       <div className={`${isCompact ? 'w-5 h-3' : 'w-7 h-4'} flex justify-center items-center text-text-muted group-focus-within:text-brand-primary transition-colors`}>
         <Search size={isCompact ? 14 : 16} strokeWidth={2.5} />
       </div>
 
-      {/* Input Real (Transparente) */}
       <input
         ref={inputRef}
         type="text"
@@ -69,7 +64,6 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         {...props}
       />
 
-      {/* Atajo visual Ctrl+K */}
       {!isCompact && (
         <div className="hidden sm:flex px-1.5 py-0.5 rounded outline -outline-offset-1 outline-border-line bg-bg-card shadow-sm overflow-hidden transition-colors group-hover:bg-white select-none pointer-events-none">
           <span className="text-center justify-center text-text-muted text-[10px] font-light font-sans leading-none tracking-wider">
