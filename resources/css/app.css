@@ -1,11 +1,38 @@
-@import 'tailwindcss';
-
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-@source '../**/*.blade.php';
-@source '../**/*.js';
+@import "tailwindcss";
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans:
+        "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+        "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
+    /* --- COLORES DE MARCA --- */
+    --color-brand-primary: #5d44a6; /*  */
+    --color-brand-surface: #f2f0ff; /*  */
+
+    /* --- COLORES POR ETAPA --- */
+    --color-fp-primary: #00519f; /*  */
+    --color-fp-surface: #e5f0fa; /*  */
+    --color-eso-primary: #35ac59; /*  */
+    --color-eso-surface: #f2f0ff; /*  */
+
+    /* --- NEUTROS Y TIPOGRAFÍA --- */
+    --color-text-main: #1f2937; /*  */
+    --color-text-body: #4b5563; /*  */
+    --color-text-muted: #9ca3af; /*  */
+    --color-bg-app: #f3f4f6; /*  */
+    --color-bg-card: #ffffff; /*  */
+    --color-border-line: #e5e7eb; /*  */
+
+    /* --- ESTADOS DE SISTEMA --- */
+    --color-state-success: #16a34a; /*  */
+    --color-state-success-subtle: #dcfce7; /*  */
+
+    --color-state-warning: #d97706; /*  */
+    --color-state-warning-subtle: #fef3c7; /*  */
+
+    --color-state-error: #dc2626; /*  */
+    --color-state-error-subtle: #fee2e2; /*  */
+
+    --color-state-info: #6b7280; /*  */
+    --color-state-info-subtle: #f3f4f6; /*  */
 }
