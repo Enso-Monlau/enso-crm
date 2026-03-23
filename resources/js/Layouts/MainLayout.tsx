@@ -11,6 +11,7 @@ interface Props {
 export default function MainLayout({ children }: Props) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const { auth } = usePage<PageProps>().props;
+  const userRole = auth?.user?.role ?? null;
 
   return (
     <div className="flex h-screen bg-bg-app font-sans overflow-hidden">
@@ -18,7 +19,7 @@ export default function MainLayout({ children }: Props) {
       <Sidebar 
         isOpen={isSidebarOpen} 
         onClose={() => setIsSidebarOpen(false)} 
-        userRole={auth.user.role}
+        userRole={userRole}
       />
 
       <div className="flex-1 flex flex-col h-full transition-all duration-300 w-full">

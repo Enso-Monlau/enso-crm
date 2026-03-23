@@ -9,7 +9,13 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     const { url, props } = usePage<PageProps>();
-    const { user } = props.auth;
+    // const { user } = props.auth;
+
+    const user = props.auth?.user;
+
+    if (!user) {
+        return null; // o un header minimal si quieres
+    }
 
     const pathnames = url.split("?")[0].split("/").filter((x) => x);
 

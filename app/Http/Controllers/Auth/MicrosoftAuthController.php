@@ -59,6 +59,6 @@ class MicrosoftAuthController extends Controller
             ]
         ]);
 
-        return redirect()->route('dashboard');
+        return redirect()->route('home');
     }
 }

@@ -8,12 +8,7 @@
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.1.18",
-<<<<<<< HEAD
-        "@types/node": "^25.3.5",
-        "@types/react": "^19.2.11",
-=======
         "@types/react": "^19.2.14",
->>>>>>> main
         "@types/react-dom": "^19.2.3",
         "@types/uuid": "^10.0.0",
         "@vitejs/plugin-react": "^5.1.3",
