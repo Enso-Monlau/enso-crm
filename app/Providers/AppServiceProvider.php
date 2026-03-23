@@ -4,7 +4,7 @@ namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
 use SocialiteProviders\Manager\SocialiteWasCalled;
-use SocialiteProviders\Azure\AzureExtendSocialite;
+use SocialiteProviders\Microsoft\MicrosoftExtendSocialite;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -24,7 +24,7 @@ class AppServiceProvider extends ServiceProvider
         // Registrar Azure como driver de Socialite
         $this->app['events']->listen(
             SocialiteWasCalled::class,
-            AzureExtendSocialite::class
+            MicrosoftExtendSocialite::class
         );
     }
 }
