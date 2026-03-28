@@ -6,6 +6,8 @@ services:
       context: ./docker/php
     volumes:
       - .:/var/www/html
+    depends_on:
+      - postgres
     networks:
       - laravel
 
@@ -20,6 +22,23 @@ services:
       - app
     networks:
       - laravel
+    
+  postgres:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_DB: enso
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    networks:
+      - laravel
 
 networks:
   laravel:
+
+volumes:
+  postgres_data:
