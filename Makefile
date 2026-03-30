@@ -17,6 +17,7 @@ help:
 	@echo "  make logs       -> Logs del backend"
 	@echo "  make migrate    -> Ejecuta migraciones"
 	@echo "  make bash       -> Entra al contenedor app"
+	@echo "  make reset-db   -> Borra la BD, recrea contenedores y carga estructura desde el .sql"
 
 # =========================
 # Instalación
@@ -53,3 +54,7 @@ migrate:
 
 bash:
 	$(DOCKER_COMPOSE) exec $(APP_CONTAINER) bash
+
+reset-db:
+	docker compose down -v
+	docker compose up -d

@@ -22,7 +22,7 @@ services:
       - app
     networks:
       - laravel
-    
+
   postgres:
     image: postgres:15
     restart: always
@@ -31,6 +31,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     volumes:
+      - ./database/sql/estructura.sql:/docker-entrypoint-initdb.d/estructura.sql
       - postgres_data:/var/lib/postgresql/data
     ports:
       - "5433:5432"
