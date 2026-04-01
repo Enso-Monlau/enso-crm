@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('enso_tag_relations', function (Blueprint $table) {
             $table->id();
             $table->foreignId('tag_id')
-                ->constrained('enso_tags');
+                ->constrained('enso_tags', 'id', 'fk_enso_tag_relation_tag');
             $table->string('table_name', 50);
             $table->bigInteger('fk_id');
         });

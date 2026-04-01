@@ -13,11 +13,11 @@ return new class extends Migration
     {
         Schema::create('enso_messages_recipients', function (Blueprint $table) {
             $table->foreignId('recipient_id')
-                ->constrained('enso_users');
+                ->constrained('enso_users', 'id', 'fk_enso_mssg_rcp_recipient');
             $table->foreignId('message_id')
-                ->constrained('enso_messages');
+                ->constrained('enso_messages', 'id', 'fk_enso_mssg_rcp_message');
             $table->foreignId('recipient_type_id')
-                ->constrained('enso_recipient_type');
+                ->constrained('enso_recipient_type', 'id', 'fk_enso_mssg_rcp_recipient_type');
             $table->primary(['recipient_id', 'message_id', 'recipient_type_id']);
         });
     }

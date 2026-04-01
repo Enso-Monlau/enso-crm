@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('enso_messages', function (Blueprint $table) {
             $table->id();
             $table->foreignId('sender_id')
-                ->constrained('enso_users');
+                ->constrained('enso_users', 'id', 'fk_enso_messages_sender');
             $table->text('subject');
             $table->text('body');
             $table->timestamp('sent_at', 0);

@@ -13,10 +13,10 @@ return new class extends Migration
     {
         Schema::create('enso_users_games', function (Blueprint $table) {
             $table->foreignId('game_id')
-                ->constrained('enso_collections_games')
+                ->constrained('enso_collections_games', 'id', 'fk_enso_users_games_collection')
                 ->onDelete('cascade');
             $table->foreignId('student_id')
-                ->constrained('enso_users')
+                ->constrained('enso_users', 'id', 'fk_enso_users_games_student')
                 ->onDelete('cascade');
             $table->integer('num_errors');
             $table->integer('duration');

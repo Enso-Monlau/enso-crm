@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('enso_files', function (Blueprint $table) {
             $table->id();
             $table->foreignId('owner_id')
-                ->constrained('enso_users');
+                ->constrained('enso_users', 'id', 'fk_enso_files_owner');
             $table->string('name');
             $table->text('path');
             $table->string('table_name', 100);

@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('enso_sop_tracking', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_id')
-                ->constrained('enso_users');
+                ->constrained('enso_users', 'id', 'fk_enso_sop_tracking_student');
             $table->timestamp('tracking_date', 0);
             $table->text('notes')->nullable();
             $table->timestamps(0);

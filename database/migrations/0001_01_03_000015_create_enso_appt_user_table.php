@@ -13,9 +13,9 @@ return new class extends Migration
     {
         Schema::create('enso_appt_user', function (Blueprint $table) {
             $table->foreignId('appt_id')
-                ->constrained('enso_appointments');
+                ->constrained('enso_appointments', 'id', 'fk_enso_appt_user_appt');
             $table->foreignId('user_id')
-                ->constrained('enso_users');
+                ->constrained('enso_users', 'id', 'fk_enso_appt_user_user');
             $table->primary(['appt_id', 'user_id']);
         });
     }
