@@ -13,11 +13,9 @@ return new class extends Migration {
         Schema::create('enso_collections_games', function (Blueprint $table) {
             $table->id();
             $table->foreignId('collection_id')
-                ->constrained('enso_collections', 'id', 'fk_enso_collections_games_collection')
-                ->onDelete('cascade');
+                ->constrained('enso_collections', 'id', 'fk_enso_collections_games_collection');
             $table->foreignId('game_id')
-                ->constrained('enso_games', 'id', 'fk_enso_collections_games_game')
-                ->onDelete('cascade');
+                ->constrained('enso_games', 'id', 'fk_enso_collections_games_game');
             $table->integer('min_errors')->nullable();
             $table->integer('max_errors')->nullable();
             $table->integer('min_time')->nullable();

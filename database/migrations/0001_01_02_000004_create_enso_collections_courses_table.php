@@ -15,12 +15,10 @@ return new class extends Migration {
             $table->unsignedBigInteger('course_id');
             $table->foreign('collection_id', 'fk_collections_courses_collection')
                 ->references('id')
-                ->on('enso_collections')
-                ->onDelete('cascade');
+                ->on('enso_collections');
             $table->foreign('course_id', 'fk_collections_courses_course')
                 ->references('id')
-                ->on('courses')
-                ->onDelete('cascade');
+                ->on('courses');
             $table->primary(['collection_id', 'course_id'], 'pk_enso_collections_courses');
         });
     }
