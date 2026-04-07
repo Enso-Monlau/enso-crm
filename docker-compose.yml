@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
   app:
     build:
@@ -31,7 +29,9 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     volumes:
-      - ./database/sql/estructura.sql:/docker-entrypoint-initdb.d/estructura.sql
+      - ./docker/postgres/00-init-roles.sql:/docker-entrypoint-initdb.d/00-init-roles.sql
+      - ./docker/postgres/01-init-extensions.sql:/docker-entrypoint-initdb.d/01-init-extensions.sql
+      - ./database/sql/02-estructura.sql:/docker-entrypoint-initdb.d/02-estructura.sql
       - postgres_data:/var/lib/postgresql/data
     ports:
       - "5433:5432"

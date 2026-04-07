@@ -66,6 +66,7 @@ SELECT unaccent($1);
 $_$;
 
 
+ALTER FUNCTION public.unaccent_immutable(text) OWNER TO tic;
 
 SET default_tablespace = '';
 
@@ -91,6 +92,7 @@ CREATE TABLE public.audit_logs (
 );
 
 
+ALTER TABLE public.audit_logs OWNER TO tic;
 
 --
 -- Name: audit_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -104,6 +106,7 @@ CREATE SEQUENCE public.audit_logs_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.audit_logs_id_seq OWNER TO tic;
 
 --
 -- Name: audit_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -123,6 +126,7 @@ CREATE TABLE public.cache (
 );
 
 
+ALTER TABLE public.cache OWNER TO tic;
 
 --
 -- Name: cache_locks; Type: TABLE; Schema: public; Owner: tic
@@ -135,6 +139,7 @@ CREATE TABLE public.cache_locks (
 );
 
 
+ALTER TABLE public.cache_locks OWNER TO tic;
 
 --
 -- Name: centers; Type: TABLE; Schema: public; Owner: tic
@@ -152,6 +157,7 @@ CREATE TABLE public.centers (
 );
 
 
+ALTER TABLE public.centers OWNER TO tic;
 
 --
 -- Name: centers_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -165,6 +171,7 @@ CREATE SEQUENCE public.centers_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.centers_id_seq OWNER TO tic;
 
 --
 -- Name: centers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -186,6 +193,7 @@ CREATE TABLE public.cities (
 );
 
 
+ALTER TABLE public.cities OWNER TO tic;
 
 --
 -- Name: cities_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -199,6 +207,7 @@ CREATE SEQUENCE public.cities_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.cities_id_seq OWNER TO tic;
 
 --
 -- Name: cities_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -232,6 +241,7 @@ CREATE TABLE public.companies (
 );
 
 
+ALTER TABLE public.companies OWNER TO tic;
 
 --
 -- Name: companies_addresses; Type: TABLE; Schema: public; Owner: tic
@@ -251,6 +261,7 @@ CREATE TABLE public.companies_addresses (
 );
 
 
+ALTER TABLE public.companies_addresses OWNER TO tic;
 
 --
 -- Name: companies_addresses_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -264,6 +275,7 @@ CREATE SEQUENCE public.companies_addresses_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.companies_addresses_id_seq OWNER TO tic;
 
 --
 -- Name: companies_addresses_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -288,6 +300,7 @@ CREATE TABLE public.companies_addresses_backup (
 );
 
 
+ALTER TABLE public.companies_addresses_backup OWNER TO tic;
 
 --
 -- Name: companies_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -301,6 +314,7 @@ CREATE SEQUENCE public.companies_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.companies_id_seq OWNER TO tic;
 
 --
 -- Name: companies_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -329,6 +343,7 @@ CREATE TABLE public.companies_backup (
 );
 
 
+ALTER TABLE public.companies_backup OWNER TO tic;
 
 --
 -- Name: company_contacts; Type: TABLE; Schema: public; Owner: tic
@@ -354,6 +369,7 @@ CREATE TABLE public.company_contacts (
 );
 
 
+ALTER TABLE public.company_contacts OWNER TO tic;
 
 --
 -- Name: company_contacts_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -367,6 +383,7 @@ CREATE SEQUENCE public.company_contacts_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.company_contacts_id_seq OWNER TO tic;
 
 --
 -- Name: company_contacts_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -399,6 +416,7 @@ CREATE TABLE public.company_contacts_backup (
 );
 
 
+ALTER TABLE public.company_contacts_backup OWNER TO tic;
 
 --
 -- Name: company_groups; Type: TABLE; Schema: public; Owner: tic
@@ -416,6 +434,7 @@ CREATE TABLE public.company_groups (
 );
 
 
+ALTER TABLE public.company_groups OWNER TO tic;
 
 --
 -- Name: company_groups_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -429,6 +448,7 @@ CREATE SEQUENCE public.company_groups_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.company_groups_id_seq OWNER TO tic;
 
 --
 -- Name: company_groups_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -459,6 +479,7 @@ CREATE TABLE public.completions (
 );
 
 
+ALTER TABLE public.completions OWNER TO tic;
 
 --
 -- Name: completions_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -472,6 +493,7 @@ CREATE SEQUENCE public.completions_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.completions_id_seq OWNER TO tic;
 
 --
 -- Name: completions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -500,6 +522,7 @@ CREATE TABLE public.completions_backup (
 );
 
 
+ALTER TABLE public.completions_backup OWNER TO tic;
 
 --
 -- Name: convalidation_documents; Type: TABLE; Schema: public; Owner: tic
@@ -516,6 +539,7 @@ CREATE TABLE public.convalidation_documents (
 );
 
 
+ALTER TABLE public.convalidation_documents OWNER TO tic;
 
 --
 -- Name: convalidation_documents_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -529,6 +553,7 @@ CREATE SEQUENCE public.convalidation_documents_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.convalidation_documents_id_seq OWNER TO tic;
 
 --
 -- Name: convalidation_documents_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -559,6 +584,7 @@ CREATE TABLE public.convalidations (
 );
 
 
+ALTER TABLE public.convalidations OWNER TO tic;
 
 --
 -- Name: convalidations_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -572,6 +598,7 @@ CREATE SEQUENCE public.convalidations_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.convalidations_id_seq OWNER TO tic;
 
 --
 -- Name: convalidations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -593,6 +620,7 @@ CREATE TABLE public.countries (
 );
 
 
+ALTER TABLE public.countries OWNER TO tic;
 
 --
 -- Name: countries_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -606,6 +634,7 @@ CREATE SEQUENCE public.countries_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.countries_id_seq OWNER TO tic;
 
 --
 -- Name: countries_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -632,6 +661,7 @@ CREATE TABLE public.courses (
 );
 
 
+ALTER TABLE public.courses OWNER TO tic;
 
 --
 -- Name: courses_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -645,6 +675,7 @@ CREATE SEQUENCE public.courses_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.courses_id_seq OWNER TO tic;
 
 --
 -- Name: courses_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -670,6 +701,7 @@ CREATE TABLE public.cv_forms (
 );
 
 
+ALTER TABLE public.cv_forms OWNER TO tic;
 
 --
 -- Name: cv_forms_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -683,6 +715,7 @@ CREATE SEQUENCE public.cv_forms_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.cv_forms_id_seq OWNER TO tic;
 
 --
 -- Name: cv_forms_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -705,6 +738,7 @@ CREATE TABLE public.directive_training_areas (
 );
 
 
+ALTER TABLE public.directive_training_areas OWNER TO tic;
 
 --
 -- Name: directive_training_areas_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -718,6 +752,7 @@ CREATE SEQUENCE public.directive_training_areas_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.directive_training_areas_id_seq OWNER TO tic;
 
 --
 -- Name: directive_training_areas_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -740,6 +775,7 @@ CREATE TABLE public.document_types (
 );
 
 
+ALTER TABLE public.document_types OWNER TO tic;
 
 --
 -- Name: document_types_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -753,6 +789,7 @@ CREATE SEQUENCE public.document_types_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.document_types_id_seq OWNER TO tic;
 
 --
 -- Name: document_types_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -775,6 +812,7 @@ CREATE TABLE public.emails (
 );
 
 
+ALTER TABLE public.emails OWNER TO tic;
 
 --
 -- Name: emails_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -788,6 +826,7 @@ CREATE SEQUENCE public.emails_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.emails_id_seq OWNER TO tic;
 
 --
 -- Name: emails_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -812,6 +851,7 @@ CREATE TABLE public.error_logs (
 );
 
 
+ALTER TABLE public.error_logs OWNER TO tic;
 
 --
 -- Name: error_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -825,6 +865,7 @@ CREATE SEQUENCE public.error_logs_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.error_logs_id_seq OWNER TO tic;
 
 --
 -- Name: error_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -848,6 +889,7 @@ CREATE TABLE public.failed_jobs (
 );
 
 
+ALTER TABLE public.failed_jobs OWNER TO tic;
 
 --
 -- Name: failed_jobs_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -861,6 +903,7 @@ CREATE SEQUENCE public.failed_jobs_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.failed_jobs_id_seq OWNER TO tic;
 
 --
 -- Name: failed_jobs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -904,6 +947,7 @@ CREATE TABLE public.fct_agreements (
 );
 
 
+ALTER TABLE public.fct_agreements OWNER TO tic;
 
 --
 -- Name: fct_agreements_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -917,6 +961,7 @@ CREATE SEQUENCE public.fct_agreements_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.fct_agreements_id_seq OWNER TO tic;
 
 --
 -- Name: fct_agreements_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -952,6 +997,7 @@ CREATE TABLE public.fct_agreements_backup (
 );
 
 
+ALTER TABLE public.fct_agreements_backup OWNER TO tic;
 
 --
 -- Name: fct_assignments; Type: TABLE; Schema: public; Owner: tic
@@ -971,6 +1017,7 @@ CREATE TABLE public.fct_assignments (
 );
 
 
+ALTER TABLE public.fct_assignments OWNER TO tic;
 
 --
 -- Name: fct_assignments_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -984,6 +1031,7 @@ CREATE SEQUENCE public.fct_assignments_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.fct_assignments_id_seq OWNER TO tic;
 
 --
 -- Name: fct_assignments_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1007,6 +1055,7 @@ CREATE TABLE public.fct_documents (
 );
 
 
+ALTER TABLE public.fct_documents OWNER TO tic;
 
 --
 -- Name: fct_documents_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1020,6 +1069,7 @@ CREATE SEQUENCE public.fct_documents_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.fct_documents_id_seq OWNER TO tic;
 
 --
 -- Name: fct_documents_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1043,6 +1093,7 @@ CREATE TABLE public.fct_documents_backup (
 );
 
 
+ALTER TABLE public.fct_documents_backup OWNER TO tic;
 
 --
 -- Name: fct_documents_of_interest; Type: TABLE; Schema: public; Owner: tic
@@ -1060,6 +1111,7 @@ CREATE TABLE public.fct_documents_of_interest (
 );
 
 
+ALTER TABLE public.fct_documents_of_interest OWNER TO tic;
 
 --
 -- Name: fct_documents_of_interest_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1073,6 +1125,7 @@ CREATE SEQUENCE public.fct_documents_of_interest_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.fct_documents_of_interest_id_seq OWNER TO tic;
 
 --
 -- Name: fct_documents_of_interest_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1100,6 +1153,7 @@ CREATE TABLE public.fct_extensions (
 );
 
 
+ALTER TABLE public.fct_extensions OWNER TO tic;
 
 --
 -- Name: fct_extensions_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1113,6 +1167,7 @@ CREATE SEQUENCE public.fct_extensions_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.fct_extensions_id_seq OWNER TO tic;
 
 --
 -- Name: fct_extensions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1140,6 +1195,7 @@ CREATE TABLE public.fct_extensions_backup (
 );
 
 
+ALTER TABLE public.fct_extensions_backup OWNER TO tic;
 
 --
 -- Name: fct_offers; Type: TABLE; Schema: public; Owner: tic
@@ -1166,6 +1222,7 @@ CREATE TABLE public.fct_offers (
 );
 
 
+ALTER TABLE public.fct_offers OWNER TO tic;
 
 --
 -- Name: fct_offers_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1179,6 +1236,7 @@ CREATE SEQUENCE public.fct_offers_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.fct_offers_id_seq OWNER TO tic;
 
 --
 -- Name: fct_offers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1205,6 +1263,7 @@ CREATE TABLE public.fct_registered_users (
 );
 
 
+ALTER TABLE public.fct_registered_users OWNER TO tic;
 
 --
 -- Name: fct_registered_users_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1218,6 +1277,7 @@ CREATE SEQUENCE public.fct_registered_users_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.fct_registered_users_id_seq OWNER TO tic;
 
 --
 -- Name: fct_registered_users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1249,6 +1309,7 @@ CREATE TABLE public.fct_schedules (
 );
 
 
+ALTER TABLE public.fct_schedules OWNER TO tic;
 
 --
 -- Name: fct_schedules_backup; Type: TABLE; Schema: public; Owner: tic
@@ -1273,6 +1334,7 @@ CREATE TABLE public.fct_schedules_backup (
 );
 
 
+ALTER TABLE public.fct_schedules_backup OWNER TO tic;
 
 --
 -- Name: fct_schedules_backup_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1300,6 +1362,7 @@ CREATE SEQUENCE public.fct_schedules_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.fct_schedules_id_seq OWNER TO tic;
 
 --
 -- Name: fct_schedules_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1326,6 +1389,7 @@ CREATE TABLE public.fct_statuses (
 );
 
 
+ALTER TABLE public.fct_statuses OWNER TO tic;
 
 --
 -- Name: fct_statuses_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1339,6 +1403,7 @@ CREATE SEQUENCE public.fct_statuses_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.fct_statuses_id_seq OWNER TO tic;
 
 --
 -- Name: fct_statuses_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1365,6 +1430,7 @@ CREATE TABLE public.job_batches (
 );
 
 
+ALTER TABLE public.job_batches OWNER TO tic;
 
 --
 -- Name: jobs; Type: TABLE; Schema: public; Owner: tic
@@ -1381,6 +1447,7 @@ CREATE TABLE public.jobs (
 );
 
 
+ALTER TABLE public.jobs OWNER TO tic;
 
 --
 -- Name: jobs_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1394,6 +1461,7 @@ CREATE SEQUENCE public.jobs_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.jobs_id_seq OWNER TO tic;
 
 --
 -- Name: jobs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1414,6 +1482,7 @@ CREATE TABLE public.legacy_emails_roles (
 );
 
 
+ALTER TABLE public.legacy_emails_roles OWNER TO tic;
 
 --
 -- Name: legacy_roles; Type: TABLE; Schema: public; Owner: tic
@@ -1428,6 +1497,7 @@ CREATE TABLE public.legacy_roles (
 );
 
 
+ALTER TABLE public.legacy_roles OWNER TO tic;
 
 --
 -- Name: legacy_users_roles; Type: TABLE; Schema: public; Owner: tic
@@ -1441,6 +1511,7 @@ CREATE TABLE public.legacy_users_roles (
 );
 
 
+ALTER TABLE public.legacy_users_roles OWNER TO tic;
 
 --
 -- Name: login_logs; Type: TABLE; Schema: public; Owner: tic
@@ -1458,6 +1529,7 @@ CREATE TABLE public.login_logs (
 );
 
 
+ALTER TABLE public.login_logs OWNER TO tic;
 
 --
 -- Name: login_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1471,6 +1543,7 @@ CREATE SEQUENCE public.login_logs_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.login_logs_id_seq OWNER TO tic;
 
 --
 -- Name: login_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1490,6 +1563,7 @@ CREATE TABLE public.migrations (
 );
 
 
+ALTER TABLE public.migrations OWNER TO tic;
 
 --
 -- Name: migrations_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1504,6 +1578,7 @@ CREATE SEQUENCE public.migrations_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.migrations_id_seq OWNER TO tic;
 
 --
 -- Name: migrations_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1523,6 +1598,7 @@ CREATE TABLE public.model_has_permissions (
 );
 
 
+ALTER TABLE public.model_has_permissions OWNER TO tic;
 
 --
 -- Name: model_has_roles; Type: TABLE; Schema: public; Owner: tic
@@ -1535,6 +1611,7 @@ CREATE TABLE public.model_has_roles (
 );
 
 
+ALTER TABLE public.model_has_roles OWNER TO tic;
 
 --
 -- Name: password_reset_tokens; Type: TABLE; Schema: public; Owner: tic
@@ -1547,6 +1624,7 @@ CREATE TABLE public.password_reset_tokens (
 );
 
 
+ALTER TABLE public.password_reset_tokens OWNER TO tic;
 
 --
 -- Name: permissions; Type: TABLE; Schema: public; Owner: tic
@@ -1562,6 +1640,7 @@ CREATE TABLE public.permissions (
 );
 
 
+ALTER TABLE public.permissions OWNER TO tic;
 
 --
 -- Name: permissions_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1575,6 +1654,7 @@ CREATE SEQUENCE public.permissions_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.permissions_id_seq OWNER TO tic;
 
 --
 -- Name: permissions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1601,6 +1681,7 @@ CREATE TABLE public.personal_access_tokens (
 );
 
 
+ALTER TABLE public.personal_access_tokens OWNER TO tic;
 
 --
 -- Name: personal_access_tokens_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1614,6 +1695,7 @@ CREATE SEQUENCE public.personal_access_tokens_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.personal_access_tokens_id_seq OWNER TO tic;
 
 --
 -- Name: personal_access_tokens_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1635,6 +1717,7 @@ CREATE TABLE public.provinces (
 );
 
 
+ALTER TABLE public.provinces OWNER TO tic;
 
 --
 -- Name: provinces_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1648,6 +1731,7 @@ CREATE SEQUENCE public.provinces_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.provinces_id_seq OWNER TO tic;
 
 --
 -- Name: provinces_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1666,6 +1750,7 @@ CREATE TABLE public.role_has_permissions (
 );
 
 
+ALTER TABLE public.role_has_permissions OWNER TO tic;
 
 --
 -- Name: roles; Type: TABLE; Schema: public; Owner: tic
@@ -1681,6 +1766,7 @@ CREATE TABLE public.roles (
 );
 
 
+ALTER TABLE public.roles OWNER TO tic;
 
 --
 -- Name: roles_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1694,6 +1780,7 @@ CREATE SEQUENCE public.roles_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.roles_id_seq OWNER TO tic;
 
 --
 -- Name: roles_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1714,6 +1801,7 @@ CREATE SEQUENCE public.roles_id_seq1
     CACHE 1;
 
 
+ALTER SEQUENCE public.roles_id_seq1 OWNER TO tic;
 
 --
 -- Name: roles_id_seq1; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1735,6 +1823,7 @@ CREATE TABLE public.t_courses (
 );
 
 
+ALTER TABLE public.t_courses OWNER TO tic;
 
 --
 -- Name: t_courses_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1748,6 +1837,7 @@ CREATE SEQUENCE public.t_courses_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.t_courses_id_seq OWNER TO tic;
 
 --
 -- Name: t_courses_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1769,6 +1859,7 @@ CREATE TABLE public.t_roles (
 );
 
 
+ALTER TABLE public.t_roles OWNER TO tic;
 
 --
 -- Name: t_roles_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1782,6 +1873,7 @@ CREATE SEQUENCE public.t_roles_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.t_roles_id_seq OWNER TO tic;
 
 --
 -- Name: t_roles_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1803,6 +1895,7 @@ CREATE TABLE public.t_training_areas (
 );
 
 
+ALTER TABLE public.t_training_areas OWNER TO tic;
 
 --
 -- Name: t_training_areas_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1816,6 +1909,7 @@ CREATE SEQUENCE public.t_training_areas_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.t_training_areas_id_seq OWNER TO tic;
 
 --
 -- Name: t_training_areas_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1840,6 +1934,7 @@ CREATE TABLE public.telescope_entries (
 );
 
 
+ALTER TABLE public.telescope_entries OWNER TO tic;
 
 --
 -- Name: telescope_entries_sequence_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1853,6 +1948,7 @@ CREATE SEQUENCE public.telescope_entries_sequence_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.telescope_entries_sequence_seq OWNER TO tic;
 
 --
 -- Name: telescope_entries_sequence_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1871,6 +1967,7 @@ CREATE TABLE public.telescope_entries_tags (
 );
 
 
+ALTER TABLE public.telescope_entries_tags OWNER TO tic;
 
 --
 -- Name: telescope_monitoring; Type: TABLE; Schema: public; Owner: tic
@@ -1881,6 +1978,7 @@ CREATE TABLE public.telescope_monitoring (
 );
 
 
+ALTER TABLE public.telescope_monitoring OWNER TO tic;
 
 --
 -- Name: tickets; Type: TABLE; Schema: public; Owner: tic
@@ -1900,6 +1998,7 @@ CREATE TABLE public.tickets (
 );
 
 
+ALTER TABLE public.tickets OWNER TO tic;
 
 --
 -- Name: tickets_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1913,6 +2012,7 @@ CREATE SEQUENCE public.tickets_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.tickets_id_seq OWNER TO tic;
 
 --
 -- Name: tickets_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1935,6 +2035,7 @@ CREATE TABLE public.training_areas (
 );
 
 
+ALTER TABLE public.training_areas OWNER TO tic;
 
 --
 -- Name: training_areas_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -1948,6 +2049,7 @@ CREATE SEQUENCE public.training_areas_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.training_areas_id_seq OWNER TO tic;
 
 --
 -- Name: training_areas_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -1976,6 +2078,7 @@ CREATE TABLE public.users (
 );
 
 
+ALTER TABLE public.users OWNER TO tic;
 
 --
 -- Name: users_courses; Type: TABLE; Schema: public; Owner: tic
@@ -2000,6 +2103,7 @@ CREATE TABLE public.users_courses (
 );
 
 
+ALTER TABLE public.users_courses OWNER TO tic;
 
 --
 -- Name: COLUMN users_courses.year_level; Type: COMMENT; Schema: public; Owner: tic
@@ -2020,6 +2124,7 @@ CREATE SEQUENCE public.users_courses_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.users_courses_id_seq OWNER TO tic;
 
 --
 -- Name: users_courses_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -2064,6 +2169,7 @@ CREATE TABLE public.users_data (
 );
 
 
+ALTER TABLE public.users_data OWNER TO tic;
 
 --
 -- Name: users_data_id_seq; Type: SEQUENCE; Schema: public; Owner: tic
@@ -2077,6 +2183,7 @@ CREATE SEQUENCE public.users_data_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.users_data_id_seq OWNER TO tic;
 
 --
 -- Name: users_data_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic
@@ -2097,6 +2204,7 @@ CREATE SEQUENCE public.users_id_seq
     CACHE 1;
 
 
+ALTER SEQUENCE public.users_id_seq OWNER TO tic;
 
 --
 -- Name: users_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: tic

@@ -17,7 +17,7 @@ help:
 	@echo "  make logs       -> Logs del backend"
 	@echo "  make migrate    -> Ejecuta migraciones"
 	@echo "  make bash       -> Entra al contenedor app"
-	@echo "  make reset-db   -> Borra la BD, recrea contenedores y carga estructura desde el .sql"
+	@echo "  make reset-db   -> Resetea la BD sin borrar el cluster"
 
 # =========================
 # Instalación
@@ -56,5 +56,11 @@ bash:
 	$(DOCKER_COMPOSE) exec $(APP_CONTAINER) bash
 
 reset-db:
-	docker compose down -v
-	docker compose up -d
+	@echo "🔄 Reseteando base de datos..."
+	$(DOCKER_COMPOSE) exec postgres psql -U postgres -c "DROP DATABASE IF EXISTS enso;"
+	$(DOCKER_COMPOSE) exec postgres psql -U postgres -c "CREATE DATABASE enso;"
+	@echo "📥 Restaurando estructura desde 02-estructura.sql..."
+	$(DOCKER_COMPOSE) exec postgres psql -U postgres -d enso -f /docker-entrypoint-initdb.d/02-estructura.sql > /dev/null 2>&1
+	@echo "🧱 Ejecutando migraciones..."
+	$(DOCKER_COMPOSE) exec $(APP_CONTAINER) php artisan migrate --seed
+	@echo "✅ Base de datos reseteada correctamente"
