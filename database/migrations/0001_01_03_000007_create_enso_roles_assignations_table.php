@@ -18,7 +18,7 @@ return new class extends Migration
             $table->foreignId('enso_user_id')
                 ->constrained('enso_users', 'id', 'fk_enso_roles_assignation_user');
             $table->timestamps(0);
-            $table->unique(['role_io', 'enso_user_id'], 'idx_assignation_user');
+            $table->unique(['role_id', 'enso_user_id'], 'idx_assignation_user');
         });
     }
 
