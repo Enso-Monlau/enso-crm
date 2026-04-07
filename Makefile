@@ -57,10 +57,9 @@ bash:
 
 reset-db:
 	@echo "🔄 Reseteando base de datos..."
-	$(DOCKER_COMPOSE) exec postgres psql -U postgres -c "DROP DATABASE IF EXISTS enso;"
-	$(DOCKER_COMPOSE) exec postgres psql -U postgres -c "CREATE DATABASE enso;"
+	$(DOCKER_COMPOSE) exec postgres reset-db.sh
 	@echo "📥 Restaurando estructura desde 02-estructura.sql..."
-	$(DOCKER_COMPOSE) exec postgres psql -U postgres -d enso -f /docker-entrypoint-initdb.d/02-estructura.sql > /dev/null 2>&1
+	$(DOCKER_COMPOSE) exec postgres psql -U postgres -d enso -f //docker-entrypoint-initdb.d/02-estructura.sql > /dev/null 2>&1
 	@echo "🧱 Ejecutando migraciones..."
 	$(DOCKER_COMPOSE) exec $(APP_CONTAINER) php artisan migrate --seed
 	@echo "✅ Base de datos reseteada correctamente"

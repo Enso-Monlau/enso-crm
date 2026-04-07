@@ -22,7 +22,8 @@ services:
       - laravel
 
   postgres:
-    image: postgres:15
+    build:
+      context: ./docker/postgres
     restart: always
     environment:
       POSTGRES_DB: enso
