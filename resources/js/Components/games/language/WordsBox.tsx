@@ -2,10 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 
 // ─── UI Components (inline, matching your existing ui/ folder) ───────────────
 
-import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
-import { Badge } from '../ui/Badge';
-import { Tag } from '../ui/Tag';
+import { Button } from '../../ui/Button';
+import { Card } from '../../ui/Card';
+import { Badge } from '../../ui/Badge';
+import { Tag } from '../../ui/Tag';
 import { Utensils, PawPrint, Palette, ArmchairIcon, Target, Timer, CheckSquare, Folder } from 'lucide-react';
 
 // ─── Constants ───────────────────────────────────────────────────────────────

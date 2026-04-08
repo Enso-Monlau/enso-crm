@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { BookOpen, Timer, Target, CheckCircle, ArrowRight } from 'lucide-react';
 
-import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
-import { Badge } from '../ui/Badge';
+import { Button } from '../../ui/Button';
+import { Card } from '../../ui/Card';
+import { Badge } from '../../ui/Badge';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 

@@ -1,14 +1,32 @@
 import { useState } from 'react';
-import { WordsBox } from '@/Components/games/WordsBox';
-import { KnownWords } from '@/Components/games/KnownWords';
+import { WordsBox } from '@/Components/games/language/WordsBox';
+import { KnownWords } from '@/Components/games/language/KnownWords';
+import { GoNoGo } from '@/Components/games/attention/Gonogo';
+import { SustainedAttention } from '@/Components/games/attention/SustainedAttention';
 
-const GAMES = {
-  WordsBox: WordsBox,
-  KnownWords: KnownWords,
-};
+const GAME_CATEGORIES = {
+  Lenguaje: {
+    WordsBox: WordsBox,
+    KnownWords: KnownWords,
+  },
+  Atención: {
+    GoNoGo: GoNoGo,
+    SustainedAttention: SustainedAttention,
+  },
+} as const;
+
+type GameKey = {
+  [Cat in keyof typeof GAME_CATEGORIES]: keyof (typeof GAME_CATEGORIES)[Cat];
+}[keyof typeof GAME_CATEGORIES];
+
+// Flat lookup para acceder al componente por nombre
+const ALL_GAMES = Object.values(GAME_CATEGORIES).reduce(
+  (acc, cat) => ({ ...acc, ...cat }),
+  {} as Record<string, React.ComponentType<{ onGameComplete: (result: unknown) => void }>>
+);
 
 export default function DevPlayground() {
-  const [active, setActive] = useState<keyof typeof GAMES | null>(null);
+  const [active, setActive] = useState<string | null>(null);
 
   const handleComplete = (result: unknown) => {
     console.log('Game result:', result);
@@ -16,22 +34,35 @@ export default function DevPlayground() {
     setActive(null);
   };
 
-  const ActiveGame = active ? GAMES[active] : null;
+  const ActiveGame = active ? ALL_GAMES[active] : null;
 
   return (
     <div className="min-h-screen bg-bg-app p-8">
       <div className="max-w-2xl mx-auto space-y-6">
         <h1 className="text-2xl font-bold text-text-main">Prueba de los Juegos</h1>
 
-        <div className="flex gap-2 flex-wrap">
-          {Object.keys(GAMES).map(key => (
-            <button
-              key={key}
-              onClick={() => setActive(key as keyof typeof GAMES)}
-              className="px-4 py-2 rounded-md bg-brand-primary text-white text-sm font-medium hover:opacity-90"
-            >
-              {key}
-            </button>
+        <div className="space-y-4">
+          {Object.entries(GAME_CATEGORIES).map(([category, games]) => (
+            <div key={category}>
+              <h2 className="text-xs font-semibold uppercase tracking-widest text-text-muted mb-2">
+                {category}
+              </h2>
+              <div className="flex gap-2 flex-wrap">
+                {Object.keys(games).map(key => (
+                  <button
+                    key={key}
+                    onClick={() => setActive(key)}
+                    className={`px-4 py-2 rounded-md text-sm font-medium transition-opacity ${
+                      active === key
+                        ? 'bg-brand-primary text-white opacity-100 ring-2 ring-brand-primary ring-offset-2'
+                        : 'bg-brand-primary text-white hover:opacity-90'
+                    }`}
+                  >
+                    {key}
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
 
