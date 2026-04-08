@@ -48,7 +48,7 @@ export default function TeacherDashboard({ todayStudents }: Props) {
                     <div className="flex-1 min-w-0">
                         <TodayInClassTable
                             students={todayStudents}
-                            viewAllHref="/tutor/students"
+                            viewAllHref="/teacher/students"
                         />
                     </div>
 

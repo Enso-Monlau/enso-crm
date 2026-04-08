@@ -27,7 +27,7 @@ export interface UserData {
     mood?: 'good' | 'neutral' | 'bad';
     lastFollowUp?: string;
 
-    // Tutor (grupo)
+    // Teacher (grupo)
     studentCount?: number;
     riskLow?: number;
     riskMedium?: number;
@@ -36,7 +36,7 @@ export interface UserData {
     intervention?: 'up-to-date' | 'pending' | 'urgent';
 }
 
-type TableRole = 'admin' | 'sop' | 'tutor';
+type TableRole = 'admin' | 'sop' | 'teacher';
 
 interface UsersTableProps {
     users: UserData[];
@@ -97,7 +97,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
 }) => {
     const isAdmin = role === 'admin';
     const isSop   = role === 'sop';
-    const isTutor = role === 'tutor';
+    const isTeacher = role === 'teacher';
 
     // Columna de identidad: cabecera
     const identityLabel = isAdmin ? 'Identidad' : isSop ? 'Alumno' : 'Grupo';
@@ -134,8 +134,8 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                         </>
                     )}
 
-                    {/* ── Tutor ── */}
-                    {isTutor && (
+                    {/* ── Teacher ── */}
+                    {isTeacher && (
                         <>
                             <TableHead sortable>Alumnos</TableHead>
                             <TableHead sortable>Riesgo</TableHead>
@@ -213,8 +213,8 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                                 </>
                             )}
 
-                            {/* ── Tutor (grupo) columns ── */}
-                            {isTutor && (
+                            {/* ── Teacher (grupo) columns ── */}
+                            {isTeacher && (
                                 <>
                                     <TableCell className="text-text-body text-sm">
                                         {user.studentCount ?? '-'}
@@ -244,8 +244,8 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                             {/* ── Acciones condicionales ── */}
                             <TableCell>
                                 <div className="flex items-center justify-end gap-2">
-                                    {/* Ver perfil — SOP y Tutor */}
-                                    {(isSop || isTutor) && (
+                                    {/* Ver perfil — SOP y Teacher */}
+                                    {(isSop || isTeacher) && (
                                         <Button
                                             variant="icon-only"
                                             icon={<Eye size={16} />}

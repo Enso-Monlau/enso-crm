@@ -31,7 +31,7 @@ export default function Students({ groups, pagination, filters }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
 
     const applyFilter = (params: Record<string, string>) => {
-        router.get('/tutor/students', { ...filters, ...params, page: '1' }, {
+        router.get('/teacher/students', { ...filters, ...params, page: '1' }, {
             preserveState: true,
             replace: true,
         });
@@ -77,9 +77,9 @@ export default function Students({ groups, pagination, filters }: Props) {
                 <div className="flex flex-col rounded-lg overflow-hidden outline outline-border-line">
                     <UsersTable
                         users={groups}
-                        role="tutor"
-                        onView={(id) => router.get(`/tutor/students/${id}`)}
-                        onEdit={(id) => router.get(`/tutor/students/${id}/edit`)}
+                        role="teacher"
+                        onView={(id) => router.get(`/teacher/students/${id}`)}
+                        onEdit={(id) => router.get(`/teacher/students/${id}/edit`)}
                     />
                     <Pagination
                         currentPage={pagination.currentPage}
