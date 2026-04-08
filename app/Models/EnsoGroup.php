@@ -2,9 +2,30 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class EnsoGroup extends Model
 {
-    //
+    use HasFactory, SoftDeletes;
+    protected $table = 'enso_groups';
+    protected $fillable = [
+        'name',
+        'description',
+    ];
+    public $timestamps = true;
+
+    public function ensoUsers()
+    {
+        return $this->belongsToMany(EnsoUser::class, 'enso_users_groups', 'group_id', 'user_id')
+            ->withTimestamps();
+    }
+
+    public function adGroups()
+    {
+        return $this->belongsToMany(AdGroup::class, 'enso_groups_ad', 'enso_group_id', 'ad_group_id')
+            ->withTimestamps();
+    }
+    
 }

@@ -15,7 +15,7 @@ return new class extends Migration
             $table->foreignId('role_id')
                 ->constrained('enso_roles', 'id', 'fk_enso_slugs_roles_role');
             $table->foreignId('slug_id')
-                ->constrained('enso_slugs', 'id', 'fk_enso_sulgs_roles_slug');
+                ->constrained('enso_slugs', 'id', 'fk_enso_slugs_roles_slug');
             $table->timestamps(0);
             $table->primary(['role_id', 'slug_id'], 'pk_enso_slug_role');
         });
