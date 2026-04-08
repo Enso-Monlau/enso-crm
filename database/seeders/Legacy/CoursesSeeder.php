@@ -29,6 +29,15 @@ class CoursesSeeder extends Seeder
             ],
         ];
 
-        Course::insert($courses);
+        foreach ($courses as $course) {
+            Course::firstOrCreate([
+                'name' => $course['name'],
+                'description' => $course['description'],
+                'training_area_id' => $course['training_area_id'],
+                'center_id' => $course['center_id'],
+                'code' => $course['code'],
+                'study_type' => $course['study_type'],
+            ]);
+        }
     }
 }

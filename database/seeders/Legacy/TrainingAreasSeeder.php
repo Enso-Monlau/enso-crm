@@ -16,6 +16,11 @@ class TrainingAreasSeeder extends Seeder
             ['name' => 'Comercio', 'description' => 'Área comercial'],
         ];
 
-        TrainingArea::insert($areas);
+        foreach ($areas as $area) {
+            TrainingArea::firstOrCreate([
+                'name' => $area['name'],
+                'description' => $area['description'],
+            ]);
+        }
     }
 }
