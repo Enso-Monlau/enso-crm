@@ -8,14 +8,11 @@ import { RolesTable, RoleData } from '../../../Components/modules/RolesTable';
 import { SearchBar } from '../../../Components/shared/SearchBar';
 import { Button } from '../../../Components/ui/Button';
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
-
 interface Props {
     roles: RoleData[];
     // Sin paginación — los roles son pocos y estáticos, filtro client-side
 }
 
-// ─── Página ───────────────────────────────────────────────────────────────────
 
 export default function Roles({ roles }: Props) {
     const [search, setSearch] = useState('');

@@ -7,8 +7,6 @@ import { QuickActionButton } from '../../Components/shared/QuickActionButton';
 import { SystemLogsPanel } from '../../Components/modules/SystemLogsPanel';
 import { Users, Gamepad2, ShieldAlert, Activity } from 'lucide-react';
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
-
 interface LogLine {
     message: string;
     timestamp: string;
@@ -22,8 +20,6 @@ interface Props {
     systemStatus: string;
     logs: LogLine[];
 }
-
-// ─── Página ───────────────────────────────────────────────────────────────────
 
 export default function AdminDashboard({
     totalUsers,

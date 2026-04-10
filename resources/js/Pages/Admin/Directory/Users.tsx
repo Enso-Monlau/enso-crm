@@ -10,8 +10,6 @@ import { SearchBar } from '../../../Components/shared/SearchBar';
 import { SelectInput } from '../../../Components/shared/SelectInput';
 import { Button } from '../../../Components/ui/Button';
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
-
 interface PaginationMeta {
     currentPage: number;
     totalItems: number;
@@ -27,8 +25,6 @@ interface Props {
         status?: string;
     };
 }
-
-// ─── Página ───────────────────────────────────────────────────────────────────
 
 export default function Users({ users, pagination, filters }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');

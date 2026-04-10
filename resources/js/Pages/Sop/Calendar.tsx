@@ -3,15 +3,10 @@ import MainLayout from '../../Layouts/MainLayout';
 import { PageHeader } from '../../Components/shared/PageHeader';
 import { CalendarToolbar } from '../../Components/shared/CalendarToolbar';
 import { CalendarMonthGrid, DayData } from '../../Components/modules/Calendar';
-
-// ─── Tipos ────────────────────────────────────────────────────────────────────
-
 interface Props {
     days: DayData[];
-    currentDateLabel: string; // ej: "Junio 2025"
+    currentDateLabel: string; 
 }
-
-// ─── Página ───────────────────────────────────────────────────────────────────
 
 export default function Calendar({ days, currentDateLabel }: Props) {
     const [viewMode, setViewMode] = useState('mes');

@@ -6,8 +6,6 @@ import { InboxListItem } from '../../Components/shared/InboxListItem';
 import { MessageDetail } from '../../Components/modules/MessageDetail';
 import { ComposeMessage } from '../../Components/modules/ComposeMessage';
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
-
 export interface MessageData {
     id: string;
     senderName: string;
@@ -17,7 +15,7 @@ export interface MessageData {
     preview: string;
     content: string;
     isStarred: boolean;
-    tab: InboxTab; // 'inbox' | 'starred' | 'sent' | 'trash'
+    tab: InboxTab; 
 }
 
 interface Props {
@@ -25,15 +23,12 @@ interface Props {
     unreadCount: number;
 }
 
-// ─── Página ───────────────────────────────────────────────────────────────────
-
 export default function Inbox({ messages, unreadCount }: Props) {
     const [activeTab, setActiveTab]         = useState<InboxTab>('inbox');
     const [activeMessageId, setActiveMessageId] = useState<string | null>(null);
     const [isComposing, setIsComposing]     = useState(false);
 
-    // Filtra mensajes según la pestaña activa.
-    // 'starred' muestra mensajes de cualquier tab marcados como favoritos.
+
     const filtered = messages.filter((m) =>
         activeTab === 'starred' ? m.isStarred : m.tab === activeTab
     );
@@ -56,7 +51,6 @@ export default function Inbox({ messages, unreadCount }: Props) {
         setIsComposing(false);
     };
 
-    // Panel derecho: compose, mensaje abierto, o vacío
     const renderRightPanel = () => {
         if (isComposing) {
             return <ComposeMessage />;

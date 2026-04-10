@@ -7,8 +7,6 @@ import { SuggestionsBox } from '../../Components/modules/SuggestionsBox';
 import { RiskAlertsTable } from '../../Components/modules/RiskAlertsTable';
 import { UserPlus, CalendarPlus, FileText, Users } from 'lucide-react';
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
-
 type AlertLevel = 'error' | 'warning' | 'success';
 
 interface RiskAlert {
@@ -22,8 +20,6 @@ interface RiskAlert {
 interface Props {
     riskAlerts: RiskAlert[];
 }
-
-// ─── Página ───────────────────────────────────────────────────────────────────
 
 export default function SopDashboard({ riskAlerts }: Props) {
 
