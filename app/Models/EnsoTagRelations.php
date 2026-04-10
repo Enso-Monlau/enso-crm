@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class EnsoTagRelations extends Model
 {
     use HasFactory;
+    protected $table = 'enso_tag_relations';
 
     protected $fillable = [
         'tag_id',

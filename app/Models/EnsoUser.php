@@ -45,14 +45,16 @@ class EnsoUser extends Model
     public function students(): BelongsToMany
     {
         return $this->belongsToMany(EnsoUser::class, 'enso_tutor_student', 'tutor_id', 'student_id')
-            ->withPivot('relationship_type')
+            ->using(EnsoTutorStudent::class)
+            ->withPivot('relationship_type_id')
             ->withTimestamps();
     }
 
     public function tutors(): BelongsToMany
     {
         return $this->belongsToMany(EnsoUser::class, 'enso_tutor_student', 'student_id', 'tutor_id')
-            ->withPivot('relationship_type')
+            ->using(EnsoTutorStudent::class)
+            ->withPivot('relationship_type_id')
             ->withTimestamps();
     }
 

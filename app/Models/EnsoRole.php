@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class EnsoRole extends Model
 {
     use HasFactory;
+    protected $table = 'enso_roles';
 
     protected $fillable = [
         'name',

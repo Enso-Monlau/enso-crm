@@ -19,7 +19,7 @@ return new class extends Migration
             $table->foreignId('relationship_type_id')
                 ->constrained('enso_relation_types', 'id', 'fk_enso_tutor_student_relation');
             $table->timestamps(0);
-            $table->primary(['student_id', 'tutor_id']);
+            $table->primary(['student_id', 'tutor_id'], 'pk_enso_tutor_student');
         });
     }
 
