@@ -1,12 +1,21 @@
 import React, { useState } from 'react';
 import { router } from '@inertiajs/react';
-import MainLayout from '../../../Layouts/MainLayout';
-import { PageHeader } from '../../../Components/shared/PageHeader';
-import { TableToolbar } from '../../../Components/shared/TableToolbar';
-import { UsersTable, UserData } from '../../../Components/modules/UsersTable';
-import { Pagination } from '../../../Components/shared/Pagination';
-import { SearchBar } from '../../../Components/shared/SearchBar';
-import { SelectInput } from '../../../Components/shared/SelectInput';
+import MainLayout from '@/Layouts/MainLayout';
+import { PageHeader } from '@/Components/shared/PageHeader';
+import { TableToolbar } from '@/Components/shared/TableToolbar';
+import { UsersTable, UserData } from '@/Components/modules/UsersTable';
+import {
+    StudentSlideOver,
+    StudentSlideOverData,
+    TrackingEntry,
+    StudentFile,
+    FamilyRelation,
+} from '@/Components/modules/StudentsSlideOver';
+import { Pagination } from '@/Components/shared/Pagination';
+import { SearchBar } from '@/Components/shared/SearchBar';
+import { SelectInput } from '@/Components/shared/SelectInput';
+
+// ─── Tipos ────────────────────────────────────────────────────────────────────
 
 interface PaginationMeta {
     currentPage: number;
@@ -15,7 +24,7 @@ interface PaginationMeta {
 }
 
 interface Props {
-    groups: UserData[];
+    students: UserData[];
     pagination: PaginationMeta;
     filters: {
         search?: string;
@@ -23,8 +32,20 @@ interface Props {
     };
 }
 
-export default function Students({ groups, pagination, filters }: Props) {
+interface StudentDetail {
+    student: StudentSlideOverData;
+    trackingEntries: TrackingEntry[];
+    files: StudentFile[];
+    familyRelations: FamilyRelation[];
+}
+
+// ─── Página ───────────────────────────────────────────────────────────────────
+
+export default function MyStudents({ students, pagination, filters }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
+
+    const [slideOverOpen, setSlideOverOpen] = useState(false);
+    const [detail, setDetail] = useState<StudentDetail | null>(null);
 
     const applyFilter = (params: Record<string, string>) => {
         router.get('/teacher/students', { ...filters, ...params, page: '1' }, {
@@ -33,15 +54,28 @@ export default function Students({ groups, pagination, filters }: Props) {
         });
     };
 
+    const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setSearch(e.target.value);
+    };
+
     const handleSearchSubmit = (e: React.KeyboardEvent) => {
         if (e.key === 'Enter') applyFilter({ search });
+    };
+
+    const handleViewStudent = (id: string) => {
+        fetch(`/api/students/${id}`)
+            .then((res) => res.json())
+            .then((data: StudentDetail) => {
+                setDetail(data);
+                setSlideOverOpen(true);
+            });
     };
 
     return (
         <MainLayout>
             <PageHeader
-                title="Mis grupos"
-                description="Visión general de los grupos asignados"
+                title="Mis alumnos"
+                description="Alumnado de tus grupos asignados"
             />
 
             <div className="flex flex-col gap-4">
@@ -50,9 +84,10 @@ export default function Students({ groups, pagination, filters }: Props) {
                     search={
                         <SearchBar
                             value={search}
-                            onChange={(e) => setSearch(e.target.value)}
+                            onChange={handleSearch}
                             onKeyDown={handleSearchSubmit}
-                            placeholder="Buscar grupo..."
+                            placeholder="Buscar alumno..."
+                            variant="compact"
                         />
                     }
                     filters={
@@ -72,9 +107,9 @@ export default function Students({ groups, pagination, filters }: Props) {
 
                 <div className="flex flex-col rounded-lg overflow-hidden outline outline-border-line">
                     <UsersTable
-                        users={groups}
+                        users={students}
                         role="teacher"
-                        onView={(id) => router.get(`/teacher/students/${id}`)}
+                        onView={handleViewStudent}
                         onEdit={(id) => router.get(`/teacher/students/${id}/edit`)}
                     />
                     <Pagination
@@ -86,6 +121,19 @@ export default function Students({ groups, pagination, filters }: Props) {
                 </div>
 
             </div>
+
+            {/* StudentSlideOver — Teacher NO puede añadir tracking */}
+            {detail && (
+                <StudentSlideOver
+                    isOpen={slideOverOpen}
+                    onClose={() => setSlideOverOpen(false)}
+                    student={detail.student}
+                    trackingEntries={detail.trackingEntries}
+                    files={detail.files}
+                    familyRelations={detail.familyRelations}
+                    canAddTracking={false}
+                />
+            )}
         </MainLayout>
     );
 }

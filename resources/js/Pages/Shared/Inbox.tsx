@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import MainLayout from '../../Layouts/MainLayout';
-import { PageHeader } from '../../Components/shared/PageHeader';
-import { InboxToolbar, InboxTab } from '../../Components/modules/InboxToolbar';
-import { InboxListItem } from '../../Components/shared/InboxListItem';
-import { MessageDetail } from '../../Components/modules/MessageDetail';
-import { ComposeMessage } from '../../Components/modules/ComposeMessage';
+import MainLayout from '@/Layouts/MainLayout';
+import { PageHeader } from '@/Components/shared/PageHeader';
+import { InboxToolbar, InboxTab } from '@/Components/modules/InboxToolbar';
+import { InboxListItem } from '@/Components/shared/InboxListItem';
+import { MessageDetail } from '@/Components/modules/MessageDetail';
+import { ComposeMessage } from '@/Components/modules/ComposeMessage';
 
 export interface MessageData {
     id: string;

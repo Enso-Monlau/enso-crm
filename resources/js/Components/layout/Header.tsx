@@ -149,9 +149,6 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                         <Link href="/alumn/dashboard" className="flex items-center gap-2 text-text-body hover:text-brand-primary transition-colors font-medium">
                             <Rocket className="w-4 h-4" /> Inicio
                         </Link>
-                        <Link href="/alumn/progress" className="flex items-center gap-2 text-text-body hover:text-brand-primary transition-colors font-medium">
-                            <Trophy className="w-4 h-4" /> Progreso
-                        </Link>
                         <Link href="/alumn/space" className="flex items-center gap-2 text-text-body hover:text-brand-primary transition-colors font-medium">
                             <Heart className="w-4 h-4" /> Mi espacio
                         </Link>

@@ -1,10 +1,10 @@
 import React from 'react';
-import MainLayout from '../../Layouts/MainLayout';
-import { PageHeader } from '../../Components/shared/PageHeader';
-import { DashboardQuickActions } from '../../Components/modules/DashboardQuickActions';
-import { QuickActionButton } from '../../Components/shared/QuickActionButton';
-import { SuggestionsBox } from '../../Components/modules/SuggestionsBox';
-import { RiskAlertsTable } from '../../Components/modules/RiskAlertsTable';
+import MainLayout from '@/Layouts/MainLayout';
+import { PageHeader } from '@/Components/shared/PageHeader';
+import { DashboardQuickActions } from '@/Components/modules/DashboardQuickActions';
+import { QuickActionButton } from '@/Components/shared/QuickActionButton';
+import { SuggestionsBox } from '@/Components/modules/SuggestionsBox';
+import { RiskAlertsTable } from '@/Components/modules/RiskAlertsTable';
 import { UserPlus, CalendarPlus, FileText, Users } from 'lucide-react';
 
 type AlertLevel = 'error' | 'warning' | 'success';

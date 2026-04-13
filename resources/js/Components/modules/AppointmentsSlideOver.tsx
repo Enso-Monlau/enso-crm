@@ -6,13 +6,11 @@ import { AsyncSelect, AsyncOption } from '../shared/AsyncSelect';
 import { Badge } from '../ui/Badge';
 import { X } from 'lucide-react';
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
-
 export interface AppointmentSlideOverData {
     id?: string;
     title: string;
-    startDate: string;  // 'YYYY-MM-DD'
-    startTime: string;  // 'HH:MM'
+    startDate: string;  
+    startTime: string;  
     endDate: string;
     endTime: string;
     attendees: { id: string; name: string }[];
@@ -22,7 +20,6 @@ export interface AppointmentSlideOverData {
 interface AppointmentSlideOverProps {
     isOpen: boolean;
     onClose: () => void;
-    /** Si se pasa, es edición. Si no, es creación. */
     appointment?: AppointmentSlideOverData;
     loadUsers: (query: string) => Promise<AsyncOption[]>;
     onSave: (data: AppointmentSlideOverData) => void;
@@ -37,8 +34,6 @@ const emptyAppointment: AppointmentSlideOverData = {
     endTime: '',
     attendees: [],
 };
-
-// ─── Componente ───────────────────────────────────────────────────────────────
 
 export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
     isOpen,

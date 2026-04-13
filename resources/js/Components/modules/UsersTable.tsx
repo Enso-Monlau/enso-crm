@@ -11,7 +11,7 @@ import { IconWrapper } from '../ui/IconWrapper';
 export interface UserData {
     id: string;
     name: string;
-    nif: string;
+    dni: string;
 
     // Admin
     role?: string;
@@ -19,8 +19,9 @@ export interface UserData {
     location?: string;
     lastAccess?: string;
     status?: 'active' | 'inactive';
+    source?: 'local' | 'AD';
 
-    // Sop (alumno individual)
+    // Sop 
     group?: string;
     stage?: 'eso' | 'fp' | 'brand';
     risk?: 'low' | 'medium' | 'high';
@@ -166,7 +167,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                             <TableCell>
                                 <div className="flex flex-col gap-0.5">
                                     <span className="font-bold text-text-main text-sm">{user.name}</span>
-                                    <span className="text-xs text-text-muted">{user.nif}</span>
+                                    <span className="text-xs text-text-muted">{user.dni}</span>
                                 </div>
                             </TableCell>
 

@@ -1,10 +1,10 @@
 import React from 'react';
 import { Check, X, MessageCircle, User, BookOpen } from 'lucide-react';
-import GamifiedLayout from '../../Layouts/GamifiedLayout';
-import { Card } from '../../Components/ui/Card';
-import { Badge } from '../../Components/ui/Badge';
-import { Button } from '../../Components/ui/Button';
-import { Avatar } from '../../Components/ui/Avatar';
+import GamifiedLayout from '@/Layouts/GamifiedLayout';
+import { Card } from '@/Components/ui/Card';
+import { Badge } from '@/Components/ui/Badge';
+import { Button } from '@/Components/ui/Button';
+import { Avatar } from '@/Components/ui/Avatar';
 
 export interface StudentSummary {
     id: string;

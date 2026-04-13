@@ -1,10 +1,10 @@
 import React from 'react';
-import MainLayout from '../../Layouts/MainLayout';
-import { PageHeader } from '../../Components/shared/PageHeader';
-import { DashboardQuickActions } from '../../Components/modules/DashboardQuickActions';
-import { QuickActionButton } from '../../Components/shared/QuickActionButton';
-import { SuggestionsBox } from '../../Components/modules/SuggestionsBox';
-import { TodayInClassTable } from '../../Components/modules/TodayInClassTable';
+import MainLayout from '@/Layouts/MainLayout';
+import { PageHeader } from '@/Components/shared/PageHeader';
+import { DashboardQuickActions } from '@/Components/modules/DashboardQuickActions';
+import { QuickActionButton } from '@/Components/shared/QuickActionButton';
+import { SuggestionsBox } from '@/Components/modules/SuggestionsBox';
+import { TodayInClassTable } from '@/Components/modules/TodayInClassTable';
 import { ClipboardList, MessageSquare, Users, BookOpen } from 'lucide-react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────

@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
 import { router } from '@inertiajs/react';
 import { Download, Trash2, Upload, FileText, Image, File } from 'lucide-react';
-import MainLayout from '../../Layouts/MainLayout';
-import { PageHeader } from '../../Components/shared/PageHeader';
-import { TableToolbar } from '../../Components/shared/TableToolbar';
-import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from '../../Components/ui/Table';
-import { Pagination } from '../../Components/shared/Pagination';
-import { SearchBar } from '../../Components/shared/SearchBar';
-import { SelectInput } from '../../Components/shared/SelectInput';
-import { Button } from '../../Components/ui/Button';
-import { Badge } from '../../Components/ui/Badge';
+import MainLayout from '@/Layouts/MainLayout';
+import { PageHeader } from '@/Components/shared/PageHeader';
+import { TableToolbar } from '@/Components/shared/TableToolbar';
+import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from '@/Components/ui/Table';
+import { Pagination } from '@/Components/shared/Pagination';
+import { SearchBar } from '@/Components/shared/SearchBar';
+import { SelectInput } from '@/Components/shared/SelectInput';
+import { Button } from '@/Components/ui/Button';
+import { Badge } from '@/Components/ui/Badge';
 
 export interface FileData {
     id: string;

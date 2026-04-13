@@ -1,10 +1,10 @@
 import React from 'react';
 import { Play } from 'lucide-react';
 import { router } from '@inertiajs/react';
-import GamifiedLayout from '../../Layouts/GamifiedLayout';
-import { MoodSelector, MoodValue } from '../../Components/shared/MoodSelector';
-import { RecentActivityList, ActivityEntry } from '../../Components/shared/RecentActivityList';
-import { GameCard } from '../../Components/shared/GameCard';
+import GamifiedLayout from '@/Layouts/GamifiedLayout';
+import { MoodSelector, MoodValue } from '@/Components/shared/MoodSelector';
+import { RecentActivityList, ActivityEntry } from '@/Components/shared/RecentActivityList';
+import { GameCard } from '@/Components/shared/GameCard';
 
 interface PendingGame {
     id: string;

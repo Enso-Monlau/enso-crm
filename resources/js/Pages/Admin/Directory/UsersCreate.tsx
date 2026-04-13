@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { router } from '@inertiajs/react';
 import { ArrowLeft, Save } from 'lucide-react';
-import MainLayout from '../../../Layouts/MainLayout';
-import { PageHeader } from '../../../Components/shared/PageHeader';
-import { TextInput } from '../../../Components/ui/TextInput';
-import { SelectInput } from '../../../Components/shared/SelectInput';
-import { Button } from '../../../Components/ui/Button';
-import { Card } from '../../../Components/ui/Card';
+import MainLayout from '@/Layouts/MainLayout';
+import { PageHeader } from '@/Components/shared/PageHeader';
+import { TextInput } from '@/Components/ui/TextInput';
+import { SelectInput } from '@/Components/shared/SelectInput';
+import { Button } from '@/Components/ui/Button';
+import { Card } from '@/Components/ui/Card';
 
 interface RoleOption {
     value: string;

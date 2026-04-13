@@ -21,7 +21,7 @@ export interface GroupSlideOverData {
     members: { id: string; name: string; email: string }[];
     roleId: string;
     roleName: string;
-    source: 'enso' | 'ad';
+    source: 'local' | 'ad';
 }
 
 interface RoleOption {

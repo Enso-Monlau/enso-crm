@@ -1,19 +1,28 @@
 import React, { useState } from 'react';
 import { router } from '@inertiajs/react';
 import { UserPlus } from 'lucide-react';
-import MainLayout from '../../../Layouts/MainLayout';
-import { PageHeader } from '../../../Components/shared/PageHeader';
-import { TableToolbar } from '../../../Components/shared/TableToolbar';
-import { UsersTable, UserData } from '../../../Components/modules/UsersTable';
-import { Pagination } from '../../../Components/shared/Pagination';
-import { SearchBar } from '../../../Components/shared/SearchBar';
-import { SelectInput } from '../../../Components/shared/SelectInput';
-import { Button } from '../../../Components/ui/Button';
+import MainLayout from '@/Layouts/MainLayout';
+import { PageHeader } from '@/Components/shared/PageHeader';
+import { TableToolbar } from '@/Components/shared/TableToolbar';
+import { UsersTable, UserData } from '@/Components/modules/UsersTable';
+import { UserSlideOver, UserSlideOverData } from '@/Components/modules/UsersSlideOver';
+import { Pagination } from '@/Components/shared/Pagination';
+import { SearchBar } from '@/Components/shared/SearchBar';
+import { SelectInput } from '@/Components/shared/SelectInput';
+import { Button } from '@/Components/ui/Button';
+import { AsyncOption } from '@/Components/shared/AsyncSelect';
+
+// ─── Tipos ────────────────────────────────────────────────────────────────────
 
 interface PaginationMeta {
     currentPage: number;
     totalItems: number;
     pageSize: number;
+}
+
+interface RoleOption {
+    value: string;
+    label: string;
 }
 
 interface Props {
@@ -24,10 +33,17 @@ interface Props {
         role?: string;
         status?: string;
     };
+    availableRoles: RoleOption[];
 }
 
-export default function Users({ users, pagination, filters }: Props) {
+// ─── Página ───────────────────────────────────────────────────────────────────
+
+export default function Users({ users, pagination, filters, availableRoles }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
+
+    // SlideOver state
+    const [slideOverOpen, setSlideOverOpen] = useState(false);
+    const [selectedUser, setSelectedUser] = useState<UserSlideOverData | null>(null);
 
     const applyFilter = (params: Record<string, string>) => {
         router.get('/admin/users', { ...filters, ...params, page: '1' }, {
@@ -42,6 +58,27 @@ export default function Users({ users, pagination, filters }: Props) {
 
     const handleSearchSubmit = (e: React.KeyboardEvent) => {
         if (e.key === 'Enter') applyFilter({ search });
+    };
+
+    const handleEditUser = (id: string) => {
+        fetch(`/api/users/${id}`)
+            .then((res) => res.json())
+            .then((data: UserSlideOverData) => {
+                setSelectedUser(data);
+                setSlideOverOpen(true);
+            });
+    };
+
+    const handleSaveUser = (data: UserSlideOverData) => {
+        router.put(`/admin/users/${data.id}`, data as any, {
+            preserveState: true,
+            onSuccess: () => setSlideOverOpen(false),
+        });
+    };
+
+    const loadGroups = async (query: string): Promise<AsyncOption[]> => {
+        const res = await fetch(`/api/groups/search?q=${encodeURIComponent(query)}`);
+        return res.json();
     };
 
     return (
@@ -69,10 +106,10 @@ export default function Users({ users, pagination, filters }: Props) {
                                 value={filters.role ?? ''}
                                 onChange={(e) => applyFilter({ role: e.target.value })}
                                 options={[
-                                    { value: 'admin', label: 'Admin'  },
-                                    { value: 'sop',   label: 'SOP'    },
-                                    { value: 'tutor', label: 'Tutor'  },
-                                    { value: 'alumn', label: 'Alumno' },
+                                    { value: 'admin',   label: 'Admin'     },
+                                    { value: 'sop',     label: 'SOP'       },
+                                    { value: 'teacher', label: 'Profesor'  },
+                                    { value: 'student', label: 'Alumno'    },
                                 ]}
                                 className="w-36"
                             />
@@ -103,7 +140,7 @@ export default function Users({ users, pagination, filters }: Props) {
                     <UsersTable
                         users={users}
                         role="admin"
-                        onEdit={(id) => router.get(`/admin/users/${id}/edit`)}
+                        onEdit={handleEditUser}
                         onDelete={(id) => router.delete(`/admin/users/${id}`)}
                     />
                     <Pagination
@@ -115,6 +152,19 @@ export default function Users({ users, pagination, filters }: Props) {
                 </div>
 
             </div>
+
+            {/* UserSlideOver */}
+            {selectedUser && (
+                <UserSlideOver
+                    isOpen={slideOverOpen}
+                    onClose={() => setSlideOverOpen(false)}
+                    user={selectedUser}
+                    availableRoles={availableRoles}
+                    loadGroups={loadGroups}
+                    canManageAssignments={true}
+                    onSave={handleSaveUser}
+                />
+            )}
         </MainLayout>
     );
 }

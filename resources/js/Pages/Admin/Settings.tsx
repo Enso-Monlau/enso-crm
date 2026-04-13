@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
-import MainLayout from '../../Layouts/MainLayout';
-import { PageHeader } from '../../Components/shared/PageHeader';
-import { Tabs } from '../../Components/shared/Tabs';
-import { Button } from '../../Components/ui/Button';
-import { TextInput } from '../../Components/ui/TextInput';
-import { Badge } from '../../Components/ui/Badge';
+import MainLayout from '@/Layouts/MainLayout';
+import { PageHeader } from '@/Components/shared/PageHeader';
+import { Tabs } from '@/Components/shared/Tabs';
+import { Button } from '@/Components/ui/Button';
+import { TextInput } from '@/Components/ui/TextInput';
+import { Badge } from '@/Components/ui/Badge';
 
 export interface TagData {
     id: string;

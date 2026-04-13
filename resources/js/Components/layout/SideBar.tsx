@@ -89,29 +89,24 @@ const getNavItems = (role?: Role): NavItem[] => {
             ];
         case "tutor":
             return [
-                { name: "Dashboard", path: "/tutor/dashboard", icon: Home },
+                { name: "Dashboard", path: "/teacher/dashboard", icon: Home },
                 {
                     name: "Mi Aula",
                     icon: GraduationCap,
                     subItems: [
-                        { name: "Mis Alumnos", path: "/tutor/students" },
-                        { name: "Mis Clases", path: "/tutor/classes" },
+                        { name: "Mis Alumnos", path: "/teacher/students" },
+                        { name: "Mis Clases", path: "/teacher/classes" },
                     ],
                 },
                 {
                     name: "Actividades",
                     icon: Book,
                     subItems: [
-                        { name: "Ejercicios", path: "/tutor/exercises" },
-                        { name: "Colecciones", path: "/tutor/collections" },
+                        { name: "Ejercicios", path: "/teacher/exercises" },
+                        { name: "Colecciones", path: "/teacher/collections" },
                     ],
                 },
                 { name: "Inbox", path: "/inbox", icon: Inbox },
-                {
-                    name: "Sugerencias",
-                    path: "/tutor/suggestions",
-                    icon: MessageSquare,
-                },
             ];
         default:
             return [];

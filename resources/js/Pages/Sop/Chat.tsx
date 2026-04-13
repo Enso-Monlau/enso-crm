@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, act } from 'react';
 import { router } from '@inertiajs/react';
 import { Plus, Send } from 'lucide-react';
-import MainLayout from '../../Layouts/MainLayout';
-import { PageHeader } from '../../Components/shared/PageHeader';
-import { Avatar } from '../../Components/ui/Avatar';
-import { Button } from '../../Components/ui/Button';
-import { SearchBar } from '../../Components/shared/SearchBar';
-import { Badge } from '../../Components/ui/Badge';
+import MainLayout from '@/Layouts/MainLayout';
+import { PageHeader } from '@/Components/shared/PageHeader';
+import { Avatar } from '@/Components/ui/Avatar';
+import { Button } from '@/Components/ui/Button';
+import { SearchBar } from '@/Components/shared/SearchBar';
+import { Badge } from '@/Components/ui/Badge';
 
 
 export interface ChatConversation {
@@ -17,7 +17,7 @@ export interface ChatConversation {
     lastMessage: string;
     lastMessageAt: string;
     unreadCount: number;
-    status: 'pending' | 'approved' | 'closed'; 
+    status: 'pending_tutor' | 'pending_sop' | 'approved' | 'closed'; 
 }
 
 export interface ChatMessage {
@@ -89,7 +89,8 @@ export default function SopChat({
 
     const statusBadge = (status: ChatConversation['status']) => {
         switch (status) {
-            case 'pending':  return <Badge label="Pendiente" variant="yellow" withDot />;
+            case 'pending_sop': return <Badge label='Pendiente' variant='yellow' withDot />
+            case 'pending_tutor':  return <Badge label="Pendiente" variant="yellow" withDot />;
             case 'approved': return <Badge label="Activo"    variant="green"  withDot />;
             case 'closed':   return <Badge label="Cerrado"   variant="gray"   withDot />;
         }
@@ -195,7 +196,7 @@ export default function SopChat({
                             </div>
 
                             {/* Aviso si está pendiente */}
-                            {activeConversation.status === 'pending' && (
+                            {activeConversation.status === 'pending_tutor' || activeConversation.status === 'pending_sop' && (
                                 <div className="px-5 py-3 bg-state-warning-subtle text-state-warning text-sm text-center border-b border-border-line shrink-0">
                                     Esperando aprobación del tutor legal para activar el chat
                                 </div>

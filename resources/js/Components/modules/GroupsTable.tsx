@@ -10,7 +10,7 @@ export interface GroupData {
   id: string;
   name: string;
   tutor?: string;
-  stage?: 'eso' | 'fp' | 'brand';
+  stage?: 'eso' | 'fp';
   occupancy?: number;
   year?: string;
   studentsCount?: number;
@@ -21,7 +21,10 @@ export interface GroupData {
 
 interface GroupsTableProps {
   groups: GroupData[];
-  role: 'admin' | 'edu'; 
+  role: 'admin' | 'edu' | "sop"; 
+  onEdit?: (id: string) => void;
+  onDelete?: (id: string) => void;
+  onView?: (id: string) => void;
 }
 
 export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role }) => {

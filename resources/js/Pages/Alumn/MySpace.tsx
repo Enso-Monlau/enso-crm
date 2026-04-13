@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Heart, Send } from 'lucide-react';
-import GamifiedLayout from '../../Layouts/GamifiedLayout';
-import { Button } from '../../Components/ui/Button';
-import { Avatar } from '../../Components/ui/Avatar';
-import { Badge } from '../../Components/ui/Badge';
+import GamifiedLayout from '@/Layouts/GamifiedLayout';
+import { Button } from '@/Components/ui/Button';
+import { Avatar } from '@/Components/ui/Avatar';
+import { Badge } from '@/Components/ui/Badge';
 
 type SpaceStatus = 'none' | 'pending_tutor' | 'pending_sop' | 'approved' | 'closed';
 

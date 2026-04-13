@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Package, Plus, ChevronDown, ChevronUp, Trash2, Save, Trophy, Clock, Gauge } from 'lucide-react';
-import { Button } from '../../Components/ui/Button';
+import { Button } from '@/Components/ui/Button';
 
 export type GameListVariant = 'reduced' | 'normal';
 
