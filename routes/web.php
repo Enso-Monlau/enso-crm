@@ -16,6 +16,15 @@ Route::get('/auth/microsoft/callback', [MicrosoftAuthController::class, 'callbac
 
 Route::get('/home', function () { return inertia('Home'); })->name('home');
 
+Route::get('/dashboard', function () {
+    return inertia('Dashboard', [
+        'auth' => [
+            'user' => session('microsoft_user'),
+        ],
+    ]);
+
+})->name('dashboard');
+
 /** Rutas privadas */
 // Route::middleware('auth')->group(function() {
 //     Route::get('/home', function () { return inertia('Home'); })->name('home');
