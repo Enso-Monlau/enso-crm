@@ -10,6 +10,7 @@ class CitiesSeeder extends Seeder
 {
     public function run(): void
     {
+        /** Province */
         $barcelona = Province::where('name', 'Barcelona')->first();
 
         /** Cities */
@@ -22,7 +23,7 @@ class CitiesSeeder extends Seeder
         ];
 
         foreach ($cities as $city) {
-            Province::firstOrCreate([
+            City::firstOrCreate([
                 'name' => $city['name'],
                 'province_id' => $city['province_id'],
             ]);

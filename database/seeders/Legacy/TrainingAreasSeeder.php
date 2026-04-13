@@ -9,18 +9,18 @@ class TrainingAreasSeeder extends Seeder
 {
     public function run(): void
     {
-        /** Training Areas */
+        /** Training Areas*/
         $areas = [
-            ['name' => 'Informática', 'description' => 'Área de informática'],
-            ['name' => 'Administración', 'description' => 'Área administrativa'],
-            ['name' => 'Comercio', 'description' => 'Área comercial'],
+            ['name' => 'Automocion', 'description' => 'Formacion practica en mecanica, diagnosis y tecnologia del automovil.'],
+            ['name' => 'Informatica', 'description' => 'Especializacion en desarrollo, sistemas y entornos digitales.'],
+            ['name' => 'Empresa y Marketing', 'description' => 'Formacion en gestion empresarial, ventas, estrategia comercial y publicidad.'],
         ];
 
         foreach ($areas as $area) {
-            TrainingArea::firstOrCreate([
-                'name' => $area['name'],
-                'description' => $area['description'],
-            ]);
+            TrainingArea::firstOrCreate(
+                ['name' => $area['name']],
+                ['description' => $area['description']]
+            );
         }
     }
 }

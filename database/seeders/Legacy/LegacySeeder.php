@@ -9,13 +9,17 @@ class LegacySeeder extends Seeder
     public function run(): void
     {
         $this->call([
+            LegacyRolesSeeder::class,
+            DocumentTypesSeeder::class,
+
             CountriesSeeder::class,
             ProvincesSeeder::class,
             CitiesSeeder::class,
+            
             CentersSeeder::class,
             TrainingAreasSeeder::class,
             CoursesSeeder::class,
-            DocumentTypesSeeder::class,
+            
             UsersSeeder::class,
             EmailsSeeder::class,
             UsersDataSeeder::class,

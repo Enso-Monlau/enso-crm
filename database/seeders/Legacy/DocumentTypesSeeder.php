@@ -11,15 +11,15 @@ class DocumentTypesSeeder extends Seeder
     {
         /** Document Types */
         $types = [
-            ['name' => 'DNI', 'code' => 'DNI'],
-            ['name' => 'NIE', 'code' => 'NIE'],
-            ['name' => 'Pasaporte', 'code' => 'PASSPORT'],
-            ['name' => 'Permiso de residencia', 'code' => 'RESIDENCE'],
+            ['name' => 'DNI', 'abbreviation' => 'DNI'],
+            ['name' => 'NIE', 'abbreviation' => 'NIE'],
+            ['name' => 'Pasaporte', 'abbreviation' => 'PASSPORT'],
+            ['name' => 'Permiso de residencia', 'abbreviation' => 'RESIDENCE'],
         ];
 
         foreach ($types as $type) {
             DocumentType::firstOrCreate(
-                ['code' => $type['code']],
+                ['abbreviation' => $type['abbreviation']],
                 ['name' => $type['name']],
             );
         }

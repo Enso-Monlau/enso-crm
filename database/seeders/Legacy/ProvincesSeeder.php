@@ -10,6 +10,7 @@ class ProvincesSeeder extends Seeder
 {
     public function run(): void
     {
+        /** Country */
         $spain = Country::where('iso_code', 'ES')->first();
 
         /** Provinces */
