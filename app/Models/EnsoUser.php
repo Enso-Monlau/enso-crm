@@ -14,7 +14,6 @@ class EnsoUser extends Model
 
     protected $fillable = [
         'external_user_id',
-        'role_id',
         'source',
         'email',
         'password',
@@ -44,22 +43,30 @@ class EnsoUser extends Model
         return $this->belongsTo(User::class, 'external_user_id');
     }
 
-    public function ensoRole(): BelongsTo
+    public function ensoRoleAssignations(): HasMany
     {
-        return $this->belongsTo(EnsoRole::class, 'role_id');
+        return $this->hasMany(EnsoRoleAssignation::class, 'enso_user_id');
+    }
+
+    public function ensoGroups()
+    {
+        return $this->belongsToMany(EnsoGroup::class, 'enso_users_groups', 'user_id', 'group_id')
+            ->withTimestamps();
     }
 
     public function students(): BelongsToMany
     {
         return $this->belongsToMany(EnsoUser::class, 'enso_tutor_student', 'tutor_id', 'student_id')
-            ->withPivot('relationship_type')
+            ->using(EnsoTutorStudent::class)
+            ->withPivot('relationship_type_id')
             ->withTimestamps();
     }
 
     public function tutors(): BelongsToMany
     {
         return $this->belongsToMany(EnsoUser::class, 'enso_tutor_student', 'student_id', 'tutor_id')
-            ->withPivot('relationship_type')
+            ->using(EnsoTutorStudent::class)
+            ->withPivot('relationship_type_id')
             ->withTimestamps();
     }
 

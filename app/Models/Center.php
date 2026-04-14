@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Center extends Model
 {
     use HasFactory, SoftDeletes;
+    protected $table = 'centers';
 
     protected $fillable = [
         'name',
