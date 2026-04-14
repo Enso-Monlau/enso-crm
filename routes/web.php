@@ -1,31 +1,30 @@
 <?php
 
-use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\MicrosoftAuthController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-/** Rutas públicas */
-Route::get('/login', function () { return inertia('Auth/Login'); })->name('login');
+// Invitados (no autenticados)
+Route::middleware('guest')->group(function () {
 
-Route::get('/auth/microsoft', [MicrosoftAuthController::class, 'redirect'])
-    ->name('microsoft.redirect');
+    // Login local
+    Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
+    Route::post('/login', [LoginController::class, 'login'])->name('login.perform');
 
-Route::get('/auth/microsoft/callback', [MicrosoftAuthController::class, 'callback'])
-    ->name('microsoft.callback');
+    // Login con Microsoft
+    Route::get('/auth/microsoft', [MicrosoftAuthController::class, 'redirect'])
+        ->name('login.microsoft.redirect');
 
-Route::get('/home', function () { return inertia('Home'); })->name('home');
+    Route::get('/auth/microsoft/callback', [MicrosoftAuthController::class, 'callback'])
+        ->name('login.microsoft.callback');
+});
 
-Route::get('/dashboard', function () {
-    return inertia('Dashboard', [
-        'auth' => [
-            'user' => session('microsoft_user'),
-        ],
-    ]);
+// Autenticados
+Route::middleware('auth')->group(function () {
 
-})->name('dashboard');
+    Route::get('/', function () {
+        return view('home');
+    })->name('home');
 
-/** Rutas privadas */
-// Route::middleware('auth')->group(function() {
-//     Route::get('/home', function () { return inertia('Home'); })->name('home');
-// });
+    Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+});

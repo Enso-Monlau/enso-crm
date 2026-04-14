@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\EnsoUser;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Facades\Socialite;
 use Illuminate\Support\Facades\Http;
 
 class MicrosoftAuthController extends Controller
 {
+    /**
+     * Redirige a Microsoft (Azure AD / Entra ID)
+     */
     public function redirect()
     {
         return Socialite::driver('microsoft')
@@ -16,48 +20,44 @@ class MicrosoftAuthController extends Controller
             ->redirect();
     }
 
+    /**
+     * Callback de Microsoft
+     */
     public function callback()
     {
         try {
             $microsoftUser = Socialite::driver('microsoft')->user();
-            $token = $microsoftUser->token;
         } catch (\Exception $e) {
             return redirect()->route('login')
                 ->withErrors(['microsoft' => 'Error al autenticar con Microsoft']);
         }
 
-        // Obtener tenant_id desde el token
-        // $tenantId = $microsoftUser->user['tid'] ?? null;
+        $token = $microsoftUser->token;
 
-        // // Tu tenant permitido
-        // $allowedTenant = config('services.microsoft.tenant_id');
-
-        // if ($tenantId !== $allowedTenant) {
-        //     return redirect()->route('login')
-        //         ->withErrors(['microsoft' => 'No tienes permiso para acceder (tenant inválido).']);
-        // }
-
-        // Si solo validas tenant, puedes guardar algo en sesión
+        // Llamada a Microsoft Graph para datos extra
         $response = Http::withToken($token)
             ->get('https://graph.microsoft.com/v1.0/me?$select=department,jobTitle');
-            // ->get('https://graph.microsoft.com/v1.0/me?$select=department,jobTitle,companyName,employeeType,employeeId,onPremisesSamAccountName,onPremisesExtensionAttributes');
 
         $data = $response->json();
 
         $department = $data['department'] ?? null;
         $jobTitle = $data['jobTitle'] ?? null;
 
+        // Auto-provisioning del usuario en tabla enso_users
+        $user = EnsoUser::where('email', $microsoftUser->getEmail())->first();
 
-
-        session([
-            'microsoft_user' => [
-                'name' => $microsoftUser->getName(),
+        if (!$user) {
+            $user = EnsoUser::create([
+                'source' => 'azure',
                 'email' => $microsoftUser->getEmail(),
-                'id' => $microsoftUser->getId(),
-                'department' => $department,
-                'job_title' => $jobTitle,
-            ]
-        ]);
+                'role_id' => 1,
+            ]);
+
+            // $user->assignRole('estudiante');
+        }
+
+        // Iniciar sesión
+        Auth::login($user, remember: true);
 
         return redirect()->route('home');
     }
