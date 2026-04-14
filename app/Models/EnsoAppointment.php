@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class EnsoAppointment extends Model
 {
     use HasFactory;
-
+    protected $table = 'enso_appointments';
     protected $fillable = [
         'title',
         'start_time',

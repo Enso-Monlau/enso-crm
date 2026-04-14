@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class EnsoFile extends Model
 {
     use HasFactory, SoftDeletes;
+    protected $table = 'enso_files';
 
     protected $fillable = [
         'owner_id',
