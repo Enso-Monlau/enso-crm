@@ -77,7 +77,7 @@ const TagsPanel: React.FC<{ tags: TagData[] }> = ({ tags: initialTags }) => {
                 <div>
                     <h2 className="text-base font-bold text-text-main font-sans">Etiquetas</h2>
                     <p className="text-sm text-text-muted font-sans mt-0.5">
-                        Crea y gestiona las etiquetas que puedes asignar a alumnos, colecciones y otros elementos.
+                        Crea y gestiona las etiquetas que puedes asignar a studentos, colecciones y otros elementos.
                     </p>
                 </div>
                 {!isCreating && (
