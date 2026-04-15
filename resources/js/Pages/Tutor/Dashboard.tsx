@@ -19,7 +19,7 @@ export interface ChatRequest {
     studentName: string;
     sopName: string;
     requestedAt: string;
-    requestedBy: 'sop' | 'alumn';
+    requestedBy: 'sop' | 'student';
 }
 
 interface Props {
@@ -107,7 +107,7 @@ export default function TutorLegalDashboard({
                                                 <Badge label="Pendiente de aprobación" variant="yellow" withDot />
                                             </div>
                                             <p className="text-sm text-text-body font-sans">
-                                                {req.requestedBy === 'alumn'
+                                                {req.requestedBy === 'student'
                                                     ? `${req.studentName} ha solicitado hablar con el equipo de orientación`
                                                     : `El equipo de orientación (${req.sopName}) solicita iniciar un chat con ${req.studentName}`
                                                 }

@@ -74,8 +74,8 @@ export default function MyStudents({ students, pagination, filters }: Props) {
     return (
         <MainLayout>
             <PageHeader
-                title="Mis alumnos"
-                description="Alumnado de tus grupos asignados"
+                title="Mis studentos"
+                description="studentado de tus grupos asignados"
             />
 
             <div className="flex flex-col gap-4">
@@ -86,7 +86,7 @@ export default function MyStudents({ students, pagination, filters }: Props) {
                             value={search}
                             onChange={handleSearch}
                             onKeyDown={handleSearchSubmit}
-                            placeholder="Buscar alumno..."
+                            placeholder="Buscar studento..."
                             variant="compact"
                         />
                     }

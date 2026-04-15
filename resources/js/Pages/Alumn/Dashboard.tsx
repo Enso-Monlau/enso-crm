@@ -25,7 +25,7 @@ interface Props {
 const PendingGameCard: React.FC<{ game: PendingGame }> = ({ game }) => (
     <div
         className="bg-bg-card rounded-xl border border-border-line overflow-hidden cursor-pointer hover:border-brand-primary transition-colors"
-        onClick={() => router.get(`/alumn/games/${game.id}`)}
+        onClick={() => router.get(`/student/games/${game.id}`)}
     >
         {/* Thumb */}
         <div
@@ -56,7 +56,7 @@ const PendingGameCard: React.FC<{ game: PendingGame }> = ({ game }) => (
     </div>
 );
 
-export default function AlumnDashboard({
+export default function studentDashboard({
     studentName,
     todayMood,
     pendingGames,
@@ -65,7 +65,7 @@ export default function AlumnDashboard({
 }: Props) {
 
     const handleMoodSelect = (mood: MoodValue) => {
-        // TODO: POST /alumn/mood
+        // TODO: POST /student/mood
         console.log('Mood seleccionado:', mood);
     };
 
