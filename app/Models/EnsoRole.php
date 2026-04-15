@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class EnsoRole extends Model
 {
     use HasFactory;
+    protected $table = 'enso_roles';
 
     protected $fillable = [
         'name',
@@ -18,6 +19,12 @@ class EnsoRole extends Model
     public $timestamps = true;
 
     public function ensoUsers(): HasMany{
-        return $this->hasMany(EnsoUser::class, 'role_id');
+        return $this->hasMany(EnsoRoleAssignation::class, 'role_id');
+    }
+
+    public function ensoSlugs()
+    {
+        return $this->belongsToMany(EnsoSlug::class, 'enso_slugs_roles', 'role_id', 'slug_id')
+            ->withTimestamps();
     }
 }

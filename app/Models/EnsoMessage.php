@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class EnsoMessage extends Model
 {
     use HasFactory;
-
+    protected $table = 'enso_messages';
     protected $fillable = [
         'sender_id',
         'subject_message',
