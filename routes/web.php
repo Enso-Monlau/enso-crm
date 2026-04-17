@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\MicrosoftAuthController;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 // Invitados (no autenticados)
 Route::middleware('guest')->group(function () {
@@ -23,7 +24,7 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
 
     Route::get('/', function () {
-        return view('home');
+        return Inertia::render('Dashboard');
     })->name('home');
 
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoUser;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Laravel\Socialite\Facades\Socialite;
 use Illuminate\Support\Facades\Http;
 
@@ -32,6 +33,7 @@ class MicrosoftAuthController extends Controller
                 ->withErrors(['microsoft' => 'Error al autenticar con Microsoft']);
         }
 
+        $email = $microsoftUser->getEmail();
         $token = $microsoftUser->token;
 
         // Llamada a Microsoft Graph para datos extra
@@ -40,24 +42,37 @@ class MicrosoftAuthController extends Controller
 
         $data = $response->json();
 
-        $department = $data['department'] ?? null;
-        $jobTitle = $data['jobTitle'] ?? null;
+        // $department = $data['department'] ?? null;
+        // $jobTitle = $data['jobTitle'] ?? null;
 
-        // Auto-provisioning del usuario en tabla enso_users
-        $user = EnsoUser::where('email', $microsoftUser->getEmail())->first();
+        // Busca si ya existe enso_user
+        $user = EnsoUser::where('email', $email)->first();
 
+        // Auto-provisioning del usuario en tabla enso_users si no existe
         if (!$user) {
+
+            // Busca user_external_id en la tabla legacy "users"
+            $emailAd = DB::table('emails')->where('email', $email)->first();
+
+            $externalId = $emailAd->user_id ?? null;
+
+            // Si en el futuro el email estuviera hasheado:
+            // $externalUser = DB::table('users')->get()->first(function ($u) use ($email) {
+            //     return Hash::check($email, $u->email);
+            // });
+
             $user = EnsoUser::create([
-                'source' => 'azure',
-                'email' => $microsoftUser->getEmail(),
-                'role_id' => 1,
+                'source' => 'ad',
+                'email' => $email,
+                'external_user_id' => $externalId,
             ]);
 
-            // $user->assignRole('estudiante');
+            // Asignar rol obligatorio
+            // $user->assignRole('guest');
         }
 
         // Iniciar sesión
-        Auth::login($user, remember: true);
+        Auth::login($user);
 
         return redirect()->route('home');
     }
