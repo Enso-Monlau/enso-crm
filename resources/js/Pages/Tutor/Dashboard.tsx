@@ -1,5 +1,5 @@
-import React from 'react';
 import { Check, X, MessageCircle, User, BookOpen } from 'lucide-react';
+import { router } from '@inertiajs/react';
 import GamifiedLayout from '@/Layouts/GamifiedLayout';
 import { Card } from '@/Components/ui/Card';
 import { Badge } from '@/Components/ui/Badge';
@@ -36,13 +36,11 @@ export default function TutorLegalDashboard({
 }: Props) {
 
     const handleApprove = (requestId: string) => {
-        // TODO: POST /tutor-legal/chat-requests/:id/approve
-        console.log('Aprobar solicitud:', requestId);
+        router.post(`/family/chat-requests/${requestId}/approve`);
     };
 
     const handleReject = (requestId: string) => {
-        // TODO: POST /tutor-legal/chat-requests/:id/reject
-        console.log('Rechazar solicitud:', requestId);
+        router.post(`/family/chat-requests/${requestId}/reject`);
     };
 
     return (
