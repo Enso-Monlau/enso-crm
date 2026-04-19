@@ -7,10 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class EnsoUser extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'external_user_id',
@@ -25,6 +26,19 @@ class EnsoUser extends Model
     ];
 
     public $timestamps = true;
+
+    public function fullName(): string
+    {
+        return trim("{$this->name} {$this->last_name_1}");
+    }
+
+    public function activeRole(): ?EnsoRole
+    {
+        $assignation = $this->ensoRoleAssignations()->with('ensoRole')->latest()->first();
+        return $assignation?->ensoRole;
+        // TODO: comprobar enso_roles_group_assignations (DB_GAPS #1, nivel 2)
+        // TODO: comprobar enso_roles_ad_group_assignations (DB_GAPS #1, nivel 3)
+    }
 
     public function user(): BelongsTo
     {

@@ -1,59 +1,174 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# ensō CRM
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+CRM interno para el equipo de orientación (SOP) y psicólogas del centro educativo Monlau. Centraliza el acompañamiento del alumnado a nivel cognitivo, emocional y educativo.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Stack tecnológico
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Capa | Tecnología |
+|---|---|
+| Back-end | Laravel 12 (PHP 8.4) |
+| Front-end | React 19 + TypeScript + Inertia.js |
+| Base de datos | PostgreSQL |
+| Estilos | Tailwind CSS v4 |
+| Build | Vite 7 |
+| Infraestructura | Docker (PHP-FPM + Nginx + PostgreSQL) |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Arranque rápido
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+```bash
+cp .env.example .env
+docker compose up -d
+docker compose exec php composer install
+docker compose exec php php artisan key:generate
+docker compose exec php php artisan migrate --seed
+npm install && npm run dev
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+La aplicación estará disponible en `http://localhost`.
 
-## Laravel Sponsors
+---
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## Arquitectura
 
-### Premium Partners
+```
+Browser
+  └── React (Inertia client)
+        ↕ Inertia protocol (XHR + JSON)
+  Laravel controller
+        └── Inertia::render('Pages/Component', $props)
+              └── PostgreSQL (Eloquent ORM)
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Inertia.js une Laravel y React como una SPA sin API REST separada para las páginas. Las llamadas asíncronas (SlideOvers, búsquedas) usan endpoints JSON bajo `/api/`.
 
-## Contributing
+---
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Estructura de carpetas
 
-## Code of Conduct
+```
+app/
+├── Http/
+│   ├── Controllers/        ← Controladores por rol (Admin/, Sop/, Teacher/, Student/, Family/, Api/)
+│   └── Middleware/         ← HandleInertiaRequests, CheckEnsoRole
+└── Models/                 ← Modelos Eloquent (EnsoUser, EnsoGame, EnsoCollection…)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+docs/
+├── Context.md              ← Contexto funcional y técnico detallado
+├── ROUTING.md              ← Guía completa de back-end: controladores, queries, responses
+├── FRONTEND_GAPS.md        ← Estado del front-end y pendientes
+└── DB_GAPS.md              ← Gaps del esquema de BD para el equipo de back-end
 
-## Security Vulnerabilities
+resources/js/
+├── Pages/                  ← Páginas Inertia (React) organizadas por rol
+│   ├── Admin/
+│   ├── Alumn/
+│   ├── Sop/
+│   ├── Teacher/
+│   ├── Tutor/
+│   └── Shared/
+├── Components/
+│   ├── modules/            ← SlideOvers y componentes complejos (Calendar, Chat…)
+│   ├── shared/             ← Componentes reutilizables entre roles
+│   └── ui/                 ← Primitivos de UI (Button, Card, Badge, Input…)
+└── Layouts/                ← MainLayout (staff) + GamifiedLayout (alumno/tutor)
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+---
 
-## License
+## Roles de usuario
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+El sistema tiene **5 roles fijos** (no se pueden crear más, pero sus permisos/slugs sí son configurables):
+
+| Rol | Acceso | Dashboard |
+|---|---|---|
+| `admin` | Gestión completa: usuarios, grupos, roles, ficheros, settings | `/admin/dashboard` |
+| `sop` | Orientación: alumnos, seguimientos, chat, calendario, colecciones | `/sop/dashboard` |
+| `teacher` | Docente: ver sus clases y alumnos, ejercicios y colecciones | `/teacher/dashboard` |
+| `student` | Alumno: juegos, mi espacio, mood | `/student/dashboard` |
+| `tutor` | Tutor legal: aprobar chat, ver progreso del alumno | `/family/dashboard` |
+
+### Autenticación
+
+- **Usuarios locales** (`source = 'local'`): email + contraseña → `POST /login`
+- **Usuarios Monlau** (`source = 'AD'`): Azure OAuth vía Laravel Socialite → `GET /auth/azure`
+
+El callback de Azure AD ejecuta en cada login: upsert de `enso_users`, sincronización de grupos AD via Microsoft Graph API, propagación a `enso_groups`, y resolución de rol en 3 niveles. La redirección post-login es automática según el rol.
+
+### Asignación de roles (3 niveles)
+
+Los roles se resuelven en orden de prioridad (el primero que aplica gana):
+
+| Prioridad | Nivel | Tabla |
+|---|---|---|
+| 1 | Directa al usuario | `enso_roles_assignations` |
+| 2 | Via grupo Enso | `enso_roles_group_assignations` |
+| 3 | Via grupo AD | `enso_roles_ad_group_assignations` |
+
+---
+
+## Modelo de datos clave
+
+### Dos sistemas de usuarios
+
+```
+users (Monlau/Alexia ERP)
+  └── enso_users [source='AD', external_user_id → users.id]   ← staff/alumnos de Monlau en ensō
+
+enso_users [source='local']   ← usuarios externos (psicólogas externas, etc.)
+```
+
+Todos los roles, juegos, seguimientos y comunicaciones operan sobre `enso_users`.
+
+### Dos tipos de grupos
+
+```
+ad_groups               ← grupos de Azure AD (solo lectura, sincronización automática)
+
+enso_groups             ← grupos manuales creados en ensō
+  ├── enso_users_groups → enso_users    (miembros directos)
+  └── enso_groups_ad    → ad_groups     (grupos de AD incluidos)
+```
+
+### Juegos y colecciones
+
+```
+enso_games                         ← catálogo de juegos (con URL externa)
+enso_collections                   ← colecciones de juegos
+  └── enso_collections_games       ← juego + parámetros (min/max errores, tiempo)
+enso_collections_courses           ← colección asignada a curso académico
+enso_collections_groups            ← colección asignada a grupo Enso (pendiente — DB_GAPS #4)
+enso_users_games                   ← resultado de partida (student_id, game_id, num_errors, duration)
+```
+
+---
+
+## Variables de entorno relevantes
+
+```env
+DB_CONNECTION=pgsql
+DB_HOST=postgres
+DB_PORT=5432
+DB_DATABASE=enso
+DB_USERNAME=enso
+DB_PASSWORD=secret
+
+AZURE_CLIENT_ID=
+AZURE_CLIENT_SECRET=
+AZURE_TENANT_ID=
+AZURE_REDIRECT_URI=http://localhost/auth/azure/callback
+```
+
+---
+
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [docs/Context.md](docs/Context.md) | Contexto funcional completo: módulos, flujos, modelo de datos |
+| [docs/ROUTING.md](docs/ROUTING.md) | Todos los controladores: queries, responses, lógica de negocio |
+| [docs/DB_GAPS.md](docs/DB_GAPS.md) | Gaps del esquema de BD con SQL propuesto para cada uno |
+| [docs/FRONTEND_GAPS.md](docs/FRONTEND_GAPS.md) | Estado del front-end: páginas completadas y pendientes |
