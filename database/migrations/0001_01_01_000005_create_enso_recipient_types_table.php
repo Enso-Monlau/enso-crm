@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('enso_recipient_type', function (Blueprint $table) {
+        Schema::create('enso_recipient_types', function (Blueprint $table) {
             $table->id();
             $table->text('name');
         });
