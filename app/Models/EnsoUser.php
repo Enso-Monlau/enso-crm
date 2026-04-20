@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\EnsoRole;
 
 // Models referenced in activeRole() level 2 & 3 resolution
 use App\Models\EnsoRoleGroupAssignation;

@@ -268,7 +268,7 @@ El sistema tiene **5 roles fijos** (no se pueden crear más, pero sus permisos/s
 ### Autenticación
 
 - **Usuarios locales** (`source = 'local'`): email + contraseña → `POST /login`
-- **Usuarios Monlau** (`source = 'AD'`): Azure OAuth vía Laravel Socialite → `GET /auth/azure`
+- **Usuarios Monlau** (`source = 'ad'`): Azure OAuth vía Laravel Socialite → `GET /auth/azure`
 
 <<<<<<< HEAD
 El callback de Azure AD ejecuta en cada login: upsert de `enso_users`, sincronización de grupos AD via Microsoft Graph API, propagación a `enso_groups`, y resolución de rol en 3 niveles. La redirección post-login es automática según el rol.
@@ -294,7 +294,7 @@ La redirección post-login se hace automáticamente según el rol del usuario.
 
 ```
 users (Monlau/Alexia ERP)
-  └── enso_users [source='AD', external_user_id → users.id]   ← staff/alumnos de Monlau en ensō
+  └── enso_users [source='ad', external_user_id → users.id]   ← staff/alumnos de Monlau en ensō
 
 enso_users [source='local']   ← usuarios externos (psicólogas externas, etc.)
 ```

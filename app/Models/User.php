@@ -42,7 +42,6 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
-
     public function courses()
     {
         return $this->belongsToMany(Course::class, 'users_courses')
@@ -50,6 +49,4 @@ class User extends Authenticatable
             ->withPivot(['id', 'academic_course', 'year_level', 'is_withdrawn'])
             ->withTimestamps();
     }
-
-
 }

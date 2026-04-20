@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Link, usePage } from "@inertiajs/react";
 import {
-    Menu, Bell, Rocket, Trophy, Heart, LogOut,
+    Menu, Bell, Rocket, Heart, LogOut,
     CircleHelp, Search, ChevronDown, UserCircle
 } from "lucide-react";
 import { PageProps } from "../../types";
@@ -14,7 +14,13 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     const { url, props } = usePage<PageProps>();
-    const { user } = props.auth;
+    // const { user } = props.auth;
+
+    const user = props.auth?.user;
+
+    if (!user) {
+        return null; // o un header minimal si quieres
+    }
 
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
@@ -51,7 +57,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
             </div>
             <div className="py-1">
                 <Link
-                    href="{route('logout')}"
+                    href="/logout"
                     method="post"
                     as="button"
                     className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-text-body hover:bg-bg-app hover:text-state-error transition-colors text-left"
@@ -140,7 +146,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     }
 
     // ─── Alumn ────────────────────────────────────────────────────────────────────
-    if (user?.role === 'alumn') {
+    if (user?.role === 'student') {
         return (
             <header className="h-20 bg-bg-card border-b border-indigo-100 flex items-center justify-between px-8 sticky top-0 z-50 shadow-md font-sans">
                 <div className="flex items-center gap-10">

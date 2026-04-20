@@ -19,7 +19,7 @@ export interface UserData {
     location?: string;
     lastAccess?: string;
     status?: 'active' | 'inactive';
-    source?: 'local' | 'AD';
+    source?: 'local' | 'ad';
 
     // Sop 
     group?: string;

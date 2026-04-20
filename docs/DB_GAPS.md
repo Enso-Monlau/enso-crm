@@ -62,28 +62,19 @@ CREATE TABLE "enso_roles_ad_group_assignations" (
 
 ---
 
-## 3. Membresía usuario ↔ grupo AD
+## 3. ~~Membresía usuario ↔ grupo AD~~ ✅ Resuelto
 
-**Problema:** No hay tabla que persista a qué grupos de AD pertenece cada usuario. Sin ella el flujo de login con Azure no puede resolver el rol ni sincronizar grupos.
+**Migración:** `0001_01_04_000002_create_enso_user_ad_groups_table.php`
 
-**Flujo de login bloqueado:**
+**Flujo de login implementado en `MicrosoftAuthController@callback`:**
 ```
-1. Usuario entra con Microsoft (OAuth)
-2. Graph API devuelve sus azure_group_id
-3. Upsert en ad_groups
-4. Upsert membresías en enso_user_ad_groups  ← tabla faltante
-5. Resolver rol (3 niveles) → ver Gap #2
-6. Añadir usuario a enso_groups vinculados a sus ad_groups
-```
-
-```sql
-CREATE TABLE "enso_user_ad_groups" (
-  "user_id"     bigint NOT NULL REFERENCES "enso_users" ("id"),
-  "ad_group_id" bigint NOT NULL REFERENCES "ad_groups"  ("id"),
-  "created_at"  timestamp(0),
-  "updated_at"  timestamp(0),
-  PRIMARY KEY ("user_id", "ad_group_id")
-);
+1. OAuth Azure (Socialite) → email, token
+2. Upsert enso_users (source='ad', external_user_id vía tabla emails)
+3. Graph API GET /me/memberOf → lista azure_group_id
+4. Upsert en ad_groups
+5. Sync membresías en enso_user_ad_groups  ← resuelto
+6. Añadir usuario a enso_groups vinculados a sus ad_groups (via enso_groups_ad)
+7. Resolver rol activo (nivel 1 operativo; niveles 2-3 pendientes gap #2)
 ```
 
 ---
@@ -107,5 +98,5 @@ CREATE INDEX "idx_user_games_game"    ON "enso_users_games" ("game_id");
 |---|---|---|
 | 1 | Columnas `stage`, `year`, `tutor_id` en `enso_groups` | Creación y edición de grupos |
 | 2 | Tablas de asignación de roles a grupos (niveles 2 y 3) | Asignación de rol por grupo, resolución en login |
-| 3 | Tabla `enso_user_ad_groups` | Login con Azure, sync de grupos AD |
+| 3 | ~~Tabla `enso_user_ad_groups`~~ | ✅ Login con Azure operativo |
 | 4 | Historial de partidas limitado a 1 | Ficha del alumno, gráficos de evolución |
