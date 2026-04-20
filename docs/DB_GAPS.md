@@ -10,15 +10,11 @@ Gaps bloqueantes identificados al cruzar el esquema actual con los requisitos fu
 
 | Campo | Tipo | Notas |
 |---|---|---|
-| `stage` | varchar(10) nullable | Valores: `eso`, `fp`, `brand` |
-| `year` | smallint nullable | Año/curso |
-| `tutor_id` | bigint nullable | FK → `enso_users.id` |
+| `teacher_id` | bigint nullable | FK → `enso_users.id` |
 
 ```sql
 ALTER TABLE "enso_groups"
-  ADD COLUMN "stage"    varchar(10) CHECK (stage IN ('eso', 'fp', 'brand')),
-  ADD COLUMN "year"     smallint,
-  ADD COLUMN "tutor_id" bigint REFERENCES "enso_users" ("id");
+  ADD COLUMN "teacher_id" bigint REFERENCES "enso_users" ("id");
 ```
 
 ---
