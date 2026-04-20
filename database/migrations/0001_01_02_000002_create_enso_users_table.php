@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->bigInteger('external_user_id')->nullable();
             $table->enum('source', ['local', 'AD']);
-            $table->text('email');
+            $table->text('email')->unique('uk_enso_users_email')->nullable();
             $table->string('password')->nullable();
             $table->string('name', 50)->nullable();
             $table->string('last_name_1', 50)->nullable();
