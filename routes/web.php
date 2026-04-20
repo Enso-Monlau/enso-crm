@@ -48,6 +48,39 @@ Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin'])->gro
 
 });
 
+// ─── Ejercicios y Colecciones (controllers pendientes: Elia/Alizon) ──────────
+// Rutas con datos vacíos hasta que los controllers estén implementados.
+
+Route::middleware(['auth'])->group(function () {
+
+    Route::get('/exercises', function () {
+        return Inertia::render('Shared/Exercises', [
+            'games'      => [],
+            'categories' => [],
+            'filters'    => [],
+        ]);
+    })->name('exercises.index');
+
+    Route::get('/collections', function () {
+        return Inertia::render('Shared/Collections', [
+            'collections' => [],
+            'filters'     => [],
+        ]);
+    })->name('collections.index');
+
+    Route::get('/collections/{id}/edit', function (string $id) {
+        return Inertia::render('Shared/CollectionEdit', [
+            'collection'     => ['id' => $id, 'title' => '', 'description' => '', 'tags' => [], 'groups' => [], 'games' => []],
+            'availableGames' => [],
+        ]);
+    })->name('collections.edit');
+
+    Route::post('/collections',          fn() => response()->json([], 501))->name('collections.store');
+    Route::put('/collections/{id}',      fn() => response()->json([], 501))->name('collections.update');
+    Route::delete('/collections/{id}',   fn() => response()->json([], 501))->name('collections.destroy');
+
+});
+
 // ─── API JSON (SlideOvers y búsquedas) ───────────────────────────────────────
 
 Route::prefix('/api')->name('api.')->middleware(['auth'])->group(function () {
