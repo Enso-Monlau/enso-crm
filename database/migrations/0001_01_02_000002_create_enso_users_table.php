@@ -23,7 +23,7 @@ return new class extends Migration
             $table->date('birthdate')->nullable();
             $table->text('dni')->nullable()->unique('uk_enso_users_dni');
             $table->timestamps(0);
-            $table->softDeletes(0);
+            $table->softDeletes('deleted_at', 0);
         });
     }
 

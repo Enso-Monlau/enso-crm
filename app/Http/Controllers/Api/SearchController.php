@@ -48,4 +48,22 @@ class SearchController extends Controller
         );
     }
 
+    public function slugs(Request $request)
+    {
+        $q = $request->input('q', '');
+
+        $results = EnsoSlug::where('slug', 'ilike', "%{$q}%")
+            ->orderBy('slug')
+            ->limit(20)
+            ->get();
+
+        return response()->json(
+            $results->map(fn($s) => [
+                'value' => (string) $s->id,
+                'label' => $s->slug,
+                'meta'  => ['description' => $s->description ?? ''],
+            ])
+        );
+    }
+
 }

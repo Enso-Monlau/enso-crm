@@ -10,9 +10,9 @@ class CheckEnsoRole
 {
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        $userRole = $request->user()?->activeRole()?->name;
+        $userRole = strtolower($request->user()?->activeRole()?->name ?? '');
 
-        if (! in_array($userRole, $roles)) {
+        if (! in_array($userRole, array_map('strtolower', $roles))) {
             abort(403);
         }
 
