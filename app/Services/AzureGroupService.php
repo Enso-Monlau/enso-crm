@@ -39,9 +39,8 @@ class AzureGroupService
         $groups = [];
         $url    = 'https://graph.microsoft.com/v1.0/groups?$select=id,displayName&$top=999';
 
-        $response = Http::withToken($token)->get($url)->json();
-
         while ($url) {
+            $response = Http::withToken($token)->get($url)->json();
             $groups   = array_merge($groups, $response['value'] ?? []);
             $url      = $response['@odata.nextLink'] ?? null;
         }

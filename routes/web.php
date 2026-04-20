@@ -8,6 +8,8 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Api\GroupsController as ApiGroupsController;
 use App\Http\Controllers\Api\RolesController as ApiRolesController;
 use App\Http\Controllers\Api\SearchController;
+use App\Models\EnsoGame;
+use App\Models\EnsoUser;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -44,7 +46,13 @@ Route::middleware('auth')->group(function () {
 
 Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
 
-    Route::get('/dashboard', fn () => Inertia::render('Admin/Dashboard'))->name('dashboard');
+    Route::get('/dashboard', fn () => Inertia::render('Admin/Dashboard', [
+        'totalUsers'   => EnsoUser::count(),
+        'totalGames'   => EnsoGame::count(),
+        'activeAlerts' => 0,
+        'systemStatus' => 'OK',
+        'logs'         => [],
+    ]))->name('dashboard');
 
     Route::prefix('/users')->name('users.')->group(function () {
         Route::get('/',        [UserController::class, 'index'])->name('index');
@@ -71,25 +79,39 @@ Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin'])->gro
 // ─── SOP ──────────────────────────────────────────────────────────────────────
 
 Route::prefix('/sop')->name('sop.')->middleware(['auth', 'role:sop'])->group(function () {
-    Route::get('/dashboard', fn () => Inertia::render('Sop/Dashboard'))->name('dashboard');
+    Route::get('/dashboard', fn () => Inertia::render('Sop/Dashboard', [
+        'riskAlerts' => [],
+    ]))->name('dashboard');
 });
 
 // ─── Teacher ──────────────────────────────────────────────────────────────────
 
 Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher'])->group(function () {
-    Route::get('/dashboard', fn () => Inertia::render('Teacher/Dashboard'))->name('dashboard');
+    Route::get('/dashboard', fn () => Inertia::render('Teacher/Dashboard', [
+        'todayStudents' => [],
+    ]))->name('dashboard');
 });
 
 // ─── Student (Alumno) ─────────────────────────────────────────────────────────
 
 Route::prefix('/student')->name('student.')->middleware(['auth', 'role:student'])->group(function () {
-    Route::get('/dashboard', fn () => Inertia::render('Alumn/Dashboard'))->name('dashboard');
+    Route::get('/dashboard', fn () => Inertia::render('Alumn/Dashboard', [
+        'studentName'   => auth()->user()->name ?? auth()->user()->email,
+        'todayMood'     => null,
+        'pendingGames'  => [],
+        'weekActivity'  => [],
+        'monthActivity' => [],
+    ]))->name('dashboard');
 });
 
 // ─── Family (Tutor legal) ─────────────────────────────────────────────────────
 
 Route::prefix('/family')->name('family.')->middleware(['auth', 'role:tutor'])->group(function () {
-    Route::get('/dashboard', fn () => Inertia::render('Tutor/Dashboard'))->name('dashboard');
+    Route::get('/dashboard', fn () => Inertia::render('Tutor/Dashboard', [
+        'student'          => ['id' => '', 'name' => '', 'group' => '', 'stage' => '', 'relationshipType' => ''],
+        'chatRequests'     => [],
+        'activeChatExists' => false,
+    ]))->name('dashboard');
 });
 
 // ─── Ejercicios y Colecciones ─────────────────────────────────────────────────
