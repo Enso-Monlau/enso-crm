@@ -62,7 +62,7 @@ class MicrosoftAuthController extends Controller
             // });
 
             $user = EnsoUser::create([
-                'source' => 'AD',
+                'source' => 'ad',
                 'email' => $email,
                 'external_user_id' => $externalId,
             ]);
