@@ -27,6 +27,19 @@ class EnsoUser extends Model
 
     public $timestamps = true;
 
+    public function fullName(): string
+    {
+        return trim("{$this->name} {$this->last_name_1}");
+    }
+
+    public function activeRole(): ?EnsoRole
+    {
+        $assignation = $this->ensoRoleAssignations()->with('ensoRole')->latest()->first();
+        return $assignation?->ensoRole;
+        // TODO: comprobar enso_roles_group_assignations (DB_GAPS #1, nivel 2)
+        // TODO: comprobar enso_roles_ad_group_assignations (DB_GAPS #1, nivel 3)
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'external_user_id');

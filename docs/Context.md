@@ -51,6 +51,22 @@ users (Monlau)
 enso_users (source='local')  ← usuarios externos, sin vinculación
 ```
 
+### 3.3 Flujo de login para usuarios de Monlau (Azure AD)
+
+Cuando un usuario de Monlau entra por primera vez (o en sesiones sucesivas), se ejecuta el siguiente flujo en `MicrosoftAuthController@callback`:
+
+```
+1. OAuth Azure (Socialite) → perfil del usuario (email, nombre, azure_id)
+2. Upsert en enso_users (source='AD', external_user_id → users.id por email)
+3. Microsoft Graph API: GET /me/memberOf → lista de azure_group_id
+4. Upsert de esos grupos en ad_groups
+5. Sync de membresías en enso_user_ad_groups (usuario ↔ sus grupos de AD)
+6. Añadir al usuario a los enso_groups que incluyan sus ad_groups (via enso_groups_ad)
+7. Resolver rol activo (ver sección 5.3) → redirigir al dashboard correspondiente
+```
+
+> **Nota:** Los pasos 3–6 requieren las tablas `enso_user_ad_groups` y la integración con Microsoft Graph API. Ver `DB_GAPS.md` gaps #1 y #2.
+
 ---
 
 ## 4. Modelo de grupos
@@ -61,6 +77,9 @@ enso_users (source='local')  ← usuarios externos, sin vinculación
 - Campo clave: `azure_group_id`.
 - Son de solo lectura desde ensō; se sincronizan automáticamente.
 - Los miembros de un grupo AD son los usuarios de Monlau que pertenecen a ese grupo en Azure.
+- La membresía usuario↔grupo AD se persiste en `enso_user_ad_groups` en cada login (ver Sección 3.3). Los miembros de un AD group solo son visibles para los que han hecho al menos un login.
+
+> **Nota de esquema:** La tabla `enso_user_ad_groups` no está en el `init.sql` actual. Ver `DB_GAPS.md` gap #2.
 
 ### 4.2 Grupos Enso (`enso_groups`)
 
@@ -100,12 +119,17 @@ Los slugs **sí son modificables** por el Admin: se pueden añadir o quitar slug
 
 ### 5.3 Asignación de roles
 
-Un rol puede asignarse de **dos formas**:
+Un rol puede asignarse en **tres niveles**, evaluados en orden de prioridad (el primero que aplica gana):
 
-1. **Directa**: se asigna el rol a un `enso_user` concreto → tabla `enso_roles_assignations`.
-2. **Indirecta**: se asigna el rol a un **grupo Enso** (`enso_groups`). Todos los usuarios miembros del grupo heredan ese rol.
+| Prioridad | Nivel | Entidad receptora | Tabla |
+| --- | --- | --- | --- |
+| 1 (mayor) | Directa | Usuario individual (`enso_users`) | `enso_roles_assignations` |
+| 2 | Via grupo Enso | Grupo Enso (`enso_groups`) | `enso_roles_group_assignations` ❌ falta |
+| 3 (menor) | Via grupo AD | Grupo de AD (`ad_groups`) | `enso_roles_ad_group_assignations` ❌ falta |
 
-> **Nota de esquema**: La tabla `enso_roles_assignations` actualmente solo modela la asignación directa (rol → enso_user). La asignación indirecta (rol → enso_group) requeriría una tabla adicional, por ejemplo `enso_roles_group_assignations (role_id, enso_group_id)`, que no está en el `init.sql` actual.
+La resolución se ejecuta en `EnsoUser::activeRole()` al hacer login. Actualmente solo opera el nivel 1.
+
+> **Nota de esquema:** Los niveles 2 y 3 requieren tablas que aún no existen. Ver `DB_GAPS.md` gap #1.
 
 ---
 
@@ -134,7 +158,19 @@ enso_collections
     └── enso_collections_games (collection_id, game_id, min_errors, max_errors, min_time, max_time)
 ```
 
-Las colecciones se asignan a **cursos** (`enso_collections_courses`), no directamente a alumnos. Todo alumno matriculado en ese curso tiene acceso a las colecciones asignadas.
+Las colecciones se asignan a **cursos** (`enso_collections_courses`) y/o a **grupos Enso** (`enso_collections_groups`). Todo alumno matriculado en ese curso o perteneciente a ese grupo tiene acceso a las colecciones asignadas.
+
+La query de juegos pendientes para un alumno es la unión de tres fuentes:
+```
+Colecciones pendientes =
+  colecciones asignadas a su curso                           (enso_collections_courses)
+  UNION
+  colecciones asignadas a sus grupos Enso directos           (enso_collections_groups via enso_users_groups)
+  UNION
+  colecciones asignadas a grupos Enso que incluyen su AD group (enso_collections_groups via enso_groups_ad)
+```
+
+> **Nota de esquema:** La tabla `enso_collections_groups` no está en el `init.sql` actual. Ver `DB_GAPS.md` gap #4.
 
 ### 6.3 Resultados de juego (`enso_users_games`)
 
