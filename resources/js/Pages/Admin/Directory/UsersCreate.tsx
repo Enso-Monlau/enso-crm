@@ -22,7 +22,7 @@ interface FormData {
     email: string;
     status: 'active' | 'inactive';
     roleId: string;
-    source: 'local' | 'AD';
+    source: 'local' | 'ad';
 }
 
 export default function Create({ availableRoles }: Props) {
@@ -46,8 +46,13 @@ export default function Create({ availableRoles }: Props) {
 
     const handleSubmit = () => {
         if (!validate()) return;
-        // TODO: POST /admin/users
-        // router.post('/admin/users', form as unknown as Record<string, unknown>);
+        router.post('/admin/users', {
+            name:   form.name,
+            email:  form.email,
+            status: form.status,
+            roleId: form.roleId,
+            source: form.source,
+        });
     };
 
     return (
@@ -115,7 +120,7 @@ export default function Create({ availableRoles }: Props) {
                         onChange={(e) => setForm({ ...form, source: e.target.value as FormData['source'] })}
                         options={[
                             { value: 'local', label: 'Local (ensō)' },
-                            { value: 'AD',    label: 'Azure AD'     },
+                            { value: 'ad',    label: 'Azure AD'     },
                         ]}
                     />
 

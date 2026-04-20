@@ -12,11 +12,11 @@ class EmailsSeeder extends Seeder
     {
         /** Emails */
         $emails = [
-            'A001' => 'alison.ramirez@example.com',
-            'A002' => 'laura.martinez@example.com',
-            'A003' => 'carlos.perez@example.com',
-            'A004' => 'marta.lopez@example.com',
-            'A005' => 'jordi.sanchez@example.com',
+            'A001' => 'alizonros@campus.monlau.com',
+            'A002' => 'eliapinmor@monlau.com',
+            'A003' => 'janvizboi@campus.monlau.com',
+            'A004' => 'pablogarrub@campus.monlau.com',
+            'A005' => 'xaviermatlop@monlaues.onmicrosoft.com',
         ];
 
         foreach ($emails as $identifier => $email) {

@@ -14,7 +14,13 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     const { url, props } = usePage<PageProps>();
-    const { user } = props.auth;
+    // const { user } = props.auth;
+
+    const user = props.auth?.user;
+
+    if (!user) {
+        return null; // o un header minimal si quieres
+    }
 
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
