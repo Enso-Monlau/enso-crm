@@ -58,7 +58,7 @@ class EnsoUser extends Authenticatable
     {
         // Level 1: direct assignation (highest priority)
         $assignation = $this->ensoRoleAssignations()->with('role')->first();
-        if ($assignation) {
+        if ($assignation?->role) {
             return $assignation->role;
         }
 
@@ -67,7 +67,7 @@ class EnsoUser extends Authenticatable
             'enso_group_id',
             $this->ensoGroups()->pluck('enso_groups.id')
         )->with('role')->first();
-        if ($groupRole) {
+        if ($groupRole?->role) {
             return $groupRole->role;
         }
 
@@ -76,7 +76,7 @@ class EnsoUser extends Authenticatable
             'ad_group_id',
             $this->adGroups()->pluck('ad_groups.id')
         )->with('role')->first();
-        if ($adGroupRole) {
+        if ($adGroupRole?->role) {
             return $adGroupRole->role;
         }
 
