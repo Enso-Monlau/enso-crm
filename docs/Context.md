@@ -42,12 +42,12 @@ Existen **dos tipos de usuario** en el sistema, gestionados en tablas separadas:
 
 - Son los **usuarios del propio CRM ensō**. Pueden ser de dos orígenes:
   - **`source = 'local'`**: usuarios externos (psicólogas externas, consultores, etc.) creados manualmente en ensō. Se autentican con email/contraseña.
-  - **`source = 'AD'`**: usuarios de Monlau que han sido enlazados al sistema Enso. Se vinculan mediante `external_user_id → users.id`.
+  - **`source = 'ad'`**: usuarios de Monlau que han sido enlazados al sistema Enso. Se vinculan mediante `external_user_id → users.id`.
 - Todos los roles, grupos, juegos, seguimientos, mensajes y citas del CRM operan sobre `enso_users`, nunca directamente sobre `users`.
 
 ```
 users (Monlau)
-    └── enso_users (source='AD', external_user_id → users.id)
+    └── enso_users (source='ad', external_user_id → users.id)
 enso_users (source='local')  ← usuarios externos, sin vinculación
 ```
 

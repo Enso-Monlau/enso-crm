@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('enso_users', function (Blueprint $table) {
             $table->id();
             $table->bigInteger('external_user_id')->nullable();
-            $table->enum('source', ['local', 'AD']);
+            $table->enum('source', ['local', 'ad']);
             $table->text('email')->unique('uk_enso_users_email')->nullable();
             $table->string('password')->nullable();
             $table->string('name', 50)->nullable();
