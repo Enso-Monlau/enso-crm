@@ -109,7 +109,7 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
             <div
                 className={`
                     self-stretch h-10 px-3 bg-bg-card rounded-md
-                    shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]
+                    shadow-sm
                     outline-1 -outline-offset-1 inline-flex items-center gap-3.5 relative
                     transition-all duration-200
                     ${isOpen
@@ -174,7 +174,7 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
 
             {/* Dropdown de resultados */}
             {isOpen && options.length > 0 && (
-                <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-bg-card rounded-md shadow-lg outline -outline-offset-1 outline-border-line py-1 z-50 max-h-60 overflow-y-auto animate-in fade-in slide-in-from-top-1">
+                <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-bg-card rounded-md shadow-lg border border-border-line py-1 z-50 max-h-60 overflow-y-auto animate-in fade-in slide-in-from-top-1">
                     {options.map((opt) => (
                         <button
                             type="button"
@@ -193,7 +193,7 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
 
             {/* Sin resultados */}
             {isOpen && !loading && inputValue && options.length === 0 && (
-                <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-bg-card rounded-md shadow-lg outline -outline-offset-1 outline-border-line p-3 text-center z-50">
+                <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-bg-card rounded-md shadow-lg border border-border-line p-3 text-center z-50">
                     <span className="text-xs text-text-muted">Sin resultados</span>
                 </div>
             )}

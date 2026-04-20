@@ -24,15 +24,15 @@ interface RiskAlertsTableProps {
 }
 
 const alertDot: Record<AlertLevel, string> = {
-    error:   'bg-red-600',
-    warning: 'bg-amber-500',
-    success: 'bg-green-600',
+    error:   'bg-state-error',
+    warning: 'bg-state-warning',
+    success: 'bg-state-success',
 };
 
 const alertBadge: Record<AlertLevel, string> = {
-    error:   'bg-red-100',
-    warning: 'bg-amber-100',
-    success: 'bg-green-100',
+    error:   'bg-state-error-subtle',
+    warning: 'bg-state-warning-subtle',
+    success: 'bg-state-success-subtle',
 };
 
 export const RiskAlertsTable: React.FC<RiskAlertsTableProps> = ({

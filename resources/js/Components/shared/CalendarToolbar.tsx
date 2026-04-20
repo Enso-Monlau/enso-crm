@@ -30,7 +30,7 @@ export const CalendarToolbar: React.FC<CalendarToolbarProps> = ({
         flex justify-between items-center w-full 
         px-6 py-4 
         bg-bg-card rounded-lg 
-        outline -outline-offset-1 outline-border-line 
+        border border-border-line
         ${className}
       `}
     >
@@ -53,7 +53,7 @@ export const CalendarToolbar: React.FC<CalendarToolbarProps> = ({
           aria-label="Mes anterior"
         />
         
-        <h2 className="w-40 text-center text-brand-primary text-[22px] font-semibold font-sans truncate">
+        <h2 className="w-40 text-center text-brand-primary text-xl font-semibold font-sans truncate">
           {currentDateLabel}
         </h2>
         

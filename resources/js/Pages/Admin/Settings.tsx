@@ -93,7 +93,7 @@ const TagsPanel: React.FC<{ tags: TagData[] }> = ({ tags: initialTags }) => {
 
             {/* Formulario de creación */}
             {isCreating && (
-                <div className="flex flex-col gap-4 p-5 bg-bg-card rounded-lg outline -outline-offset-1 outline-brand-primary">
+                <div className="flex flex-col gap-4 p-5 bg-bg-card rounded-lg border border-brand-primary">
                     <div className="flex gap-4 items-end">
                         <div className="flex-1">
                             <TextInput
@@ -138,7 +138,7 @@ const TagsPanel: React.FC<{ tags: TagData[] }> = ({ tags: initialTags }) => {
                 {tags.map((tag) => (
                     <div
                         key={tag.id}
-                        className="flex items-center justify-between px-4 py-3 bg-bg-card rounded-lg outline -outline-offset-1 outline-border-line"
+                        className="flex items-center justify-between px-4 py-3 bg-bg-card rounded-lg border border-border-line"
                     >
                         {editingId === tag.id ? (
                             <div className="flex-1 flex gap-4 items-end">

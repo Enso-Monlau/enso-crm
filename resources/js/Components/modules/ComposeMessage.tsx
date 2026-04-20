@@ -52,7 +52,7 @@ export const ComposeMessage: React.FC<ComposeMessageProps> = ({ onSend }) => {
     const isValid = to.trim() && subject.trim() && body.trim();
 
     return (
-        <div className="w-full bg-bg-card rounded-lg shadow-sm outline -outline-offset-1 outline-border-line p-6 flex flex-col gap-4">
+        <div className="w-full bg-bg-card rounded-lg shadow-sm border border-border-line p-6 flex flex-col gap-4">
 
             <AddressInput
                 label="Para"

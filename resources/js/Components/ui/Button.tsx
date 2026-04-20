@@ -22,15 +22,15 @@ export const Button: React.FC<ButtonProps> = ({
   ...props 
 }) => {
   
-  const baseStyles = "inline-flex items-center justify-center h-10 font-medium text-sm font-sans transition-all focus:outline-2 focus:-outline-offset-2 focus:outline-brand-primary disabled:opacity-50 disabled:cursor-not-allowed";
-  
+  const baseStyles = "inline-flex items-center justify-center h-10 font-medium text-sm font-sans transition-all focus:outline-none focus:ring-2 focus:ring-brand-primary/20 focus:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none select-none";
+
   const variants = {
-    primary: "bg-brand-primary text-white hover:opacity-90 px-4 gap-2.5 rounded-md shadow-sm",
-    
-    secondary: "bg-brand-surface text-brand-primary outline outline-1 -outline-offset-1 outline-brand-primary hover:bg-brand-primary/10 px-4 gap-2.5 rounded-md",
-  
-    ghost: "bg-transparent text-text-body hover:bg-border-line/50 hover:text-text-main px-2.5 py-1.5 gap-1.5 rounded-md", 
-    
+    primary: "bg-brand-primary text-white border border-transparent hover:opacity-90 px-4 gap-2.5 rounded-md shadow-sm",
+
+    secondary: "bg-brand-surface text-brand-primary border border-brand-primary shadow-sm hover:bg-brand-primary/10 px-4 gap-2.5 rounded-md",
+
+    ghost: "bg-transparent text-text-body hover:bg-border-line/50 hover:text-text-main px-2.5 gap-1.5 rounded-md",
+
     'icon-only': "w-10 h-10 bg-brand-surface text-brand-primary rounded-full hover:bg-brand-primary/10 gap-0",
   };
 

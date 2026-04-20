@@ -42,9 +42,9 @@ const NoneScreen: React.FC<{ onRequest: () => void }> = ({ onRequest }) => (
                 bg-state-error-subtle
                 flex items-center justify-center
                 transition-all duration-200
-                hover:scale-110 hover:bg-red-100
+                hover:scale-110 hover:bg-state-error-subtle
                 active:scale-95
-                focus:outline-none focus-visible:ring-4 focus-visible:ring-red-300
+                focus:outline-none focus-visible:ring-4 focus-visible:ring-state-error/30
                 shadow-lg
             "
             aria-label="Solicitar ayuda"
@@ -187,7 +187,7 @@ const ChatScreen: React.FC<{
                         onKeyDown={handleKeyDown}
                         placeholder="Escribe aquí..."
                         rows={1}
-                        className="flex-1 resize-none bg-bg-app rounded-xl px-4 py-2.5 text-sm text-text-main placeholder:text-text-muted border border-border-line focus:border-state-error focus:outline-none transition-colors"
+                        className="flex-1 resize-none bg-bg-app rounded-lg px-4 py-2.5 text-sm text-text-main placeholder:text-text-muted border border-border-line focus:border-state-error focus:outline-none transition-colors"
                     />
                     <button
                         type="button"

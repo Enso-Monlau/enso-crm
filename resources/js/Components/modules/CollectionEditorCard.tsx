@@ -102,14 +102,14 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
 
       <div className="w-full h-px bg-border-line" />
 
-      <div className="w-full bg-bg-app rounded-xl p-5 flex flex-col sm:flex-row gap-6">
+      <div className="w-full bg-bg-app rounded-lg p-5 flex flex-col sm:flex-row gap-6">
         
         <div className="flex-1 flex flex-col gap-3">
           <div className="flex justify-between items-center">
             <h3 className="text-sm font-medium font-sans text-text-main">Asignar a Clases</h3>
             {isEditing && <Button variant="ghost" icon={<Plus size={14} />} className="h-6 px-2 text-xs">Añadir</Button>}
           </div>
-          <div className="flex flex-wrap gap-2 bg-bg-card p-3 rounded-lg outline -outline-offset-1 outline-border-line min-h-15">
+          <div className="flex flex-wrap gap-2 bg-bg-card p-3 rounded-lg border border-border-line min-h-15">
             {data.groups.map(group => (
               <Badge 
                 key={group} 
@@ -129,7 +129,7 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
             <h3 className="text-sm font-medium font-sans text-text-main">Etiquetas (Tags)</h3>
             {isEditing && <Button variant="ghost" icon={<Plus size={14} />} className="h-6 px-2 text-xs">Nuevo Tag</Button>}
           </div>
-          <div className="flex flex-wrap gap-2 bg-bg-card p-3 rounded-lg outline -outline-offset-1 outline-border-line min-h-15">
+          <div className="flex flex-wrap gap-2 bg-bg-card p-3 rounded-lg border border-border-line min-h-15">
             {data.tags.map(tag => (
               <Badge 
                 key={tag} 

@@ -18,10 +18,10 @@ export const Tag: React.FC<TagProps> = ({
 }) => {
   
   const themeStyles: Record<TagTheme, string> = {
-    brand: 'bg-brand-surface text-brand-primary outline-brand-primary/20',
-    fp:    'bg-fp-surface text-fp-primary outline-fp-primary/20',
-    eso:   'bg-eso-surface text-eso-primary outline-eso-primary/20',
-    neutral: 'bg-bg-app text-text-body outline-border-line'
+    brand: 'bg-brand-surface text-brand-primary border-brand-primary/20',
+    fp:    'bg-fp-surface text-fp-primary border-fp-primary/20',
+    eso:   'bg-eso-surface text-eso-primary border-eso-primary/20',
+    neutral: 'bg-bg-app text-text-body border-border-line'
   };
 
   const iconHoverStyles: Record<TagTheme, string> = {
@@ -36,7 +36,7 @@ export const Tag: React.FC<TagProps> = ({
       className={`
         inline-flex items-center gap-1.5 
         px-2.5 py-1 
-        rounded-md outline-1 -outline-offset-1
+        rounded-md border
         text-xs font-medium font-sans whitespace-nowrap
         transition-colors duration-200
         ${themeStyles[theme]}

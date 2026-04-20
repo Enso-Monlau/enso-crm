@@ -50,7 +50,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
 
     // ─── Dropdown de logout reutilizable ─────────────────────────────────────────
     const LogoutDropdown = () => (
-        <div className="absolute right-0 top-12 w-56 bg-bg-card rounded-xl outline-1 -outline-offset-1 outline-border-line shadow-lg z-50 overflow-hidden">
+        <div className="absolute right-0 top-12 w-56 bg-bg-card rounded-lg border border-border-line shadow-lg z-50 overflow-hidden">
             <div className="px-4 py-3 border-b border-border-line">
                 <p className="text-sm font-bold text-text-main truncate">{user?.name}</p>
                 <p className="text-xs text-text-muted truncate">{user?.email}</p>
@@ -109,11 +109,11 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 {/* Derecha */}
                 <div className="flex items-center gap-5">
                     <div className="flex items-center gap-4 text-text-main">
-                        <button className="p-1 hover:text-brand-primary transition-colors">
+                        <button className="p-2 rounded-full hover:text-brand-primary transition-all duration-200">
                             <Bell className="w-5 h-5" />
                         </button>
                         <div className="w-px h-4 bg-border-line" />
-                        <button className="p-1 hover:text-brand-primary transition-colors">
+                        <button className="p-2 rounded-full hover:text-brand-primary transition-all duration-200">
                             <CircleHelp className="w-5 h-5" />
                         </button>
                         <div className="w-px h-4 bg-border-line" />
@@ -135,7 +135,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                             <Avatar
                                 name={user?.name}
                                 size="sm"
-                                className="outline-1 -outline-offset-1 outline-border-line shadow-sm group-hover:scale-105 transition-transform bg-brand-surface text-brand-primary"
+                                className="border border-border-line shadow-sm group-hover:scale-105 transition-transform bg-brand-surface text-brand-primary"
                             />
                         </button>
                         {dropdownOpen && <LogoutDropdown />}

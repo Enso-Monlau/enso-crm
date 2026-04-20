@@ -87,7 +87,7 @@ export const MoodSelector: React.FC<MoodSelectorProps> = ({
                             type="button"
                             onClick={() => handleSelect(mood.value)}
                             className={`
-                                flex flex-col items-center gap-1.5 px-4 py-2.5 rounded-xl
+                                flex flex-col items-center gap-1.5 px-4 py-2.5 rounded-lg
                                 border-[1.5px] transition-all duration-150
                                 ${selected === mood.value
                                     ? 'bg-brand-surface border-brand-primary'
@@ -98,7 +98,7 @@ export const MoodSelector: React.FC<MoodSelectorProps> = ({
                             <div className="w-11 h-11 rounded-full bg-brand-surface flex items-center justify-center">
                                 {mood.face}
                             </div>
-                            <span className={`text-[11px] font-sans transition-colors ${
+                            <span className={`text-xs font-sans transition-colors ${
                                 selected === mood.value
                                     ? 'text-brand-primary font-medium'
                                     : 'text-text-muted'

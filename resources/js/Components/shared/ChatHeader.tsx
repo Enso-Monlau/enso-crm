@@ -27,7 +27,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
       `}
     >
       <div 
-        className="w-10 h-10 bg-bg-app rounded-full flex items-center justify-center shrink-0 outline -outline-offset-1 outline-border-line"
+        className="w-10 h-10 bg-bg-app rounded-full flex items-center justify-center shrink-0 border border-border-line"
         aria-hidden="true"
       >
         <span className="text-text-body text-sm font-medium font-sans tracking-wide uppercase">

@@ -191,7 +191,7 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
                                 {draft.groups.map((group) => (
                                     <div
                                         key={group.id}
-                                        className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-bg-card outline -outline-offset-1 outline-border-line"
+                                        className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-bg-card border border-border-line"
                                     >
                                         <span className="text-sm font-medium text-text-main">
                                             {group.name}

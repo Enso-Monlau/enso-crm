@@ -136,7 +136,7 @@ export default function Users({ users, pagination, filters, availableRoles }: Pr
                     }
                 />
 
-                <div className="flex flex-col rounded-lg overflow-hidden outline outline-border-line">
+                <div className="flex flex-col rounded-lg overflow-hidden border border-border-line">
                     <UsersTable
                         users={users}
                         role="admin"

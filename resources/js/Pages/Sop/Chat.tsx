@@ -175,7 +175,7 @@ export default function SopChat({
                 </div>
 
                 {/* ── Columna derecha: chat abierto (70%) ── */}
-                <div className="flex-1 min-w-0 flex flex-col bg-bg-card rounded-lg outline -outline-offset-1 outline-border-line overflow-hidden">
+                <div className="flex-1 min-w-0 flex flex-col bg-bg-card rounded-lg border border-border-line overflow-hidden">
 
                     {activeConversation ? (
                         <>
@@ -218,7 +218,7 @@ export default function SopChat({
                                                 className={`px-4 py-2.5 rounded-2xl text-sm font-sans leading-relaxed ${
                                                     isOwn
                                                         ? 'bg-brand-primary text-white rounded-br-sm'
-                                                        : 'bg-bg-card text-text-main rounded-bl-sm outline -outline-offset-1 outline-border-line'
+                                                        : 'bg-bg-card text-text-main rounded-bl-sm border border-border-line'
                                                 }`}
                                             >
                                                 {msg.content}
@@ -238,7 +238,7 @@ export default function SopChat({
                                     placeholder="Escribe un mensaje... (Enter para enviar)"
                                     disabled={activeConversation.status !== 'approved'}
                                     rows={1}
-                                    className="flex-1 resize-none bg-bg-app rounded-xl px-4 py-2.5 text-sm text-text-main placeholder:text-text-muted outline -outline-offset-1 outline-border-line focus:outline-brand-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="flex-1 resize-none bg-bg-app rounded-lg px-4 py-2.5 text-sm text-text-main placeholder:text-text-muted outline -outline-offset-1 outline-border-line focus:outline-brand-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                 />
                                 <Button
                                     icon={<Send size={16} />}

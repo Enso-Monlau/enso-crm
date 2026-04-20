@@ -66,7 +66,7 @@ export default function Inbox({ messages, unreadCount }: Props) {
             );
         }
         return (
-            <div className="w-full h-64 flex items-center justify-center bg-bg-card rounded-lg outline -outline-offset-1 outline-border-line text-text-muted text-sm">
+            <div className="w-full h-64 flex items-center justify-center bg-bg-card rounded-lg border border-border-line text-text-muted text-sm">
                 Selecciona un mensaje para leerlo
             </div>
         );
@@ -108,7 +108,7 @@ export default function Inbox({ messages, unreadCount }: Props) {
                                 />
                             ))
                         ) : (
-                            <div className="w-full py-12 flex items-center justify-center bg-bg-card rounded-lg outline -outline-offset-1 outline-border-line text-text-muted text-sm">
+                            <div className="w-full py-12 flex items-center justify-center bg-bg-card rounded-lg border border-border-line text-text-muted text-sm">
                                 No hay mensajes
                             </div>
                         )}

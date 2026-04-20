@@ -35,8 +35,8 @@ export const GameCard: React.FC<GameCardProps> = ({
 }) => {
   
   const baseCardStyles = `
-    w-full bg-bg-card rounded-xl shadow-sm hover:shadow-md transition-shadow duration-300
-    outline outline-1 -outline-offset-1 outline-border-line overflow-hidden flex flex-col
+    w-full bg-bg-card rounded-lg shadow-sm hover:shadow-md transition-shadow duration-300
+    border border-border-line overflow-hidden flex flex-col
   `;
 
   if (variant === 'reduced') {

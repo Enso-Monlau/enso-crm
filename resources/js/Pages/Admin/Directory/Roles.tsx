@@ -80,7 +80,7 @@ export default function Roles({ roles }: Props) {
                     }
                 />
 
-                <div className="rounded-lg overflow-hidden outline outline-border-line">
+                <div className="rounded-lg overflow-hidden border border-border-line">
                     <RolesTable
                         roles={filtered}
                         onEdit={handleEditRole}

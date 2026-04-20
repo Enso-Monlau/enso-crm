@@ -116,7 +116,7 @@ export default function Files({ files, pagination, filters }: Props) {
                     }
                 />
 
-                <div className="flex flex-col rounded-lg overflow-hidden outline outline-border-line">
+                <div className="flex flex-col rounded-lg overflow-hidden border border-border-line">
                     <Table>
                         <TableHeader>
                             <TableRow>

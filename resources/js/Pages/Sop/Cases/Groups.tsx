@@ -116,7 +116,7 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
                     }
                 />
 
-                <div className="flex flex-col rounded-lg overflow-hidden outline outline-border-line">
+                <div className="flex flex-col rounded-lg overflow-hidden border border-border-line">
                     <GroupsTable
                         groups={groups}
                         role="edu"

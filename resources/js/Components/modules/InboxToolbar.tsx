@@ -29,7 +29,7 @@ export const InboxToolbar: React.FC<InboxToolbarProps> = ({
       className={`
         w-full px-4 py-2.5 
         bg-bg-card rounded-md 
-        outline -outline-offset-1 outline-border-line 
+        border border-border-line
         flex items-center gap-6 
         ${className}
       `}

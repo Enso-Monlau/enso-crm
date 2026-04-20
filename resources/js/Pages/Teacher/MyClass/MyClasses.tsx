@@ -82,7 +82,7 @@ export default function MyClasses({ groups, filters, availableRoles, availableTu
                     }
                 />
 
-                <div className="rounded-lg overflow-hidden outline outline-border-line">
+                <div className="rounded-lg overflow-hidden border border-border-line">
                     <GroupsTable
                         groups={filtered}
                         role="edu"
