@@ -1,76 +1,94 @@
+import { useState } from 'react';
 import { router } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import MainLayout from '@/Layouts/MainLayout';
 import { Button } from '@/Components/ui/Button';
 import { CollectionEditorCard } from '@/Components/modules/CollectionEditorCard';
+import { GameSelectorPanel, GameOption } from '@/Components/modules/GameSelectorPanel';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
-export interface CollectionGame {
-    id: string;           // enso_collections_games.id
-    gameId: string;
-    name: string;
-    iconType?: 'box' | 'brain' | 'puzzle';
-    minErrors: number | null;
-    maxErrors: number | null;
-    minTime: number | null;
-    maxTime: number | null;
-    difficulty?: 'Baja' | 'Media' | 'Alta';
-    xp?: number;
-}
-
-export interface CollectionEditData {
+interface CollectionGame {
     id: string;
     name: string;
-    description: string;
-    tags: string[];
-    groups: string[];     // nombres de los cursos asignados
-    games: CollectionGame[];
+    iconType?: 'box' | 'brain' | 'puzzle';
+    xp?: number;
+    difficulty?: 'Baja' | 'Media' | 'Alta';
 }
 
 interface Props {
-    collection: CollectionEditData;
-    backUrl: string;      // URL de vuelta (diferente según el rol que accede)
+    collection: {
+        id: string;
+        title: string;
+        description: string;
+        tags: string[];
+        groups: string[];
+        games: CollectionGame[];
+    };
+    availableGames: GameOption[];
 }
 
 // ─── Página ───────────────────────────────────────────────────────────────────
 
-export default function CollectionEdit({ collection, backUrl }: Props) {
+export default function CollectionEdit({ collection, availableGames: initialAvailable }: Props) {
+    const [games, setGames] = useState<CollectionGame[]>(collection.games);
+    const [available, setAvailable] = useState<GameOption[]>(initialAvailable);
+    const [editorKey, setEditorKey] = useState(0);
 
-    const handleSave = (data: { title: string; description: string; tags: string[]; groups: string[]; games: any[] }) => {
-        router.put(`${window.location.pathname}`, {
-            name: data.title,
-            description: data.description,
-            tags: data.tags,
-            groups: data.groups,
-            games: data.games,
-        });
+    const addGame = (gameId: string | number) => {
+        const game = available.find((g) => g.id === gameId);
+        if (!game) return;
+
+        setGames((prev) => [...prev, { id: String(game.id), name: game.name, iconType: game.iconType }]);
+        setAvailable((prev) => prev.filter((g) => g.id !== gameId));
+        setEditorKey((k) => k + 1);
+    };
+
+    const handleSave = (data: any) => {
+        router.put(`/collections/${collection.id}`, {
+            ...data,
+            games,
+        }, { preserveScroll: true });
     };
 
     return (
         <MainLayout>
-            <div className="mb-6">
-                <Button
-                    variant="ghost"
-                    icon={<ArrowLeft size={16} />}
-                    iconPosition="left"
-                    onClick={() => router.get(backUrl)}
-                >
-                    Volver a colecciones
-                </Button>
-            </div>
+            <div className="flex flex-col gap-6 p-6">
 
-            <CollectionEditorCard
-                initialData={{
-                    title:       collection.name,
-                    description: collection.description,
-                    tags:        collection.tags,
-                    groups:      collection.groups,
-                    games:       collection.games,
-                }}
-                onSave={handleSave}
-                className="max-w-3xl"
-            />
+                <div className="flex items-center gap-2">
+                    <Button
+                        variant="ghost"
+                        icon={<ArrowLeft size={16} />}
+                        onClick={() => router.visit('/collections')}
+                    >
+                        Colecciones
+                    </Button>
+                    <span className="text-text-muted text-sm">/</span>
+                    <span className="text-xl font-bold font-sans text-text-main">{collection.title}</span>
+                </div>
+
+                <div className="grid grid-cols-[1fr_380px] gap-6 items-start">
+                    <CollectionEditorCard
+                        key={editorKey}
+                        initialData={{
+                            title: collection.title,
+                            description: collection.description,
+                            tags: collection.tags,
+                            groups: collection.groups,
+                            games,
+                        }}
+                        onSave={handleSave}
+                    />
+
+                    <div className="sticky top-6">
+                        <GameSelectorPanel
+                            availableGames={available}
+                            onAddGame={addGame}
+                        />
+                    </div>
+                </div>
+
+            </div>
         </MainLayout>
     );
 }
