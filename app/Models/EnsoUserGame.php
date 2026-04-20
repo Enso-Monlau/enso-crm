@@ -13,10 +13,8 @@ class EnsoUserGame extends Model
     public $incrementing = false;
     public $timestamps = false;
 
-    protected $primaryKey = null; // Clave compuesta
-
     protected $fillable = [
-        'game_id',
+        'collection_game_id',
         'student_id',
         'num_errors',
         'duration',
@@ -30,7 +28,7 @@ class EnsoUserGame extends Model
     // game_id -> enso_collections_games.id
     public function collectionGame(): BelongsTo
     {
-        return $this->belongsTo(EnsoCollectionGame::class, 'game_id');
+        return $this->belongsTo(EnsoCollectionGame::class, 'collection_game_id');
     }
 
     public function student(): BelongsTo

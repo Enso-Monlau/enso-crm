@@ -5,9 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class EnsoTags extends Model
+class EnsoTag extends Model
 {
     use HasFactory;
+    protected $table = "enso_tags";
 
     protected $fillable = [
         'name',

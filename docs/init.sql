@@ -153,13 +153,13 @@ CREATE TABLE "enso_users" (
   "id" bigint PRIMARY KEY,
   "external_user_id" bigint,
   "source" varchar(50) NOT NULL CHECK (source == 'local' || source == 'AD'),
-  "email" text,
+  "email" text UNIQUE,
   "password" varchar(255),
   "name" varchar(50),
   "last_name_1" varchar(50),
   "last_name_2" varchar(50),
-  "birthdate" date,
   "dni" text UNIQUE,
+  "phone_number" text,
   "created_at" timestamp(0),
   "updated_at" timestamp(0),
   "deleted_at" timestamp(0)
@@ -194,7 +194,7 @@ CREATE TABLE "enso_collections" (
   "due_date" timestamp(0),
   "created_at" timestamp(0),
   "updated_at" timestamp(0),
-  "deleted_at" timestamps(0)
+  "deleted_at" timestamp(0)
 );
 
 CREATE TABLE "enso_collections_courses" (
@@ -216,12 +216,12 @@ CREATE TABLE "enso_collections_games" (
 );
 
 CREATE TABLE "enso_users_games" (
-  "game_id" bigint NOT NULL,
+  "id" bigint PRIMARY KEY,
+  "collection_game_id" bigint NOT NULL,
   "student_id" bigint NOT NULL,
   "num_errors" integer NOT NULL,
   "duration" integer NOT NULL,
-  "played_at" timestamp(0),
-  PRIMARY KEY ("game_id", "student_id")
+  "played_at" timestamp(0)
 );
 
 CREATE TABLE "enso_files" (
@@ -256,7 +256,7 @@ CREATE TABLE "enso_messages" (
   "delete_at" timestamp(0)
 );
 
-CREATE TABLE "enso_recipient_type" (
+CREATE TABLE "enso_recipient_types" (
   "id" bigint PRIMARY KEY,
   "name" text NOT NULL
 );
@@ -356,6 +356,20 @@ CREATE TABLE "enso_groups_ad" (
   PRIMARY KEY ("enso_group_id", "ad_group_id")
 );
 
+CREATE TABLE "enso_student_moods" (
+  "id" bigint PRIMARY KEY,
+  "student_id" bigint NOT NULL,
+  "mood" varchar(10) NOT NULL,
+  "date" date NOT NULL,
+  "created_at" timestamp(0)
+);
+
+CREATE TABLE "enso_student_metrics" (
+  "student_id" bigint PRIMARY KEY,
+  "risk_level" varchar(10),
+  "last_computed" timestamp(0)
+);
+
 CREATE UNIQUE INDEX "provinces_name_country_id_unique" ON "provinces" ("name", "country_id");
 
 CREATE UNIQUE INDEX "cities_name_province_id_unique" ON "cities" ("name", "province_id");
@@ -363,6 +377,12 @@ CREATE UNIQUE INDEX "cities_name_province_id_unique" ON "cities" ("name", "provi
 CREATE UNIQUE INDEX "UK, collection_id_game_id" ON "enso_collections_games" ("collection_id", "game_id");
 
 CREATE UNIQUE INDEX "idx_assignation_user" ON "enso_roles_assignations" ("role_id", "enso_user_id");
+
+CREATE UNIQUE INDEX ON "enso_student_moods" ("student_id", "date");
+
+COMMENT ON COLUMN "enso_student_moods"."mood" IS 'CHECK (mood in ("bad", "regular", "good", "great"))';
+
+COMMENT ON COLUMN "enso_student_metrics"."risk_level" IS 'CHECK (risk_level in ("low", "medium", "high"))';
 
 ALTER TABLE "provinces" ADD CONSTRAINT "fk_provinces_countries" FOREIGN KEY ("country_id") REFERENCES "countries" ("id") ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE;
 
@@ -400,7 +420,7 @@ ALTER TABLE "enso_messages_recipients" ADD CONSTRAINT "fk_enso_messages_recipien
 
 ALTER TABLE "enso_messages_recipients" ADD CONSTRAINT "fk_enso_messages_recipients_message" FOREIGN KEY ("message_id") REFERENCES "enso_messages" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "enso_messages_recipients" ADD CONSTRAINT "fk_enso_messages_recipients_recipient_type" FOREIGN KEY ("recipient_type_id") REFERENCES "enso_recipient_type" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "enso_messages_recipients" ADD CONSTRAINT "fk_enso_messages_recipients_recipient_type" FOREIGN KEY ("recipient_type_id") REFERENCES "enso_recipient_types" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "enso_users" ADD CONSTRAINT "fk_enso_users_external" FOREIGN KEY ("external_user_id") REFERENCES "users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
@@ -414,7 +434,7 @@ ALTER TABLE "enso_collections_courses" ADD CONSTRAINT "fk_enso_coll_courses_coll
 
 ALTER TABLE "enso_collections_courses" ADD CONSTRAINT "fk_enso_coll_courses_course" FOREIGN KEY ("course_id") REFERENCES "courses" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "enso_users_games" ADD CONSTRAINT "fk_enso_coll_games_game" FOREIGN KEY ("game_id") REFERENCES "enso_collections_games" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "enso_users_games" ADD CONSTRAINT "fk_enso_coll_games_game" FOREIGN KEY ("collection_game_id") REFERENCES "enso_collections_games" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "enso_appt_user" ADD CONSTRAINT "fk_enso_appt_user_appt" FOREIGN KEY ("appt_id") REFERENCES "enso_appointments" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
@@ -440,6 +460,10 @@ ALTER TABLE "enso_groups_ad" ADD CONSTRAINT "fk_enso_groups_ad_group" FOREIGN KE
 
 ALTER TABLE "enso_groups_ad" ADD CONSTRAINT "fk_enso_groups_ad_adgroup" FOREIGN KEY ("ad_group_id") REFERENCES "ad_groups" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
+ALTER TABLE "enso_student_metrics" ADD CONSTRAINT "fk_enso_student_metrics_student" FOREIGN KEY ("student_id") REFERENCES "enso_users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "enso_student_moods" ADD CONSTRAINT "fk_enso_student_metrics_student" FOREIGN KEY ("student_id") REFERENCES "enso_users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
 -- Defer constraint checking for INSERT
 BEGIN;
 SET CONSTRAINTS ALL DEFERRED;
@@ -464,7 +488,7 @@ VALUES
   (4, 'Aunt'),
   (5, 'Uncle'),
   (6, 'Legal Tutor');
-INSERT INTO "enso_recipient_type" ("id", "name")
+INSERT INTO "enso_recipient_types" ("id", "name")
 VALUES
   (0, 'To'),
   (1, 'CC'),

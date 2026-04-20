@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class EnsoRecipientType extends Model
 {
     use HasFactory;
-    protected $table = 'enso_recipient_type';
+    protected $table = 'enso_recipient_types';
 
     protected $fillable = [
         'name'

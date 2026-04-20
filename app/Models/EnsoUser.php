@@ -7,11 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class EnsoUser extends Model
 {
-    use HasFactory;
-
+    use HasFactory, SoftDeletes;
+    protected $table = 'enso_users';
     protected $fillable = [
         'external_user_id',
         'source',
@@ -20,7 +21,7 @@ class EnsoUser extends Model
         'name',
         'last_name_1',
         'last_name_2',
-        'birthdate',
+        'phone_number',
         'dni',
     ];
 
