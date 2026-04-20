@@ -9,6 +9,7 @@ class AdGroup extends Model
     protected $table = 'ad_groups';
     protected $fillable = [
         'azure_group_id',
+        'name',
         'description',
     ];
     public $timestamps = true;

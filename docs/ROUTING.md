@@ -50,9 +50,9 @@ public function share(Request $request): array
 - Email + contraseña → `Auth::attempt()` sobre `enso_users`
 - Guard: `web` con provider personalizado apuntando a `enso_users`
 
-**Flujo B — Usuario Monlau (source = 'AD'):**
+**Flujo B — Usuario Monlau (source = 'ad'):**
 - Botón "Entrar con Microsoft" → redirect a Azure OAuth (Socialite)
-- Callback: buscar `enso_users` por `email` o crear uno con `source = 'AD'`
+- Callback: buscar `enso_users` por `email` o crear uno con `source = 'ad'`
 - Si el usuario es nuevo: buscar su `users.id` por `alexia_guid_persona` y enlazar `external_user_id`
 
 **Redirección post-login** según rol:
@@ -156,7 +156,7 @@ $azureUser = Socialite::driver('azure')->user();
 
 $ensoUser = EnsoUser::firstOrCreate(
     ['email' => $azureUser->getEmail()],
-    ['source' => 'AD', 'name' => $azureUser->getName()]
+    ['source' => 'ad', 'name' => $azureUser->getName()]
 );
 
 Auth::login($ensoUser, true);
@@ -255,7 +255,7 @@ $data = $request->validate([
     'name'   => 'required|string|max:50',
     'email'  => 'required|email|unique:enso_users,email',
     'roleId' => 'required|exists:enso_roles,id',
-    'source' => 'required|in:local,AD',
+    'source' => 'required|in:local,ad',
 ]);
 
 DB::transaction(function () use ($data) {
