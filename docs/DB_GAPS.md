@@ -33,6 +33,10 @@ ALTER TABLE "enso_groups"
 | 2 | Grupo Enso | `enso_roles_group_assignations` | ❌ Falta |
 | 3 | Grupo de AD | `enso_roles_ad_group_assignations` | ❌ Falta |
 
+**Por qué no basta con el nivel 1:**
+- **Level 2 (Enso):** Se podría asignar individualmente, pero si entra un nuevo alumno al grupo ya tendría rol heredado sin intervención manual.
+- **Level 3 (AD) — motivo real:** Cuando un usuario de Monlau hace login por primera vez con Microsoft, el sistema no puede asignarle un rol manualmente porque nadie sabe cuándo va a entrar. Sin esta tabla, cada nuevo usuario Azure necesitaría configuración manual posterior al primer login, rompiendo la automatización del SSO.
+
 **Resolución de rol activo** (orden de prioridad, de mayor a menor):
 1. Asignación directa al usuario
 2. Asignación al grupo Enso al que pertenece
