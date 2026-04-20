@@ -36,7 +36,7 @@ class EnsoUser extends Authenticatable
     ];
     public function isAzureUser(): bool
     {
-        return $this->source === 'azure';
+        return $this->source === 'AD';
     }
 
     public function user(): BelongsTo
