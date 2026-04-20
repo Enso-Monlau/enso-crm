@@ -1,115 +1,96 @@
-# Gaps en el esquema de base de datos
+# Gaps críticos en base de datos
 
-Este documento recoge los problemas e inconsistencias identificados en el esquema actual al cruzarlo con los requisitos funcionales del CRM ensō. Está dirigido al equipo de back-end para que evalúe si son errores, decisiones pendientes o funcionalidades diferidas.
+Gaps bloqueantes identificados al cruzar el esquema actual con los requisitos funcionales. Dirigido al equipo de back-end.
 
 ---
 
-## 1. Asignación de roles a grupos Enso y grupos AD (BLOQUEANTE)
+## 1. Columnas faltantes en `enso_groups`
 
-**Problema:**
-La tabla `enso_roles_assignations` solo permite asignar un rol a un **usuario individual**. Sin embargo, el requisito establece tres niveles de asignación:
+**Problema:** El controlador valida y recibe estos campos pero no los puede persistir porque las columnas no existen.
 
-| Nivel | Entidad receptora | Tabla actual | Estado |
-|---|---|---|---|
-| 1 | Usuario individual (`enso_users`) | `enso_roles_assignations` | ✅ Existe |
-| 2 | Grupo Enso (`enso_groups`) | — | ❌ Falta |
-| 3 | Grupo de AD (`ad_groups`) | — | ❌ Falta |
-
-La **resolución de rol** al hacer login debe seguir este orden de prioridad (de mayor a menor):
-1. Asignación directa al usuario → `enso_roles_assignations`
-2. Asignación al grupo Enso al que pertenece → `enso_roles_group_assignations`
-3. Asignación al grupo de AD al que pertenece → `enso_roles_ad_group_assignations`
-
-**Tablas faltantes propuestas:**
+| Campo | Tipo | Notas |
+|---|---|---|
+| `stage` | varchar(10) nullable | Valores: `eso`, `fp`, `brand` |
+| `year` | smallint nullable | Año/curso |
+| `tutor_id` | bigint nullable | FK → `enso_users.id` |
 
 ```sql
--- Nivel 2: Rol → Grupo Enso
-CREATE TABLE "enso_roles_group_assignations" (
-  "id"            bigserial PRIMARY KEY,
-  "role_id"       bigint NOT NULL,
-  "enso_group_id" bigint NOT NULL,
-  "created_at"    timestamp(0),
-  "updated_at"    timestamp(0),
-  CONSTRAINT fk_rga_role  FOREIGN KEY ("role_id")       REFERENCES "enso_roles"  ("id"),
-  CONSTRAINT fk_rga_group FOREIGN KEY ("enso_group_id") REFERENCES "enso_groups" ("id")
-);
-CREATE UNIQUE INDEX "idx_rga_role_group"
-  ON "enso_roles_group_assignations" ("role_id", "enso_group_id");
-
--- Nivel 3: Rol → Grupo de AD
-CREATE TABLE "enso_roles_ad_group_assignations" (
-  "id"          bigserial PRIMARY KEY,
-  "role_id"     bigint NOT NULL,
-  "ad_group_id" bigint NOT NULL,
-  "created_at"  timestamp(0),
-  "updated_at"  timestamp(0),
-  CONSTRAINT fk_raga_role     FOREIGN KEY ("role_id")     REFERENCES "enso_roles" ("id"),
-  CONSTRAINT fk_raga_ad_group FOREIGN KEY ("ad_group_id") REFERENCES "ad_groups"  ("id")
-);
-CREATE UNIQUE INDEX "idx_raga_role_ad_group"
-  ON "enso_roles_ad_group_assignations" ("role_id", "ad_group_id");
+ALTER TABLE "enso_groups"
+  ADD COLUMN "stage"    varchar(10) CHECK (stage IN ('eso', 'fp', 'brand')),
+  ADD COLUMN "year"     smallint,
+  ADD COLUMN "tutor_id" bigint REFERENCES "enso_users" ("id");
 ```
-
-**Impacto en código:**
-El método `EnsoUser::activeRole()` actualmente solo comprueba el nivel 1. Debe expandirse para recorrer los tres niveles en orden una vez existan las tablas. El `GroupsSlideOver` ya tiene la pestaña "Rol" lista para persistir `roleId` en ambas tablas.
 
 ---
 
-## 2. Membresía de usuarios en grupos de AD (BLOQUEANTE para sync en login)
+## 2. Asignación de roles a grupos (niveles 2 y 3)
 
-**Tabla faltante:** `enso_user_ad_groups`
+**Problema:** `enso_roles_assignations` solo permite asignar rol a un usuario individual. Se necesitan dos niveles más:
 
-**Problema:**
-Cuando un usuario de Monlau entra por primera vez (OAuth Azure), el sistema debe saber a qué grupos de AD pertenece para poder asignarle el rol correcto y añadirle a los grupos Enso correspondientes. No existe ninguna tabla que persista directamente esta relación.
+| Nivel | Entidad | Tabla | Estado |
+|---|---|---|---|
+| 1 | Usuario individual | `enso_roles_assignations` | ✅ Existe |
+| 2 | Grupo Enso | `enso_roles_group_assignations` | ❌ Falta |
+| 3 | Grupo de AD | `enso_roles_ad_group_assignations` | ❌ Falta |
 
-**Flujo de login que requiere esta tabla:**
+**Resolución de rol activo** (orden de prioridad, de mayor a menor):
+1. Asignación directa al usuario
+2. Asignación al grupo Enso al que pertenece
+3. Asignación al grupo de AD al que pertenece
+
+```sql
+CREATE TABLE "enso_roles_group_assignations" (
+  "id"            bigserial PRIMARY KEY,
+  "role_id"       bigint NOT NULL REFERENCES "enso_roles"  ("id"),
+  "enso_group_id" bigint NOT NULL REFERENCES "enso_groups" ("id"),
+  "created_at"    timestamp(0),
+  "updated_at"    timestamp(0),
+  UNIQUE ("role_id", "enso_group_id")
+);
+
+CREATE TABLE "enso_roles_ad_group_assignations" (
+  "id"          bigserial PRIMARY KEY,
+  "role_id"     bigint NOT NULL REFERENCES "enso_roles" ("id"),
+  "ad_group_id" bigint NOT NULL REFERENCES "ad_groups"  ("id"),
+  "created_at"  timestamp(0),
+  "updated_at"  timestamp(0),
+  UNIQUE ("role_id", "ad_group_id")
+);
 ```
-1. Usuario entra con Microsoft (Azure OAuth)
-2. Graph API: GET /me/memberOf → lista de azure_group_id
-3. Upsert esos grupos en ad_groups
-4. Upsert membresías en enso_user_ad_groups ← esta tabla falta
-5. Resolver rol (3 niveles) → ver Gap #1
-6. Añadir usuario a enso_groups que incluyan sus ad_groups (via enso_groups_ad)
-```
 
-**Tabla propuesta:**
+**Impacto en código:** `EnsoUser::activeRole()` debe extenderse para recorrer los 3 niveles una vez existan las tablas.
+
+---
+
+## 3. Membresía usuario ↔ grupo AD
+
+**Problema:** No hay tabla que persista a qué grupos de AD pertenece cada usuario. Sin ella el flujo de login con Azure no puede resolver el rol ni sincronizar grupos.
+
+**Flujo de login bloqueado:**
+```
+1. Usuario entra con Microsoft (OAuth)
+2. Graph API devuelve sus azure_group_id
+3. Upsert en ad_groups
+4. Upsert membresías en enso_user_ad_groups  ← tabla faltante
+5. Resolver rol (3 niveles) → ver Gap #2
+6. Añadir usuario a enso_groups vinculados a sus ad_groups
+```
 
 ```sql
 CREATE TABLE "enso_user_ad_groups" (
-  "user_id"     bigint NOT NULL,
-  "ad_group_id" bigint NOT NULL,
+  "user_id"     bigint NOT NULL REFERENCES "enso_users" ("id"),
+  "ad_group_id" bigint NOT NULL REFERENCES "ad_groups"  ("id"),
   "created_at"  timestamp(0),
   "updated_at"  timestamp(0),
-  PRIMARY KEY ("user_id", "ad_group_id"),
-  CONSTRAINT fk_uag_user     FOREIGN KEY ("user_id")     REFERENCES "enso_users" ("id"),
-  CONSTRAINT fk_uag_ad_group FOREIGN KEY ("ad_group_id") REFERENCES "ad_groups"  ("id")
+  PRIMARY KEY ("user_id", "ad_group_id")
 );
-
-CREATE INDEX "idx_uag_user"     ON "enso_user_ad_groups" ("user_id");
-CREATE INDEX "idx_uag_ad_group" ON "enso_user_ad_groups" ("ad_group_id");
 ```
-
-**Impacto:**
-- El panel admin (`GET /admin/groups`) puede mostrar los miembros de cada AD group (los que han hecho login)
-- `Api\GroupsController@show()` para grupos AD devuelve `members` desde esta tabla
-- `MicrosoftAuthController@callback()` la puebla en cada login
 
 ---
 
-## 3. Historial de partidas de juego limitado a una por juego (BLOQUEANTE para ficha de alumno)
+## 4. Historial de partidas limitado a una por juego
 
-**Tabla afectada:** `enso_users_games`
-
-**Problema:**
-La clave primaria actual impide guardar más de una partida por alumno y juego:
-
-```sql
-PRIMARY KEY ("game_id", "student_id")   -- solo 1 partida por par (game, student)
-```
-
-El sistema necesita **múltiples partidas** para mostrar evolución en el tiempo.
-
-**Solución propuesta (opción A — añadir columna a la PK):**
+**Problema:** La PK actual `(game_id, student_id)` impide guardar más de una partida por alumno y juego. Sin historial no se pueden mostrar gráficos de evolución en la ficha del alumno.
 
 ```sql
 ALTER TABLE "enso_users_games" DROP CONSTRAINT "enso_users_games_pkey";
@@ -118,152 +99,13 @@ CREATE INDEX "idx_user_games_student" ON "enso_users_games" ("student_id");
 CREATE INDEX "idx_user_games_game"    ON "enso_users_games" ("game_id");
 ```
 
-**Solución propuesta (opción B — nueva tabla de sesiones):**
-
-```sql
-CREATE TABLE "enso_game_sessions" (
-  "id"         bigserial PRIMARY KEY,
-  "game_id"    bigint NOT NULL,
-  "student_id" bigint NOT NULL,
-  "num_errors" integer NOT NULL,
-  "duration"   integer NOT NULL,
-  "played_at"  timestamp(0) NOT NULL DEFAULT now(),
-  CONSTRAINT fk_game_sessions_game    FOREIGN KEY ("game_id")    REFERENCES "enso_collections_games" ("id"),
-  CONSTRAINT fk_game_sessions_student FOREIGN KEY ("student_id") REFERENCES "enso_users" ("id")
-);
-CREATE INDEX "idx_game_sessions_student" ON "enso_game_sessions" ("student_id");
-CREATE INDEX "idx_game_sessions_played"  ON "enso_game_sessions" ("student_id", "played_at");
-```
-
-La opción B es preferible para añadir métricas adicionales por sesión en el futuro.
-
----
-
-## 4. Asignación de colecciones a grupos (PENDIENTE de decisión)
-
-**Tabla afectada:** `enso_collections_courses`
-
-**Problema:**
-Actualmente las colecciones solo se pueden asignar a **cursos académicos** (`enso_collections_courses`). Sin embargo, el requisito funcional establece que también deben poder asignarse a **grupos Enso** directamente.
-
-Esto permite colecciones para grupos no académicos (ej: "Alumnado con seguimiento intensivo", que no corresponde a ningún curso de Alexia).
-
-**Tabla faltante propuesta:**
-
-```sql
-CREATE TABLE "enso_collections_groups" (
-  "collection_id" bigint NOT NULL,
-  "group_id"      bigint NOT NULL,
-  "created_at"    timestamp(0),
-  "updated_at"    timestamp(0),
-  PRIMARY KEY ("collection_id", "group_id"),
-  CONSTRAINT fk_cg_collection FOREIGN KEY ("collection_id") REFERENCES "enso_collections" ("id"),
-  CONSTRAINT fk_cg_group      FOREIGN KEY ("group_id")      REFERENCES "enso_groups"       ("id")
-);
-```
-
-**Impacto en el Dashboard del alumno:**
-La query de juegos pendientes debe ampliar la búsqueda:
-```
-Colecciones pendientes para el alumno =
-  colecciones asignadas a su curso (enso_collections_courses)
-  UNION
-  colecciones asignadas a grupos Enso en los que está (enso_collections_groups via enso_users_groups)
-  UNION
-  colecciones asignadas a grupos Enso que incluyen su grupo AD (enso_collections_groups via enso_groups_ad)
-```
-
----
-
-## 5. Campo `risk` no existe en `enso_users` (PENDIENTE de decisión)
-
-**Problema:**
-El front-end usa `risk: 'low' | 'medium' | 'high' | null` en múltiples lugares. Este campo no existe.
-
-**Opciones:**
-
-**A — Campo calculado (sin columna en BD):** Se calcula en el back-end a partir de resultados de juegos. Siempre actualizado, más costoso.
-
-**B — Columna persistida en `enso_users`:**
-```sql
-ALTER TABLE "enso_users"
-  ADD COLUMN "risk_level" varchar(10) CHECK (risk_level IN ('low', 'medium', 'high'));
-```
-
-**C — Tabla de métricas separada (recomendada):**
-```sql
-CREATE TABLE "enso_student_metrics" (
-  "student_id"    bigint PRIMARY KEY,
-  "risk_level"    varchar(10),
-  "last_computed" timestamp(0),
-  CONSTRAINT fk_metrics_student FOREIGN KEY ("student_id") REFERENCES "enso_users" ("id")
-);
-```
-Permite añadir más métricas (atención, memoria, etc.) sin alterar `enso_users`. ensō·Insight las calcula en background.
-
----
-
-## 6. FK en `enso_users_games` apunta a `enso_collections_games` con nombre confuso
-
-**Recomendación:** Renombrar `game_id` → `collection_game_id` para claridad:
-```sql
-ALTER TABLE "enso_users_games" RENAME COLUMN "game_id" TO "collection_game_id";
-```
-
----
-
-## 7. `enso_collections` usa `timestamps` (plural) en `deleted_at`
-
-```sql
--- Incorrecto (plural no válido en PostgreSQL):
-"deleted_at" timestamps(0)
-
--- Corrección:
-ALTER TABLE "enso_collections" ALTER COLUMN "deleted_at" TYPE timestamp(0);
-```
-
----
-
-## 8. `enso_users.source` usa sintaxis CHECK incorrecta para PostgreSQL
-
-```sql
--- Incorrecto (sintaxis JS/SQLite):
-CHECK (source == 'local' || source == 'AD')
-
--- Corrección:
-CHECK (source IN ('local', 'AD'))
-```
-
----
-
-## 9. Tabla de estado de ánimo del alumno (PENDIENTE)
-
-**Tabla faltante:** `enso_student_moods`
-
-```sql
-CREATE TABLE "enso_student_moods" (
-  "id"         bigserial PRIMARY KEY,
-  "student_id" bigint NOT NULL,
-  "mood"       varchar(10) NOT NULL CHECK (mood IN ('bad', 'regular', 'good', 'great')),
-  "date"       date NOT NULL DEFAULT CURRENT_DATE,
-  "created_at" timestamp(0),
-  CONSTRAINT fk_moods_student FOREIGN KEY ("student_id") REFERENCES "enso_users" ("id")
-);
-CREATE UNIQUE INDEX "idx_student_mood_date" ON "enso_student_moods" ("student_id", "date");
-```
-
 ---
 
 ## Resumen
 
-| # | Gap | Criticidad | Bloquea |
-|---|---|---|---|
-| 1 | Asignación de roles a grupos (Enso + AD) | 🔴 Bloqueante | GroupsSlideOver pestaña "Rol", resolución de roles en login |
-| 2 | Membresía usuario↔grupo AD (`enso_user_ad_groups`) | 🔴 Bloqueante | Login sync, miembros de AD groups en panel admin |
-| 3 | Historial de partidas limitado a 1 | 🔴 Bloqueante | Ficha del alumno, gráficos de evolución |
-| 4 | Colecciones asignadas a grupos (`enso_collections_groups`) | 🟠 Funcionalidad | Dashboard alumno (juegos de grupos no académicos) |
-| 5 | Campo `risk` no existe | 🟠 Pendiente de decisión | Alertas SOP, lista alumnos |
-| 6 | Nombre confuso FK `game_id` en `enso_users_games` | 🟡 Mejora | — |
-| 7 | `timestamps` typo en `enso_collections` | 🟡 Error de sintaxis | — |
-| 8 | CHECK syntax incorrecta en `enso_users.source` | 🟡 Error de sintaxis | — |
-| 9 | Tabla `enso_student_moods` no existe | 🟠 Funcionalidad | Mood del alumno |
+| # | Gap | Bloquea |
+|---|---|---|
+| 1 | Columnas `stage`, `year`, `tutor_id` en `enso_groups` | Creación y edición de grupos |
+| 2 | Tablas de asignación de roles a grupos (niveles 2 y 3) | Asignación de rol por grupo, resolución en login |
+| 3 | Tabla `enso_user_ad_groups` | Login con Azure, sync de grupos AD |
+| 4 | Historial de partidas limitado a 1 | Ficha del alumno, gráficos de evolución |

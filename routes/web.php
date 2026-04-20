@@ -43,8 +43,7 @@ Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin'])->gro
 
     // Roles
     Route::prefix('/roles')->name('roles.')->group(function () {
-        Route::get('/',     [RolesController::class, 'index'])->name('index');
-        Route::put('/{id}', [RolesController::class, 'update'])->name('update');
+        Route::get('/', [RolesController::class, 'index'])->name('index');
     });
 
 });
