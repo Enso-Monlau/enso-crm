@@ -9,11 +9,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use App\Models\EnsoRole;
-
-// Models referenced in activeRole() level 2 & 3 resolution
-use App\Models\EnsoRoleGroupAssignation;
-use App\Models\EnsoRoleAdGroupAssignation;
 
 class EnsoUser extends Authenticatable
 {
@@ -85,7 +80,8 @@ class EnsoUser extends Authenticatable
             return $adGroupRole->role;
         }
 
-        return null;
+        // Default: student (covers first-time SSO users with no explicit assignment)
+        return EnsoRole::where('name', 'student')->first();
     }
 
     public function dashboardPath(): string

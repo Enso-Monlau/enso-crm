@@ -40,7 +40,7 @@ Route::middleware('auth')->group(function () {
 
 // ─── Admin ────────────────────────────────────────────────────────────────────
 
-Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin'])->group(function () {
+Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin', 'slug:dashboard.admin'])->group(function () {
 
     Route::get('/dashboard', fn () => Inertia::render('Admin/Dashboard', [
         'totalUsers'   => EnsoUser::count(),
@@ -50,7 +50,7 @@ Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin'])->gro
         'logs'         => [],
     ]))->name('dashboard');
 
-    Route::prefix('/users')->name('users.')->group(function () {
+    Route::prefix('/users')->name('users.')->middleware('slug:users.manage')->group(function () {
         Route::get('/',        [UsersController::class, 'index'])->name('index');
         Route::get('/create',  [UsersController::class, 'create'])->name('create');
         Route::post('/',       [UsersController::class, 'store'])->name('store');
@@ -58,7 +58,7 @@ Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin'])->gro
         Route::delete('/{id}', [UsersController::class, 'destroy'])->name('destroy');
     });
 
-    Route::prefix('/groups')->name('groups.')->group(function () {
+    Route::prefix('/groups')->name('groups.')->middleware('slug:groups.manage')->group(function () {
         Route::get('/',        [GroupsController::class, 'index'])->name('index');
         Route::get('/create',  [GroupsController::class, 'create'])->name('create');
         Route::post('/',       [GroupsController::class, 'store'])->name('store');
@@ -66,12 +66,12 @@ Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin'])->gro
         Route::delete('/{id}', [GroupsController::class, 'destroy'])->name('destroy');
     });
 
-    Route::prefix('/roles')->name('roles.')->group(function () {
-        Route::get('/',    [RolesController::class, 'index'])->name('index');
+    Route::prefix('/roles')->name('roles.')->middleware('slug:roles.manage')->group(function () {
+        Route::get('/',     [RolesController::class, 'index'])->name('index');
         Route::put('/{id}', [RolesController::class, 'update'])->name('update');
     });
 
-    Route::prefix('/slugs')->name('slugs.')->group(function () {
+    Route::prefix('/slugs')->name('slugs.')->middleware('slug:roles.manage')->group(function () {
         Route::post('/',       [RolesController::class, 'storeSlag'])->name('store');
         Route::delete('/{id}', [RolesController::class, 'destroySlug'])->name('destroy');
     });
@@ -79,7 +79,7 @@ Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin'])->gro
 
 // ─── SOP ──────────────────────────────────────────────────────────────────────
 
-Route::prefix('/sop')->name('sop.')->middleware(['auth', 'role:sop'])->group(function () {
+Route::prefix('/sop')->name('sop.')->middleware(['auth', 'role:sop', 'slug:dashboard.sop'])->group(function () {
     Route::get('/dashboard', fn () => Inertia::render('Sop/Dashboard', [
         'riskAlerts' => [],
     ]))->name('dashboard');
@@ -87,7 +87,7 @@ Route::prefix('/sop')->name('sop.')->middleware(['auth', 'role:sop'])->group(fun
 
 // ─── Teacher ──────────────────────────────────────────────────────────────────
 
-Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher'])->group(function () {
+Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher', 'slug:dashboard.teacher'])->group(function () {
     Route::get('/dashboard', fn () => Inertia::render('Teacher/Dashboard', [
         'todayStudents' => [],
     ]))->name('dashboard');
@@ -95,7 +95,7 @@ Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher']
 
 // ─── Student (Alumno) ─────────────────────────────────────────────────────────
 
-Route::prefix('/student')->name('student.')->middleware(['auth', 'role:student'])->group(function () {
+Route::prefix('/student')->name('student.')->middleware(['auth', 'role:student', 'slug:dashboard.student'])->group(function () {
     Route::get('/dashboard', fn () => Inertia::render('Alumn/Dashboard', [
         'studentName'   => auth()->user()->name ?? auth()->user()->email,
         'todayMood'     => null,
@@ -107,7 +107,7 @@ Route::prefix('/student')->name('student.')->middleware(['auth', 'role:student']
 
 // ─── Family (Tutor legal) ─────────────────────────────────────────────────────
 
-Route::prefix('/family')->name('family.')->middleware(['auth', 'role:tutor'])->group(function () {
+Route::prefix('/family')->name('family.')->middleware(['auth', 'role:tutor', 'slug:dashboard.tutor'])->group(function () {
     Route::get('/dashboard', fn () => Inertia::render('Tutor/Dashboard', [
         'student'          => ['id' => '', 'name' => '', 'group' => '', 'stage' => '', 'relationshipType' => ''],
         'chatRequests'     => [],
