@@ -11,7 +11,7 @@ interface ChatMessage {
     id: string;
     senderId: string;
     senderName: string;
-    senderRole: 'sop' | 'alumn';
+    senderRole: 'sop' | 'student';
     content: string;
     sentAt: string;
 }
@@ -108,7 +108,7 @@ const ChatScreen: React.FC<{
             id: `tmp-${Date.now()}`,
             senderId: currentUserId,
             senderName: 'Tú',
-            senderRole: 'alumn',
+            senderRole: 'student',
             content: input.trim(),
             sentAt: 'Ahora',
         };
@@ -206,7 +206,7 @@ const ChatScreen: React.FC<{
 
 // ─── Página principal ─────────────────────────────────────────────────────────
 
-export default function AlumnSpace({
+export default function studentSpace({
     status,
     conversationId,
     messages,

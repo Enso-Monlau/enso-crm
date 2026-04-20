@@ -65,7 +65,7 @@ export const SuggestionsBox: React.FC<SuggestionsBoxProps> = ({
       >
         <TextInput
           label="Asunto"
-          placeholder="Ej: Nuevo filtro para la tabla de alumnos..."
+          placeholder="Ej: Nuevo filtro..."
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
           required

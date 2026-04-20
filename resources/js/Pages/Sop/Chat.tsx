@@ -24,7 +24,7 @@ export interface ChatMessage {
     id: string;
     senderId: string;
     senderName: string;
-    senderRole: 'sop' | 'alumn';
+    senderRole: 'sop' | 'student';
     content: string;
     sentAt: string;
 }
@@ -100,7 +100,7 @@ export default function SopChat({
         <MainLayout>
             <PageHeader
                 title="Chat de soporte"
-                description="Conversaciones con alumnado — requieren aprobación del tutor legal"
+                description="Conversaciones con studentado — requieren aprobación del tutor legal"
             />
 
             <div className="flex gap-5 h-[calc(100vh-14rem)] min-h-0">
@@ -111,7 +111,7 @@ export default function SopChat({
                     <div className="flex items-center gap-2">
                         <SearchBar
                             variant="compact"
-                            placeholder="Buscar alumno..."
+                            placeholder="Buscar studento..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             className="flex-1"
@@ -119,7 +119,7 @@ export default function SopChat({
                         <Button
                             variant="secondary"
                             icon={<Plus size={16} />}
-                            onClick={() => {/* TODO: SlideOver para seleccionar alumno */}}
+                            onClick={() => {/* TODO: SlideOver para seleccionar studento */}}
                             aria-label="Nueva conversación"
                         />
                     </div>

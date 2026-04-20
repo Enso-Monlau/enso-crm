@@ -32,7 +32,7 @@ export default function SopDashboard({ riskAlerts }: Props) {
         <MainLayout>
             <PageHeader
                 title="Panel SOP"
-                description="Seguimiento y orientación del alumnado"
+                description="Seguimiento y orientación del studentado"
             />
 
             <div className="flex flex-col gap-6">
@@ -67,7 +67,7 @@ export default function SopDashboard({ riskAlerts }: Props) {
                             onClick={() => {/* TODO: navigate */}}
                         />
                         <QuickActionButton
-                            title="Ver alumnado"
+                            title="Ver studentado"
                             icon={<Users size={18} />}
                             theme="brand"
                             onClick={() => {/* TODO: navigate */}}

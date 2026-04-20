@@ -12,7 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('enso_users_games', function (Blueprint $table) {
-            $table->foreignId('game_id')
+            $table->id();
+            $table->foreignId('collection_game_id')
                 ->constrained('enso_collections_games', 'id', 'fk_enso_users_games_collection');
             $table->foreignId('student_id')
                 ->constrained('enso_users', 'id', 'fk_enso_users_games_student');
