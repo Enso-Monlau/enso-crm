@@ -4,6 +4,7 @@ import { router } from '@inertiajs/react';
 import GamifiedLayout from '@/Layouts/GamifiedLayout';
 import { MoodSelector, MoodValue } from '@/Components/shared/MoodSelector';
 import { RecentActivityList, ActivityEntry } from '@/Components/shared/RecentActivityList';
+import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -150,6 +151,8 @@ export default function StudentDashboard({
 
     return (
         <GamifiedLayout>
+            <Head title="Dashboard" />
+        
             <div className="flex flex-col gap-6">
 
                 {/* Saludo */}

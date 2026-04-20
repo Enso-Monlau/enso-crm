@@ -5,6 +5,7 @@ import { InboxToolbar, InboxTab } from '@/Components/modules/InboxToolbar';
 import { InboxListItem } from '@/Components/shared/InboxListItem';
 import { MessageDetail } from '@/Components/modules/MessageDetail';
 import { ComposeMessage } from '@/Components/modules/ComposeMessage';
+import { Head } from '@inertiajs/react';
 
 export interface MessageData {
     id: string;
@@ -74,6 +75,8 @@ export default function Inbox({ messages, unreadCount }: Props) {
 
     return (
         <MainLayout>
+            <Head title="Inbox" />
+
             <PageHeader
                 title="Inbox"
                 description={

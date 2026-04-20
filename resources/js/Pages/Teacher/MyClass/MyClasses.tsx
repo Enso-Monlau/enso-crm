@@ -7,6 +7,7 @@ import { GroupsTable, GroupData } from '@/Components/modules/GroupsTable';
 import { GroupSlideOver, GroupSlideOverData } from '@/Components/modules/GroupsSlideOver';
 import { SearchBar } from '@/Components/shared/SearchBar';
 import { AsyncOption } from '@/Components/shared/AsyncSelect';
+import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -64,6 +65,8 @@ export default function MyClasses({ groups, filters, availableRoles, availableTu
 
     return (
         <MainLayout>
+            <Head title="My Classes" />
+        
             <PageHeader
                 title="Mis clases"
                 description="Grupos asignados a ti como profesor"

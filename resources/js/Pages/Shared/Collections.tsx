@@ -7,6 +7,7 @@ import { TableToolbar } from '@/Components/shared/TableToolbar';
 import { SearchBar } from '@/Components/shared/SearchBar';
 import { Button } from '@/Components/ui/Button';
 import { CollectionCard } from '@/Components/shared/CollectionCard';
+import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -43,6 +44,8 @@ export default function Collections({ collections, filters }: Props) {
 
     return (
         <MainLayout>
+            <Head title="Collections" />
+
             <div className="flex flex-col gap-6 p-6">
 
                 <PageHeader

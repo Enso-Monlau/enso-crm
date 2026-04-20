@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { Link, usePage } from "@inertiajs/react";
 import {
     Menu, Bell, Rocket, Heart, LogOut,
-    CircleHelp, Search, ChevronDown, UserCircle
+    CircleHelp, ChevronDown, UserCircle
 } from "lucide-react";
 import { PageProps } from "../../types";
 import { Logo } from "../ui/Logo";
@@ -70,7 +70,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     );
 
     // ─── Roles profesionales: admin, sop, teacher, gestor ────────────────────────
-    if (user?.role === 'admin' || user?.role === 'sop' || user?.role === 'tutor') {
+    if (user?.role === 'admin' || user?.role === 'sop' || user?.role === 'teacher') {
         return (
             <header className="h-16 shrink-0 bg-bg-card/90 backdrop-blur-md border-b border-border-line flex items-center justify-between px-6 sticky top-0 z-20 shadow-sm font-sans transition-all">
 
@@ -83,23 +83,8 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                         <Menu className="w-5 h-5" />
                     </button>
 
-                    {/* Buscador — solo admin */}
-                    {user?.role === 'admin' && (
-                        <div className="hidden lg:flex items-center bg-bg-app rounded-lg px-3 py-2 gap-3 w-full max-w-md border border-transparent focus-within:border-brand-primary transition-all">
-                            <Search className="w-5 h-5 text-text-muted" />
-                            <input
-                                type="text"
-                                placeholder="Buscar usuarios, juegos, colecciones..."
-                                className="bg-transparent border-none focus:ring-0 text-sm text-text-body w-full placeholder:text-text-muted font-light"
-                            />
-                            <div className="px-1.5 py-0.5 rounded border border-border-line bg-bg-card text-[10px] text-text-muted font-light">
-                                Ctrl + K
-                            </div>
-                        </div>
-                    )}
-
                     {/* Título de página — sop, teacher, gestor */}
-                    {(user?.role === 'sop' || user?.role === 'tutor') && (
+                    {(user?.role === 'sop' || user?.role === 'teacher') && (
                         <span className="hidden md:block text-sm text-text-muted font-medium">
                             {getPageTitle(url)}
                         </span>
@@ -146,7 +131,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     }
 
     // ─── Alumn ────────────────────────────────────────────────────────────────────
-    if (user?.role === 'student') {
+    if (user?.role === 'student' || user?.role === "tutor") {
         return (
             <header className="h-20 bg-bg-card border-b border-indigo-100 flex items-center justify-between px-8 sticky top-0 z-50 shadow-md font-sans">
                 <div className="flex items-center gap-10">

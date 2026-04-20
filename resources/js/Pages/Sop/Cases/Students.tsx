@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { router } from '@inertiajs/react';
+import { router, Head } from '@inertiajs/react';
 import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { TableToolbar } from '@/Components/shared/TableToolbar';
@@ -98,6 +98,8 @@ export default function Students({ students, pagination, filters }: Props) {
 
     return (
         <MainLayout>
+            <Head title="Students" />
+
             <PageHeader
                 title="Estudiantes"
                 description="Seguimiento individual del studentado"

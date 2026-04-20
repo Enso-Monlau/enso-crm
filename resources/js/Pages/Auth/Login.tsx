@@ -3,6 +3,7 @@ import { useForm } from '@inertiajs/react';
 import { Logo } from '@/Components/ui/Logo';
 import { Button } from '@/Components/ui/Button';
 import { TextInput } from '@/Components/ui/TextInput';
+import {Head} from '@inertiajs/react';
 
 const MicrosoftIcon = () => (
   <svg className="w-5 h-5" viewBox="0 0 21 21" fill="none" aria-hidden="true">
@@ -30,7 +31,7 @@ export default function Login() {
 
   return (
     <div className="relative min-h-screen w-full flex flex-col items-center justify-center bg-bg-app overflow-hidden font-sans">
-      
+      <Head title="Log In" />
       <div
         className="absolute inset-0 z-0 opacity-50"
         style={{

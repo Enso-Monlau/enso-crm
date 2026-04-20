@@ -4,6 +4,7 @@ import GamifiedLayout from '@/Layouts/GamifiedLayout';
 import { Button } from '@/Components/ui/Button';
 import { Avatar } from '@/Components/ui/Avatar';
 import { Badge } from '@/Components/ui/Badge';
+import { Head } from '@inertiajs/react';
 
 type SpaceStatus = 'none' | 'pending_tutor' | 'pending_sop' | 'approved' | 'closed';
 
@@ -222,6 +223,8 @@ export default function studentSpace({
 
     return (
         <GamifiedLayout>
+            <Head title="My Space" />
+        
             {currentStatus === 'none' && (
                 <NoneScreen onRequest={handleRequest} />
             )}

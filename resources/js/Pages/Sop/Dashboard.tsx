@@ -6,6 +6,7 @@ import { QuickActionButton } from '@/Components/shared/QuickActionButton';
 import { SuggestionsBox } from '@/Components/modules/SuggestionsBox';
 import { RiskAlertsTable } from '@/Components/modules/RiskAlertsTable';
 import { UserPlus, CalendarPlus, FileText, Users } from 'lucide-react';
+import { Head } from '@inertiajs/react';
 
 type AlertLevel = 'error' | 'warning' | 'success';
 
@@ -30,6 +31,8 @@ export default function SopDashboard({ riskAlerts }: Props) {
 
     return (
         <MainLayout>
+            <Head title="Dashboard" />
+            
             <PageHeader
                 title="Panel SOP"
                 description="Seguimiento y orientación del studentado"

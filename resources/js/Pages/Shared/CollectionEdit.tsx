@@ -5,6 +5,7 @@ import MainLayout from '@/Layouts/MainLayout';
 import { Button } from '@/Components/ui/Button';
 import { CollectionEditorCard } from '@/Components/modules/CollectionEditorCard';
 import { GameSelectorPanel, GameOption } from '@/Components/modules/GameSelectorPanel';
+import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -53,6 +54,8 @@ export default function CollectionEdit({ collection, availableGames: initialAvai
 
     return (
         <MainLayout>
+            <Head title="Collections" />
+
             <div className="flex flex-col gap-6 p-6">
 
                 <div className="flex items-center gap-2">

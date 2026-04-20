@@ -52,6 +52,7 @@ const getNavItems = (role?: Role): NavItem[] => {
                     subItems: [
                         { name: "Usuarios", path: "/admin/users" },
                         { name: "Grupos", path: "/admin/groups" },
+                        { name: "Roles", path: "/admin/roles" },
                     ],
                 },
                 {
@@ -87,7 +88,7 @@ const getNavItems = (role?: Role): NavItem[] => {
                 },
                 { name: "Inbox", path: "/inbox", icon: Inbox },
             ];
-        case "tutor":
+        case "teacher":
             return [
                 { name: "Dashboard", path: "/teacher/dashboard", icon: Home },
                 {

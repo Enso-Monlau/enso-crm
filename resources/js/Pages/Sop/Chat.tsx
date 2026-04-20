@@ -7,6 +7,7 @@ import { Avatar } from '@/Components/ui/Avatar';
 import { Button } from '@/Components/ui/Button';
 import { SearchBar } from '@/Components/shared/SearchBar';
 import { Badge } from '@/Components/ui/Badge';
+import { Head } from '@inertiajs/react';
 
 
 export interface ChatConversation {
@@ -98,6 +99,8 @@ export default function SopChat({
 
     return (
         <MainLayout>
+            <Head title="Chat" />
+            
             <PageHeader
                 title="Chat de soporte"
                 description="Conversaciones con studentado — requieren aprobación del tutor legal"

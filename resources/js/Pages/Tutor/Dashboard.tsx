@@ -1,5 +1,5 @@
 import { Check, X, MessageCircle, User, BookOpen } from 'lucide-react';
-import { router } from '@inertiajs/react';
+import { router, Head } from '@inertiajs/react';
 import GamifiedLayout from '@/Layouts/GamifiedLayout';
 import { Card } from '@/Components/ui/Card';
 import { Badge } from '@/Components/ui/Badge';
@@ -45,6 +45,7 @@ export default function TutorLegalDashboard({
 
     return (
         <GamifiedLayout>
+            <Head title="Dashboard" />
             <div className="flex flex-col gap-6 max-w-2xl mx-auto">
                 <Card className="gap-4 p-6">
                     <div className="flex items-center gap-4">

@@ -11,6 +11,7 @@ import { SearchBar } from '@/Components/shared/SearchBar';
 import { SelectInput } from '@/Components/shared/SelectInput';
 import { Button } from '@/Components/ui/Button';
 import { AsyncOption } from '@/Components/shared/AsyncSelect';
+import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -90,6 +91,8 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
 
     return (
         <MainLayout>
+            <Head title="Groups" />
+            
             <PageHeader
                 title="Grupos"
                 description="Gestión de todos los grupos del sistema"

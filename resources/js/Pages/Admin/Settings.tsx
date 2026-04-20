@@ -6,6 +6,7 @@ import { Tabs } from '@/Components/shared/Tabs';
 import { Button } from '@/Components/ui/Button';
 import { TextInput } from '@/Components/ui/TextInput';
 import { Badge } from '@/Components/ui/Badge';
+import { Head } from '@inertiajs/react';
 
 export interface TagData {
     id: string;
@@ -72,6 +73,8 @@ const TagsPanel: React.FC<{ tags: TagData[] }> = ({ tags: initialTags }) => {
 
     return (
         <div className="flex flex-col gap-6 max-w-2xl">
+            <Head title="Settings" />
+        
 
             <div className="flex items-center justify-between">
                 <div>

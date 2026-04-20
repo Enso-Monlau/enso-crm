@@ -1,14 +1,10 @@
 import React, { useState } from 'react';
-import { router } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
 import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { TableToolbar } from '@/Components/shared/TableToolbar';
 import { RolesTable, RoleData } from '@/Components/modules/RolesTable';
-import { RoleSlideOver, RoleSlideOverData } from '@/Components/modules/RoleSlideOver';
 import { SearchBar } from '@/Components/shared/SearchBar';
-import { Button } from '@/Components/ui/Button';
-import { AsyncOption } from '@/Components/shared/AsyncSelect';
+import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -21,41 +17,18 @@ interface Props {
 export default function Roles({ roles }: Props) {
     const [search, setSearch] = useState('');
 
-    // SlideOver state
-    const [slideOverOpen, setSlideOverOpen] = useState(false);
-    const [selectedRole, setSelectedRole] = useState<RoleSlideOverData | null>(null);
-
     const filtered = roles.filter((r) =>
-        r.label.toLowerCase().includes(search.toLowerCase()) ||
-        r.name.toLowerCase().includes(search.toLowerCase())
+        r.label?.toLowerCase().includes(search.toLowerCase()) ||
+        r.name?.toLowerCase().includes(search.toLowerCase())
     );
-
-    const handleEditRole = (id: string) => {
-        fetch(`/api/roles/${id}`)
-            .then((res) => res.json())
-            .then((data: RoleSlideOverData) => {
-                setSelectedRole(data);
-                setSlideOverOpen(true);
-            });
-    };
-
-    const handleSaveRole = (data: RoleSlideOverData) => {
-        router.put(`/admin/roles/${data.id}`, data as any, {
-            preserveState: true,
-            onSuccess: () => setSlideOverOpen(false),
-        });
-    };
-
-    const loadSlugs = async (query: string): Promise<AsyncOption[]> => {
-        const res = await fetch(`/api/slugs/search?q=${encodeURIComponent(query)}`);
-        return res.json();
-    };
 
     return (
         <MainLayout>
+            <Head title="Roles" />
+
             <PageHeader
                 title="Roles y permisos"
-                description="Gestión de roles del sistema y sus slugs de permisos asignados"
+                description="Roles del sistema y sus slugs de permisos asignados"
             />
 
             <div className="flex flex-col gap-4">
@@ -69,37 +42,13 @@ export default function Roles({ roles }: Props) {
                             variant="compact"
                         />
                     }
-                    actions={
-                        <Button
-                            icon={<Plus size={16} />}
-                            iconPosition="left"
-                            onClick={() => router.get('/admin/roles/create')}
-                        >
-                            Nuevo rol
-                        </Button>
-                    }
                 />
 
                 <div className="rounded-lg overflow-hidden border border-border-line">
-                    <RolesTable
-                        roles={filtered}
-                        onEdit={handleEditRole}
-                        onDelete={(id) => router.delete(`/admin/roles/${id}`)}
-                    />
+                    <RolesTable roles={filtered} />
                 </div>
 
             </div>
-
-            {/* RoleSlideOver */}
-            {selectedRole && (
-                <RoleSlideOver
-                    isOpen={slideOverOpen}
-                    onClose={() => setSlideOverOpen(false)}
-                    role={selectedRole}
-                    loadSlugs={loadSlugs}
-                    onSave={handleSaveRole}
-                />
-            )}
         </MainLayout>
     );
 }

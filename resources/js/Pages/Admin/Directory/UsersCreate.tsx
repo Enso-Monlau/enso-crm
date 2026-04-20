@@ -7,6 +7,7 @@ import { TextInput } from '@/Components/ui/TextInput';
 import { SelectInput } from '@/Components/shared/SelectInput';
 import { Button } from '@/Components/ui/Button';
 import { Card } from '@/Components/ui/Card';
+import { Head } from '@inertiajs/react';
 
 interface RoleOption {
     value: string;
@@ -57,6 +58,8 @@ export default function Create({ availableRoles }: Props) {
 
     return (
         <MainLayout>
+            <Head title="Users" />
+
             <div className="mb-6">
                 <Button
                     variant="ghost"

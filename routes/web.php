@@ -4,7 +4,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\MicrosoftAuthController;
 use App\Http\Controllers\Admin\GroupsController;
 use App\Http\Controllers\Admin\RolesController;
-use App\Http\Controllers\Admin\UsersController;
+use App\Http\Controllers\Admin\UsersController as UsersController;
 use App\Http\Controllers\Api\GroupsController as ApiGroupsController;
 use App\Http\Controllers\Api\RolesController as ApiRolesController;
 use App\Http\Controllers\Api\SearchController;
@@ -53,6 +53,7 @@ Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin', 'slug
     Route::prefix('/users')->name('users.')->middleware('slug:users.manage')->group(function () {
         Route::get('/',        [UsersController::class, 'index'])->name('index');
         Route::get('/create',  [UsersController::class, 'create'])->name('create');
+        Route::get('/{id}',    [UsersController::class, 'show'])->name('show');
         Route::post('/',       [UsersController::class, 'store'])->name('store');
         Route::put('/{id}',    [UsersController::class, 'update'])->name('update');
         Route::delete('/{id}', [UsersController::class, 'destroy'])->name('destroy');
@@ -75,39 +76,77 @@ Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin', 'slug
         Route::post('/',       [RolesController::class, 'storeSlag'])->name('store');
         Route::delete('/{id}', [RolesController::class, 'destroySlug'])->name('destroy');
     });
+
+    Route::get('/files',    fn () => Inertia::render('Admin/Files', []))->name('files');
+    Route::get('/settings', fn () => Inertia::render('Admin/Settings', []))->name('settings');
 });
 
 // ─── SOP ──────────────────────────────────────────────────────────────────────
 
 Route::prefix('/sop')->name('sop.')->middleware(['auth', 'role:sop', 'slug:dashboard.sop'])->group(function () {
+
     Route::get('/dashboard', fn () => Inertia::render('Sop/Dashboard', [
         'riskAlerts' => [],
     ]))->name('dashboard');
+
+    Route::get('/calendar', fn () => Inertia::render('Sop/Calendar', [
+        'appointments' => [],
+    ]))->name('calendar');
+
+    Route::prefix('/cases')->name('cases.')->middleware('slug:support.manage')->group(function () {
+        Route::get('/students', fn () => Inertia::render('Sop/Cases/Students', [
+            'cases' => [],
+        ]))->name('students');
+        Route::get('/groups', fn () => Inertia::render('Sop/Cases/Groups', [
+            'groups' => [],
+        ]))->name('groups');
+    });
+
+    Route::get('/chat/{caseId?}', fn (string $caseId = null) => Inertia::render('Sop/Chat', [
+        'caseId' => $caseId,
+    ]))->middleware('slug:chat.access')->name('chat');
 });
 
 // ─── Teacher ──────────────────────────────────────────────────────────────────
 
 Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher', 'slug:dashboard.teacher'])->group(function () {
+
     Route::get('/dashboard', fn () => Inertia::render('Teacher/Dashboard', [
         'todayStudents' => [],
     ]))->name('dashboard');
+
+    Route::prefix('/my-class')->name('my-class.')->middleware('slug:students.view')->group(function () {
+        Route::get('/classes',  fn () => Inertia::render('Teacher/MyClass/MyClasses', [
+            'classes' => [],
+        ]))->name('classes');
+        Route::get('/students', fn () => Inertia::render('Teacher/MyClass/MyStudents', [
+            'students' => [],
+        ]))->name('students');
+    });
 });
 
-// ─── Student (Alumno) ─────────────────────────────────────────────────────────
+// ─── Student ──────────────────────────────────────────────────────────────────
 
 Route::prefix('/student')->name('student.')->middleware(['auth', 'role:student', 'slug:dashboard.student'])->group(function () {
-    Route::get('/dashboard', fn () => Inertia::render('Alumn/Dashboard', [
+
+    Route::get('/dashboard', fn () => Inertia::render('Student/Dashboard', [
         'studentName'   => auth()->user()->name ?? auth()->user()->email,
         'todayMood'     => null,
         'pendingGames'  => [],
         'weekActivity'  => [],
         'monthActivity' => [],
     ]))->name('dashboard');
+
+    Route::get('/my-space', fn () => Inertia::render('Student/MySpace', [
+        'supportRequest' => null,
+        'chatActive'     => false,
+    ]))->middleware('slug:support.request')->name('my-space');
 });
 
 // ─── Family (Tutor legal) ─────────────────────────────────────────────────────
 
 Route::prefix('/family')->name('family.')->middleware(['auth', 'role:tutor', 'slug:dashboard.tutor'])->group(function () {
+
     Route::get('/dashboard', fn () => Inertia::render('Tutor/Dashboard', [
         'student'          => ['id' => '', 'name' => '', 'group' => '', 'stage' => '', 'relationshipType' => ''],
         'chatRequests'     => [],
@@ -115,34 +154,38 @@ Route::prefix('/family')->name('family.')->middleware(['auth', 'role:tutor', 'sl
     ]))->name('dashboard');
 });
 
-// ─── Ejercicios y Colecciones ─────────────────────────────────────────────────
+// ─── Ejercicios y Colecciones (staff compartido) ──────────────────────────────
 
-Route::middleware(['auth'])->group(function () {
-    Route::get('/exercises', function () {
-        return Inertia::render('Shared/Exercises', [
-            'games'      => [],
-            'categories' => [],
-            'filters'    => [],
-        ]);
-    })->name('exercises.index');
+Route::middleware(['auth', 'slug:exercises.view'])->group(function () {
+    Route::get('/exercises', fn () => Inertia::render('Shared/Exercises', [
+        'games'      => [],
+        'categories' => [],
+        'filters'    => [],
+    ]))->name('exercises.index');
+});
 
-    Route::get('/collections', function () {
-        return Inertia::render('Shared/Collections', [
-            'collections' => [],
-            'filters'     => [],
-        ]);
-    })->name('collections.index');
+Route::middleware(['auth', 'slug:collections.manage'])->group(function () {
+    Route::get('/collections', fn () => Inertia::render('Shared/Collections', [
+        'collections' => [],
+        'filters'     => [],
+    ]))->name('collections.index');
 
-    Route::get('/collections/{id}/edit', function (string $id) {
-        return Inertia::render('Shared/CollectionEdit', [
-            'collection'     => ['id' => $id, 'title' => '', 'description' => '', 'tags' => [], 'groups' => [], 'games' => []],
-            'availableGames' => [],
-        ]);
-    })->name('collections.edit');
+    Route::get('/collections/{id}/edit', fn (string $id) => Inertia::render('Shared/CollectionEdit', [
+        'collection'     => ['id' => $id, 'title' => '', 'description' => '', 'tags' => [], 'groups' => [], 'games' => []],
+        'availableGames' => [],
+    ]))->name('collections.edit');
 
     Route::post('/collections',        fn () => response()->json([], 501))->name('collections.store');
     Route::put('/collections/{id}',    fn () => response()->json([], 501))->name('collections.update');
     Route::delete('/collections/{id}', fn () => response()->json([], 501))->name('collections.destroy');
+});
+
+// ─── Correo interno (admin, sop, teacher, tutor) ──────────────────────────────
+
+Route::middleware(['auth', 'slug:mail.access'])->group(function () {
+    Route::get('/inbox', fn () => Inertia::render('Shared/Inbox', [
+        'messages' => [],
+    ]))->name('inbox');
 });
 
 // ─── API JSON (SlideOvers y búsquedas) ───────────────────────────────────────

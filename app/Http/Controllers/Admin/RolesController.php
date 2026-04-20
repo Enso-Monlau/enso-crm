@@ -19,6 +19,7 @@ class RolesController extends Controller
             'roles' => $roles->map(fn($r) => [
                 'id'          => (string) $r->id,
                 'name'        => $r->name,
+                'label'       => $r->description ?? $r->name,
                 'description' => $r->description ?? '',
                 'usersCount'  => $r->enso_users_count,
                 'isSystem'    => true,
