@@ -14,7 +14,7 @@ class EmailsSeeder extends Seeder
         $emails = [
             'A001' => 'alizonros@campus.monlau.com',
             'A002' => 'eliapinmor@monlau.com',
-            'A003' => 'janvizboi@monlaues.onmicrosoft.com',
+            'A003' => 'janvizboi@campus.monlau.com',
             'A004' => 'pablogarrub@campus.monlau.com',
             'A005' => 'xaviermatlop@monlaues.onmicrosoft.com',
         ];

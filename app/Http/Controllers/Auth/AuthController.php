@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
 
-class LoginController extends Controller
+class AuthController extends Controller
 {
     public function showLoginForm(): Response
     {
@@ -22,9 +22,16 @@ class LoginController extends Controller
             'password' => 'required',
         ]);
 
-        // Login local: solo funciona si el usuario ya existe
-        if (Auth::attempt($request->only('email', 'password'), $request->filled('remember'))) {
-            return redirect()->route('home');
+        // Solo usuarios locales pueden autenticarse con contraseña
+        $credentials = [
+            'email'    => $request->email,
+            'password' => $request->password,
+            'source'   => 'local',
+        ];
+
+        if (Auth::attempt($credentials, $request->filled('remember'))) {
+            $request->session()->regenerate();
+            return redirect()->to(Auth::user()->dashboardPath());
         }
 
         return back()->withErrors([
@@ -32,9 +39,11 @@ class LoginController extends Controller
         ]);
     }
 
-    public function logout()
+    public function logout(Request $request)
     {
         Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
         return redirect()->route('login');
     }
 }
