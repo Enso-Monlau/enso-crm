@@ -11,6 +11,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(LegacySeeder::class);
         $this->call(EnsoRolesSeeder::class);
+        $this->call(EnsoSlugsSeeder::class);
         $this->call(EnsoUsersSeeder::class);
     }
 }

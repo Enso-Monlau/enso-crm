@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('enso_user_ad_groups')) {
+            return;
+        }
+
         Schema::create('enso_user_ad_groups', function (Blueprint $table) {
             $table->foreignId('user_id')->constrained('enso_users', 'id');
             $table->foreignId('ad_group_id')->constrained('ad_groups', 'id');

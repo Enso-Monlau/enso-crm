@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class EnsoSlug extends Model
 {
     use HasFactory;
+
     protected $table = 'enso_slugs';
 
     protected $fillable = [
@@ -15,7 +16,8 @@ class EnsoSlug extends Model
         'description',
     ];
 
-    protected $timestamps = true;
+    public $timestamps = true;
+
     public function ensoRoles()
     {
         return $this->belongsToMany(EnsoRole::class, 'enso_slugs_roles', 'slug_id', 'role_id')

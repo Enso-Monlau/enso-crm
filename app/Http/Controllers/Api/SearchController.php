@@ -53,15 +53,17 @@ class SearchController extends Controller
         $q = $request->input('q', '');
 
         $results = EnsoSlug::where('slug', 'ilike', "%{$q}%")
-            ->limit(10)
+            ->orderBy('slug')
+            ->limit(20)
             ->get();
 
         return response()->json(
             $results->map(fn($s) => [
                 'value' => (string) $s->id,
                 'label' => $s->slug,
-                'meta'  => ['description' => $s->description],
+                'meta'  => ['description' => $s->description ?? ''],
             ])
         );
     }
+
 }
