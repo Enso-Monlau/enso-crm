@@ -46,8 +46,13 @@ export default function Create({ availableRoles }: Props) {
 
     const handleSubmit = () => {
         if (!validate()) return;
-        // TODO: POST /admin/users
-        // router.post('/admin/users', form as unknown as Record<string, unknown>);
+        router.post('/admin/users', {
+            name:   form.name,
+            email:  form.email,
+            status: form.status,
+            roleId: form.roleId,
+            source: form.source,
+        });
     };
 
     return (

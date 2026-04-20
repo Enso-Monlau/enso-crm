@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class EnsoUser extends Model
 {
     use HasFactory, SoftDeletes;
-
+    protected $table = 'enso_users';
     protected $fillable = [
         'external_user_id',
         'source',
@@ -21,7 +21,7 @@ class EnsoUser extends Model
         'name',
         'last_name_1',
         'last_name_2',
-        'birthdate',
+        'phone_number',
         'dni',
     ];
 

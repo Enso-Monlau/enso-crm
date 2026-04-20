@@ -17,7 +17,7 @@ return new class extends Migration
             $table->foreignId('message_id')
                 ->constrained('enso_messages', 'id', 'fk_enso_mssg_rcp_message');
             $table->foreignId('recipient_type_id')
-                ->constrained('enso_recipient_type', 'id', 'fk_enso_mssg_rcp_recipient_type');
+                ->constrained('enso_recipient_types', 'id', 'fk_enso_mssg_rcp_recipient_type');
             $table->primary(['recipient_id', 'message_id', 'recipient_type_id']);
         });
     }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { CalendarToolbar } from '@/Components/shared/CalendarToolbar';
@@ -11,11 +11,13 @@ import { router } from '@inertiajs/react';
 interface Props {
     days: DayData[];
     currentDateLabel: string;
+    currentMonth: number;   // 1–12
+    currentYear: number;
 }
 
 // ─── Página ───────────────────────────────────────────────────────────────────
 
-export default function Calendar({ days, currentDateLabel }: Props) {
+export default function Calendar({ days, currentDateLabel, currentMonth, currentYear }: Props) {
     const [viewMode, setViewMode] = useState('mes');
 
     // AppointmentSlideOver state
@@ -35,19 +37,25 @@ export default function Calendar({ days, currentDateLabel }: Props) {
         setSlideOverOpen(true);
     };
 
+    const navigate = (month: number, year: number) => {
+        router.get('/sop/calendar', { month, year }, { preserveState: false, replace: true });
+    };
+
     const handleTodayClick = () => {
-        router.get('/sop/calendar', { date: new Date().toISOString().slice(0, 10) }, {
-            preserveState: true,
-            replace: true,
-        });
+        const now = new Date();
+        navigate(now.getMonth() + 1, now.getFullYear());
     };
 
     const handlePrevClick = () => {
-        // TODO: navegar al mes anterior
+        const month = currentMonth === 1 ? 12 : currentMonth - 1;
+        const year  = currentMonth === 1 ? currentYear - 1 : currentYear;
+        navigate(month, year);
     };
 
     const handleNextClick = () => {
-        // TODO: navegar al mes siguiente
+        const month = currentMonth === 12 ? 1 : currentMonth + 1;
+        const year  = currentMonth === 12 ? currentYear + 1 : currentYear;
+        navigate(month, year);
     };
 
     const handleAddEvent = () => {
