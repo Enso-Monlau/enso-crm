@@ -12,21 +12,26 @@ class SearchController extends Controller
 {
     public function users(Request $request)
     {
-        $q = $request->input('q', '');
+        $q    = $request->input('q', '');
+        $role = $request->input('role');
 
-        $results = EnsoUser::whereNull('deleted_at')
-            ->where(fn($query) => $query
+        $query = EnsoUser::whereNull('deleted_at')
+            ->where(fn ($q2) => $q2
                 ->whereRaw("CONCAT(COALESCE(name,''), ' ', COALESCE(last_name_1,'')) ILIKE ?", ["%{$q}%"])
                 ->orWhere('email', 'ilike', "%{$q}%")
-            )
-            ->limit(10)
-            ->get();
+            );
+
+        if ($role) {
+            $query->whereHas('activeRoleAssignation.role', fn ($q2) => $q2->where('name', $role));
+        }
+
+        $results = $query->limit(10)->get();
 
         return response()->json(
-            $results->map(fn($u) => [
+            $results->map(fn (EnsoUser $u) => [
                 'value' => (string) $u->id,
                 'label' => $u->fullName(),
-                'meta'  => ['email' => $u->email],
+                'meta'  => ['id' => (string) $u->id, 'email' => $u->email ?? ''],
             ])
         );
     }
@@ -41,7 +46,7 @@ class SearchController extends Controller
             ->get();
 
         return response()->json(
-            $results->map(fn($g) => [
+            $results->map(fn ($g) => [
                 'value' => (string) $g->id,
                 'label' => $g->name,
             ])
@@ -58,12 +63,11 @@ class SearchController extends Controller
             ->get();
 
         return response()->json(
-            $results->map(fn($s) => [
+            $results->map(fn ($s) => [
                 'value' => (string) $s->id,
                 'label' => $s->slug,
                 'meta'  => ['description' => $s->description ?? ''],
             ])
         );
     }
-
 }

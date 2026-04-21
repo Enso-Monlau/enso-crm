@@ -23,7 +23,6 @@ interface FormData {
     email: string;
     status: 'active' | 'inactive';
     roleId: string;
-    source: 'local' | 'ad';
 }
 
 export default function Create({ availableRoles }: Props) {
@@ -32,7 +31,6 @@ export default function Create({ availableRoles }: Props) {
         email:  '',
         status: 'active',
         roleId: '',
-        source: 'local',
     });
     const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
 
@@ -52,7 +50,6 @@ export default function Create({ availableRoles }: Props) {
             email:  form.email,
             status: form.status,
             roleId: form.roleId,
-            source: form.source,
         });
     };
 
@@ -114,16 +111,6 @@ export default function Create({ availableRoles }: Props) {
                         options={[
                             { value: 'active',   label: 'Activo'   },
                             { value: 'inactive', label: 'Inactivo' },
-                        ]}
-                    />
-
-                    <SelectInput
-                        label="Origen"
-                        value={form.source}
-                        onChange={(e) => setForm({ ...form, source: e.target.value as FormData['source'] })}
-                        options={[
-                            { value: 'local', label: 'Local (ensō)' },
-                            { value: 'ad',    label: 'Azure AD'     },
                         ]}
                     />
 

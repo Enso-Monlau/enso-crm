@@ -180,9 +180,23 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
                             type="button"
                             key={opt.value}
                             onClick={() => handleSelect(opt)}
-                            className="w-full text-left px-4 py-2 text-sm text-text-body hover:bg-bg-app hover:text-brand-primary transition-colors flex items-center justify-between"
+                            className="w-full text-left px-4 py-2.5 text-sm text-text-body hover:bg-bg-app hover:text-brand-primary transition-colors flex items-center justify-between gap-3"
                         >
-                            <span>{opt.label}</span>
+                            <div className="flex flex-col gap-0.5 min-w-0">
+                                <div className="flex items-center gap-2">
+                                    {!!opt.meta?.id && (
+                                        <span className="text-xs text-text-muted font-mono shrink-0">
+                                            #{String(opt.meta.id)}
+                                        </span>
+                                    )}
+                                    <span className="font-medium truncate">{opt.label}</span>
+                                </div>
+                                {!!opt.meta?.email && (
+                                    <span className="text-xs text-text-muted truncate">
+                                        {String(opt.meta.email)}
+                                    </span>
+                                )}
+                            </div>
                             {opt.value === value && (
                                 <span className="w-1.5 h-1.5 rounded-full bg-brand-primary shrink-0" />
                             )}

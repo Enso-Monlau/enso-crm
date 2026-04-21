@@ -18,7 +18,6 @@ class SyncAzureGroups extends Command
 
         try {
             $groups = $service->fetchAllGroups();
-            dd($groups);
         } catch (\Exception $e) {
             $this->error('Error al conectar con Azure: ' . $e->getMessage());
             Log::error('AzureGroupSync failed', ['error' => $e->getMessage()]);

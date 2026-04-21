@@ -118,7 +118,6 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                         <>
                             <TableHead>Rol</TableHead>
                             <TableHead>Contacto</TableHead>
-                            <TableHead>Ubicación</TableHead>
                             <TableHead sortable>Acceso</TableHead>
                             <TableHead>Estado</TableHead>
                         </>
@@ -175,11 +174,15 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                             {isAdmin && (
                                 <>
                                     <TableCell>
-                                        <Badge label={user.role || 'User'} variant="gray" />
+                                        <div className="flex flex-col gap-1">
+                                            <Badge label={user.role || 'User'} variant="gray" />
+                                            {user.source === 'ad' && (
+                                                <Badge label="Azure AD" variant="blue" withDot={false} />
+                                            )}
+                                        </div>
                                     </TableCell>
                                     <TableCell className="text-text-body text-sm">{user.email}</TableCell>
-                                    <TableCell className="text-text-body text-sm">{user.location}</TableCell>
-                                    <TableCell className="text-text-body text-sm">{user.lastAccess}</TableCell>
+                                    <TableCell className="text-text-body text-sm">{user.lastAccess ? user.lastAccess : '-'}</TableCell>
                                     <TableCell>
                                         <Badge
                                             label={user.status === 'active' ? 'Activo' : 'Inactivo'}

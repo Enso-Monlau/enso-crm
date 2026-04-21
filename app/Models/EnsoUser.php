@@ -120,6 +120,11 @@ class EnsoUser extends Authenticatable
             ->withTimestamps();
     }
 
+    public function managedGroups(): HasMany
+    {
+        return $this->hasMany(EnsoGroup::class, 'teacher_id');
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'external_user_id');
