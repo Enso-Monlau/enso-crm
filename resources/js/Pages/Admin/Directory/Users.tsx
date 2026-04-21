@@ -167,8 +167,8 @@ export default function Users({ users, pagination, filters, availableRoles, avai
                     }
                 />
 
-                <div className="flex flex-col rounded-lg overflow-hidden border border-border-line">
-                    <UsersTable
+                <div className="bg-bg-card rounded-xl outline-1 -outline-offset-1 outline-border-line shadow-sm overflow-hidden flex flex-col">
+                        <UsersTable
                         users={users}
                         role="admin"
                         onEdit={handleEditUser}

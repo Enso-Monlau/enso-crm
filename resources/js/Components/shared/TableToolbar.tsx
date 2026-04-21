@@ -18,8 +18,8 @@ export const TableToolbar: React.FC<TableToolbarProps> = ({
       className={`
         flex justify-between items-center w-full
         px-6 py-3.5
-        bg-bg-card rounded-lg
-        border border-border-line
+        bg-bg-card rounded-lg shadow-sm
+        outline outline-1 -outline-offset-1 outline-border-line
         gap-4
         ${className}
       `}

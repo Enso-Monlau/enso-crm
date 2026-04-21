@@ -3,6 +3,7 @@ import { Eye, FileText, Pencil, Trash2, Cloud, Smile, Meh, Frown } from 'lucide-
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../ui/Table';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
+import { RoleBadge } from '../ui/RoleBadge';
 import { Tag } from '../ui/Tag';
 import { IconWrapper } from '../ui/IconWrapper';
 
@@ -174,8 +175,8 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                             {isAdmin && (
                                 <>
                                     <TableCell>
-                                        <div className="flex flex-col gap-1">
-                                            <Badge label={user.role || 'User'} variant="gray" />
+                                        <div className="flex">
+                                            <RoleBadge role={user.role || 'User'} />
                                             {user.source === 'ad' && (
                                                 <Badge label="Azure AD" variant="blue" withDot={false} />
                                             )}

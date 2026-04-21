@@ -213,7 +213,7 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
         >
             {/* ── Tab Info ── */}
             {activeTab === 'info' && (
-                <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-5 bg-bg-card p-6 rounded-lg outline-1 -outline-offset-1 outline-border-line shadow-sm">
                     <TextInput
                         label="Nombre"
                         value={draft.name}
@@ -254,7 +254,7 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
 
             {/* ── Tab Rol ── */}
             {activeTab === 'role' && (
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-5 bg-bg-card p-6 rounded-lg outline outline-1 -outline-offset-1 outline-border-line shadow-sm">
                     <p className="text-sm text-text-muted">
                         Selecciona el rol que tendrá este usuario en ensō.
                     </p>
@@ -288,7 +288,7 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
 
             {/* ── Tab Grupos ── */}
             {activeTab === 'groups' && (
-                <div className="flex flex-col gap-8">
+                <div className="flex flex-col gap-5 bg-bg-card p-6 rounded-lg outline outline-1 -outline-offset-1 outline-border-line shadow-sm">
 
                     {/* Grupos que administra — solo profesor */}
                     {activeRoleSlug === 'teacher' && (
@@ -323,7 +323,7 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
                     )}
 
                     {/* Grupos a los que pertenece */}
-                    <div className="flex flex-col gap-5">
+                        <div className="flex flex-col gap-5">
                         {activeRoleSlug === 'teacher' && (
                             <div>
                                 <p className="text-sm font-semibold text-text-main">Grupos a los que pertenece</p>
@@ -354,7 +354,7 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
 
             {/* ── Tab Tutor legal (alumno) ── */}
             {activeTab === 'tutor' && isStudent && loadTutors && (
-                <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-5 bg-bg-card p-6 rounded-lg outline outline-1 -outline-offset-1 outline-border-line shadow-sm">
                     <SelectInput
                         label="Tipo de relación"
                         value={pendingRelType}
@@ -384,7 +384,7 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
 
             {/* ── Tab Alumnos (tutor legal) ── */}
             {activeTab === 'tutor' && isTutor && loadStudents && (
-                <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-5 bg-bg-card p-6 rounded-lg outline outline-1 -outline-offset-1 outline-border-line shadow-sm">
                     <SelectInput
                         label="Tipo de relación"
                         value={pendingRelType}
