@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class EnsoGroup extends Model
 {
@@ -44,4 +45,11 @@ class EnsoGroup extends Model
         return $this->belongsToMany(AdGroup::class, 'enso_groups_ad', 'enso_group_id', 'ad_group_id')
             ->withTimestamps();
     }
+
+    public function collections(): BelongsToMany
+    {
+        return $this->belongsToMany(EnsoCollection::class, 'enso_collections_groups', 'group_id', 'collection_id')
+        ->withTimestamps();
+    }
+
 }
