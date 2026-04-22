@@ -6,7 +6,7 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
 import { Tag } from '../../ui/Tag';
-import { Utensils, PawPrint, Palette, ArmchairIcon, Target, Timer, CheckSquare, Folder } from 'lucide-react';
+import { Utensils, PawPrint, Palette, ArmchairIcon, Repeat, Target, Timer, CheckSquare, Folder } from 'lucide-react';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -200,7 +200,7 @@ export const WordsBox: React.FC<WordsBoxProps> = ({ onGameComplete }) => {
         {/* Info cards */}
         <div className="flex gap-4 flex-wrap justify-center">
           <Card className="items-center text-center min-w-40">
-            <Target className="w-7 h-7 text-brand-primary" />
+            <Repeat className="w-7 h-7 text-brand-primary" />
             <span className="text-xs text-text-muted uppercase tracking-wide font-medium font-sans">
               Total de rondas
             </span>

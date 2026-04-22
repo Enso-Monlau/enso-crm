@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { BookOpen, Timer, Target, CheckCircle, ArrowRight } from 'lucide-react';
+import { BookOpen, Timer, Target, CheckCircle, ArrowRight, Repeat } from 'lucide-react';
 
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
@@ -176,8 +176,8 @@ export const KnownWords: React.FC<KnownWordsProps> = ({ onGameComplete }) => {
         {/* Info cards */}
         <div className="flex gap-4 flex-wrap justify-center">
           <Card className="items-center text-center min-w-36">
-            <Target className="w-7 h-7 text-brand-primary" />
-            <span className="text-xs text-text-muted uppercase tracking-wide font-medium font-sans">Rondas</span>
+            <Repeat className="w-7 h-7 text-brand-primary" />
+            <span className="text-xs text-text-muted uppercase tracking-wide font-medium font-sans"> Total de Rondas</span>
             <span className="text-2xl font-bold text-brand-primary font-sans">{TOTAL_ROUNDS}</span>
           </Card>
 

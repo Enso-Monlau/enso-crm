@@ -3,6 +3,11 @@ import { WordsBox } from '@/Components/games/language/WordsBox';
 import { KnownWords } from '@/Components/games/language/KnownWords';
 import { GoNoGo } from '@/Components/games/attention/Gonogo';
 import { SustainedAttention } from '@/Components/games/attention/SustainedAttention';
+import {TowerOfHanoi} from "@/Components/games/planning/TowerOfHanoi";
+import { LogicalSequences } from '@/Components/games/planning/LogicalSequences';
+import { TrailMaking } from '@/Components/games/planning/TrailMaking';
+import { ReverseSequence } from '@/Components/games/memory/ReverseSequence';
+import { de, tr } from 'zod/locales';
 
 const GAME_CATEGORIES = {
   Lenguaje: {
@@ -13,13 +18,19 @@ const GAME_CATEGORIES = {
     GoNoGo: GoNoGo,
     SustainedAttention: SustainedAttention,
   },
+  Planificacion: {
+    TowerOfHanoi: TowerOfHanoi,
+    LogicalSequences: LogicalSequences,
+    TrailMaking: TrailMaking,
+  },
+  Memoria: {
+    ReverseSequence: ReverseSequence,},
 } as const;
 
 type GameKey = {
   [Cat in keyof typeof GAME_CATEGORIES]: keyof (typeof GAME_CATEGORIES)[Cat];
 }[keyof typeof GAME_CATEGORIES];
 
-// Flat lookup para acceder al componente por nombre
 const ALL_GAMES = Object.values(GAME_CATEGORIES).reduce(
   (acc, cat) => ({ ...acc, ...cat }),
   {} as Record<string, React.ComponentType<{ onGameComplete: (result: unknown) => void }>>
