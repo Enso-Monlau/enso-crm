@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { WordsBox } from '@/Components/games/language/WordsBox';
 import { KnownWords } from '@/Components/games/language/KnownWords';
+import { LexicalDecision } from '@/Components/games/language/LexicalDecision';
 import { GoNoGo } from '@/Components/games/attention/Gonogo';
 import { SustainedAttention } from '@/Components/games/attention/SustainedAttention';
 import {TowerOfHanoi} from "@/Components/games/planning/TowerOfHanoi";
@@ -8,28 +9,15 @@ import { LogicalSequences } from '@/Components/games/planning/LogicalSequences';
 import { TrailMaking } from '@/Components/games/planning/TrailMaking';
 import { ReverseSequence } from '@/Components/games/memory/ReverseSequence';
 import { de, tr } from 'zod/locales';
+import { validateGameResult, type AnyGameResult } from '@/../../resources/schemas/gameSchemas';
+
 
 const GAME_CATEGORIES = {
-  Lenguaje: {
-    WordsBox: WordsBox,
-    KnownWords: KnownWords,
-  },
-  Atención: {
-    GoNoGo: GoNoGo,
-    SustainedAttention: SustainedAttention,
-  },
-  Planificacion: {
-    TowerOfHanoi: TowerOfHanoi,
-    LogicalSequences: LogicalSequences,
-    TrailMaking: TrailMaking,
-  },
-  Memoria: {
-    ReverseSequence: ReverseSequence,},
+  Lenguaje:     { WordsBox, KnownWords },
+  Atención:     { GoNoGo, SustainedAttention },
+  Planificacion:{ TowerOfHanoi, LogicalSequences, TrailMaking },
+  Memoria:      { ReverseSequence },
 } as const;
-
-type GameKey = {
-  [Cat in keyof typeof GAME_CATEGORIES]: keyof (typeof GAME_CATEGORIES)[Cat];
-}[keyof typeof GAME_CATEGORIES];
 
 const ALL_GAMES = Object.values(GAME_CATEGORIES).reduce(
   (acc, cat) => ({ ...acc, ...cat }),
@@ -39,9 +27,37 @@ const ALL_GAMES = Object.values(GAME_CATEGORIES).reduce(
 export default function DevPlayground() {
   const [active, setActive] = useState<string | null>(null);
 
-  const handleComplete = (result: unknown) => {
-    console.log('Game result:', result);
-    alert(`Juego completado. Aciertos: ${(result as any).summary.correctAnswers}/${(result as any).summary.totalAnswers}`);
+  const handleComplete = (raw: unknown) => {
+    const result: AnyGameResult = validateGameResult(raw);
+
+    console.log('Juego:', result.gameType);
+    console.log('Aciertos:', result.summary.correctAnswers);
+    console.log('Total:', result.summary.totalAnswers);
+    console.log('Precisión:', result.summary.accuracy, '%');
+
+    if (result.gameType === 'gonogo') {
+      console.log('Errores de comisión:', result.summary.commissionErrors);
+      console.log('Índice de impulsividad:', result.summary.impulsivityIndex);
+    }
+
+    if (result.gameType === 'tower-of-hanoi') {
+      console.log('Eficiencia:', result.summary.efficiency, '%');
+      console.log('Completado:', result.summary.completed);
+    }
+
+    if (result.gameType === 'trailmaking') {
+      console.log('Cambio cognitivo:', result.cognitiveSwitch);
+    }
+
+    // 4. Aquí enviarías el resultado a Laravel vía Inertia o fetch
+    // router.post('/resultados', { resultado: result });
+
+    alert(
+      `Juego completado ✓\n` +
+      `Aciertos: ${result.summary.correctAnswers}/${result.summary.totalAnswers}\n` +
+      `Precisión: ${result.summary.accuracy}%`
+    );
+
     setActive(null);
   };
 
