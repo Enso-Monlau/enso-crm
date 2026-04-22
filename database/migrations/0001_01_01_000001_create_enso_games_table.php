@@ -16,6 +16,8 @@ return new class extends Migration
             $table->string('name')->unique('uk_enso_games_name');
             $table->text('description');
             $table->text('path');
+            $table->text('slug');
+            $table->boolean('is_valid');
             $table->timestamps(0);
         });
     }
