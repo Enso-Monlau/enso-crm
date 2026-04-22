@@ -14,6 +14,12 @@ use App\Models\EnsoUser;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
+
+// Solo en local, no exponer en producción
+if (app()->environment('local')) {
+    Route::get('/prueba-juegos', fn() => inertia('Games/PruebaJuegos'))->name('prueba.juegos');
+
+}
 // ─── Invitados ────────────────────────────────────────────────────────────────
 
 Route::middleware('guest')->group(function () {
