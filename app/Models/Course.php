@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Course extends Model
 {
     use HasFactory, SoftDeletes;
-
+    protected $table = 'courses';
 
     protected $fillable = [
         'name',
@@ -42,9 +42,5 @@ class Course extends Model
             ->withTimestamps();
     }
 
-    public function collections(): BelongsToMany
-    {
-        return $this->belongsToMany(EnsoCollection::class, 'enso_course_collections', 'course_id', 'collection_id');
-    }
 
 }

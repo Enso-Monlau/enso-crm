@@ -3,14 +3,12 @@ import React from 'react';
 interface PageHeaderProps {
   title: string;
   description?: string; 
-  action?: React.ReactNode;
   className?: string;
 }
 
 export const PageHeader: React.FC<PageHeaderProps> = ({ 
   title, 
   description, 
-  action,
   className = ''
 }) => {
   return (

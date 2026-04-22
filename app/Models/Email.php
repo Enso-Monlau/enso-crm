@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Email extends Model
 {
     use HasFactory;
+    protected $table = 'emails';
 
     protected $fillable = [
         'user_id',

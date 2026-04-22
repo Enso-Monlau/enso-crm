@@ -2,45 +2,39 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class EnsoCollection extends Model
 {
-    use SoftDeletes;
-    
+    use HasFactory, SoftDeletes;
     protected $table = 'enso_collections';
 
     protected $fillable = [
         'name',
         'description',
-        'course_id',
-        'tags',
         'due_date',
     ];
 
+    protected $timestamps = true;
     protected $casts = [
         'due_date' => 'datetime',
     ];
 
-    // Colección puede pertenecer a un curso principal
-    public function course(): BelongsTo
-    {
-        return $this->belongsTo(Course::class);
-    }
-
-    // Cursos asignados a esta colección (tabale pivot enso_collection_courses)
-    public function courses(): BelongsToMany
+    // Grupos asignados a esta colección (tabla pivot enso_collections_groups)
+    public function groups(): BelongsToMany
     {
         return $this->belongsToMany(
-            Course::class,
-            'enso_collection_courses',
+            EnsoGroup::class,
+            'enso_collections_groups',
             'collection_id',
-            'course_id'
-        );
+            'group_id'
+        )
+        ->withPivot('id')
+        ->withTimestamps();
     }
 
     // Juegos dentro de esta colección (con parámetros)
