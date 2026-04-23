@@ -5,9 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class EnsoUserGame extends Model
+class EnsoGameSession extends Model
 {
-    protected $table = 'enso_users_games';
+    protected $table = 'enso_games_sessions';
 
     // Sin autoincrement - clave compuesta
     public $incrementing = false;
@@ -16,12 +16,14 @@ class EnsoUserGame extends Model
     protected $fillable = [
         'collection_game_id',
         'student_id',
-        'num_errors',
-        'duration',
+        'data',
+        'is_valid',
         'played_at',
     ];
 
     protected $casts = [
+        'data' => 'array',
+        'is_valid' => 'boolean',
         'played_at' => 'datetime',
     ];
 
