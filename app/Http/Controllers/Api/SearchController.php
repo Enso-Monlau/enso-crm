@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\EnsoGroup;
+use App\Models\EnsoSlug;
+use App\Models\EnsoUser;
+use Illuminate\Http\Request;
+
+class SearchController extends Controller
+{
+    public function users(Request $request)
+    {
+        $q = $request->input('q', '');
+
+        $results = EnsoUser::whereNull('deleted_at')
+            ->where(fn($query) => $query
+                ->whereRaw("CONCAT(COALESCE(name,''), ' ', COALESCE(last_name_1,'')) ILIKE ?", ["%{$q}%"])
+                ->orWhere('email', 'ilike', "%{$q}%")
+            )
+            ->limit(10)
+            ->get();
+
+        return response()->json(
+            $results->map(fn($u) => [
+                'value' => (string) $u->id,
+                'label' => $u->fullName(),
+                'meta'  => ['email' => $u->email],
+            ])
+        );
+    }
+
+    public function groups(Request $request)
+    {
+        $q = $request->input('q', '');
+
+        $results = EnsoGroup::whereNull('deleted_at')
+            ->where('name', 'ilike', "%{$q}%")
+            ->limit(10)
+            ->get();
+
+        return response()->json(
+            $results->map(fn($g) => [
+                'value' => (string) $g->id,
+                'label' => $g->name,
+            ])
+        );
+    }
+
+    public function slugs(Request $request)
+    {
+        $q = $request->input('q', '');
+
+        $results = EnsoSlug::where('slug', 'ilike', "%{$q}%")
+            ->limit(10)
+            ->get();
+
+        return response()->json(
+            $results->map(fn($s) => [
+                'value' => (string) $s->id,
+                'label' => $s->slug,
+                'meta'  => ['description' => $s->description],
+            ])
+        );
+    }
+}

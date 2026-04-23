@@ -87,10 +87,11 @@ export default function AdminDashboard({
                     />
                 </DashboardQuickActions>
 
-                {/* Columna derecha: System Logs */}
+                
+                {/* Columna derecha: System Logs
                 <div className="flex-1 min-w-0">
                     <SystemLogsPanel logs={logs} />
-                </div>
+                </div> */}
 
             </div>
         </MainLayout>

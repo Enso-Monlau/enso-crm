@@ -9,7 +9,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Seeding legacy tables
         $this->call(LegacySeeder::class);
+        $this->call(EnsoRolesSeeder::class);
+        $this->call(EnsoUsersSeeder::class);
     }
 }

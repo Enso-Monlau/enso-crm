@@ -1,5 +1,6 @@
 # ensō CRM
 
+=======
 CRM interno para el **equipo de orientación (SOP) y psicólogas** del centro educativo Monlau. Centraliza el acompañamiento del alumnado a nivel cognitivo, emocional y educativo: juegos cognitivos, seguimientos, comunicación, citas y generación de indicadores de riesgo.
 
 > ensō **no diagnostica**. Genera indicadores que ayudan al equipo profesional a tomar decisiones.
@@ -179,8 +180,19 @@ El sistema tiene **5 roles fijos** (no se pueden crear más, pero sus permisos/s
 ### Autenticación
 
 - **Usuarios locales** (`source = 'local'`): email + contraseña → `POST /login`
-- **Usuarios Monlau** (`source = 'AD'`): Azure OAuth vía Laravel Socialite → `GET /auth/azure`
+- **Usuarios Monlau** (`source = 'ad'`): Azure OAuth vía Laravel Socialite → `GET /auth/azure`
 
+El callback de Azure AD ejecuta en cada login: upsert de `enso_users`, sincronización de grupos AD via Microsoft Graph API, propagación a `enso_groups`, y resolución de rol en 3 niveles. La redirección post-login es automática según el rol.
+
+### Asignación de roles (3 niveles)
+
+Los roles se resuelven en orden de prioridad (el primero que aplica gana):
+
+| Prioridad | Nivel | Tabla |
+|---|---|---|
+| 1 | Directa al usuario | `enso_roles_assignations` |
+| 2 | Via grupo Enso | `enso_roles_group_assignations` |
+| 3 | Via grupo AD | `enso_roles_ad_group_assignations` |
 La redirección post-login se hace automáticamente según el rol del usuario.
 
 ---
@@ -191,7 +203,7 @@ La redirección post-login se hace automáticamente según el rol del usuario.
 
 ```
 users (Monlau/Alexia ERP)
-  └── enso_users [source='AD', external_user_id → users.id]   ← staff/alumnos de Monlau en ensō
+  └── enso_users [source='ad', external_user_id → users.id]   ← staff/alumnos de Monlau en ensō
 
 enso_users [source='local']   ← usuarios externos (psicólogas externas, etc.)
 ```
@@ -214,12 +226,13 @@ enso_groups             ← grupos manuales creados en ensō
 enso_games                         ← catálogo de juegos (con URL externa)
 enso_collections                   ← colecciones de juegos
   └── enso_collections_games       ← juego + parámetros (min/max errores, tiempo)
-enso_collections_courses           ← colección asignada a curso
+enso_collections_groups           ← colección asignada a un grupo de enso
 enso_games_sessions                   ← resultado de partida (student_id, game_id, num_errors, duration)
 ```
 
 ---
 
+=======
 ## Páginas front-end (24 páginas Inertia)
 
 | Módulo | Páginas |
@@ -292,6 +305,7 @@ AZURE_REDIRECT_URI="${APP_URL}/auth/azure/callback"
 
 # Queue (para jobs de IA: ensō·Insight, ensō·Report)
 QUEUE_CONNECTION=database
+>>>>>>> main
 ```
 
 ---

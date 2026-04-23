@@ -22,7 +22,7 @@ interface FormData {
     email: string;
     status: 'active' | 'inactive';
     roleId: string;
-    source: 'local' | 'AD';
+    source: 'local' | 'ad';
 }
 
 export default function Create({ availableRoles }: Props) {
@@ -120,7 +120,7 @@ export default function Create({ availableRoles }: Props) {
                         onChange={(e) => setForm({ ...form, source: e.target.value as FormData['source'] })}
                         options={[
                             { value: 'local', label: 'Local (ensō)' },
-                            { value: 'AD',    label: 'Azure AD'     },
+                            { value: 'ad',    label: 'Azure AD'     },
                         ]}
                     />
 
