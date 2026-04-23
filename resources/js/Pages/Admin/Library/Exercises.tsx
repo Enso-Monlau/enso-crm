@@ -7,6 +7,7 @@ import { TableToolbar } from '@/Components/shared/TableToolbar';
 import { SearchBar } from '@/Components/shared/SearchBar';
 import { SelectInput } from '@/Components/shared/SelectInput';
 import { GameCard } from '@/Components/shared/GameCard';
+import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -30,7 +31,7 @@ export default function Exercises({ games, categories, filters }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
 
     const applyFilter = (params: Record<string, string>) => {
-        router.get('/exercises', { ...filters, ...params }, {
+        router.get('/admin/exercises', { ...filters, ...params }, {
             preserveState: true,
             replace: true,
         });
@@ -38,6 +39,8 @@ export default function Exercises({ games, categories, filters }: Props) {
 
     return (
         <MainLayout>
+            <Head title="Exercises" />
+
             <div className="flex flex-col gap-6 p-6">
 
                 <PageHeader

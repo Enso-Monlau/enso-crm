@@ -157,7 +157,7 @@ export const RoleSlideOver: React.FC<RoleSlideOverProps> = ({
                                 draft.slugs.map((slug) => (
                                     <div
                                         key={slug.id}
-                                        className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-bg-card outline -outline-offset-1 outline-border-line"
+                                        className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-bg-card border border-border-line"
                                     >
                                         <div className="flex flex-col min-w-0">
                                             <span className="text-sm font-mono text-text-main truncate">

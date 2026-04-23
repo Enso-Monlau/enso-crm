@@ -26,7 +26,7 @@ export const SelectInput: React.FC<SelectInputProps> = ({
   const textColorClass = isPlaceholderActive ? "text-text-muted" : "text-text-main";
 
   return (
-    <div className={`inline-flex flex-col justify-center items-start gap-1.25 w-full ${className}`}>
+    <div className={`inline-flex flex-col justify-center items-start gap-1.5 w-full ${className}`}>
       
       {label && (
         <label className="text-center justify-center text-sm font-medium text-text-body font-sans">
@@ -39,7 +39,7 @@ export const SelectInput: React.FC<SelectInputProps> = ({
           value={value}
           className={`
             w-full h-10 pl-3 pr-10 py-1.5
-            bg-bg-card rounded-md 
+            bg-bg-card rounded-md shadow-sm
             outline-1 -outline-offset-1 outline-border-line
             appearance-none cursor-pointer
             text-sm font-medium font-sans
@@ -62,7 +62,7 @@ export const SelectInput: React.FC<SelectInputProps> = ({
         </select>
 
         <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none flex justify-center items-center w-5 h-5 text-brand-primary">
-          <ChevronDown size={16} strokeWidth={3} />
+          <ChevronDown size={16} strokeWidth={2.5} />
         </div>
 
       </div>

@@ -5,6 +5,7 @@ import MainLayout from '@/Layouts/MainLayout';
 import { Button } from '@/Components/ui/Button';
 import { CollectionEditorCard } from '@/Components/modules/CollectionEditorCard';
 import { GameSelectorPanel, GameOption } from '@/Components/modules/GameSelectorPanel';
+import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -17,7 +18,7 @@ interface CollectionGame {
 }
 
 interface Props {
-    collection: {
+    collection?: {
         id: string;
         title: string;
         description: string;
@@ -30,8 +31,10 @@ interface Props {
 
 // ─── Página ───────────────────────────────────────────────────────────────────
 
-export default function CollectionEdit({ collection, availableGames: initialAvailable }: Props) {
-    const [games, setGames] = useState<CollectionGame[]>(collection.games);
+export default function CollectionForm({ collection, availableGames: initialAvailable }: Props) {
+    const isEditing = !!collection?.id;
+
+    const [games, setGames] = useState<CollectionGame[]>(collection?.games ?? []);
     const [available, setAvailable] = useState<GameOption[]>(initialAvailable);
     const [editorKey, setEditorKey] = useState(0);
 
@@ -45,36 +48,43 @@ export default function CollectionEdit({ collection, availableGames: initialAvai
     };
 
     const handleSave = (data: any) => {
-        router.put(`/collections/${collection.id}`, {
-            ...data,
-            games,
-        }, { preserveScroll: true });
+        const payload = { ...data, games };
+
+        if (isEditing) {
+            router.put(`/teacher/collections/${collection!.id}`, payload, { preserveScroll: true });
+        } else {
+            router.post('/teacher/collections', payload);
+        }
     };
 
     return (
         <MainLayout>
+            <Head title={isEditing ? collection!.title : 'Nueva Colección'} />
+
             <div className="flex flex-col gap-6 p-6">
 
                 <div className="flex items-center gap-2">
                     <Button
                         variant="ghost"
                         icon={<ArrowLeft size={16} />}
-                        onClick={() => router.visit('/collections')}
+                        onClick={() => router.visit('/teacher/collections')}
                     >
                         Colecciones
                     </Button>
                     <span className="text-text-muted text-sm">/</span>
-                    <span className="text-xl font-bold font-sans text-text-main">{collection.title}</span>
+                    <span className="text-xl font-bold font-sans text-text-main">
+                        {isEditing ? collection!.title : 'Nueva Colección'}
+                    </span>
                 </div>
 
                 <div className="grid grid-cols-[1fr_380px] gap-6 items-start">
                     <CollectionEditorCard
                         key={editorKey}
                         initialData={{
-                            title: collection.title,
-                            description: collection.description,
-                            tags: collection.tags,
-                            groups: collection.groups,
+                            title: collection?.title ?? '',
+                            description: collection?.description ?? '',
+                            tags: collection?.tags ?? [],
+                            groups: collection?.groups ?? [],
                             games,
                         }}
                         onSave={handleSave}

@@ -19,7 +19,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
 }) => {
   const bubbleColor = isOwn 
     ? 'bg-brand-primary text-white shadow-sm' 
-    : 'bg-bg-card text-text-main shadow-sm outline outline-1 -outline-offset-1 outline-border-line';
+    : 'bg-bg-card text-text-main shadow-sm border border-border-line';
 
   let borderRadius = 'rounded-2xl'; 
   
@@ -38,7 +38,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
           <div className="w-8 shrink-0 flex flex-col items-center justify-end pb-1">
             {isFirst ? (
               <div 
-                className="w-8 h-8 bg-bg-app rounded-full flex items-center justify-center outline -outline-offset-1 outline-border-line"
+                className="w-8 h-8 bg-bg-app rounded-full flex items-center justify-center border border-border-line"
                 aria-hidden="true"
               >
                 <span className="text-text-body text-xs font-medium font-sans uppercase">
@@ -67,7 +67,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
 
             <div 
               className={`
-                flex items-center justify-end gap-1.5 text-[11px] font-sans
+                flex items-center justify-end gap-1.5 text-xs font-sans
                 ${isOwn ? 'text-brand-surface/80' : 'text-text-muted'}
               `}
             >

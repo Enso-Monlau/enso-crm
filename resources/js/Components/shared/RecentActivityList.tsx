@@ -61,7 +61,7 @@ export const RecentActivityList: React.FC<RecentActivityListProps> = ({
                     {entries.map((entry) => (
                         <div
                             key={entry.id}
-                            className="flex items-center gap-4 bg-bg-card rounded-xl px-4 py-3.5 border border-border-line"
+                            className="flex items-center gap-4 bg-bg-card rounded-lg px-4 py-3.5 border border-border-line"
                         >
                             {/* Dot de color */}
                             <div

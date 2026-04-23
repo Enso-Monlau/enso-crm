@@ -7,6 +7,7 @@ import { TextInput } from '@/Components/ui/TextInput';
 import { SelectInput } from '@/Components/shared/SelectInput';
 import { Button } from '@/Components/ui/Button';
 import { Card } from '@/Components/ui/Card';
+import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -61,6 +62,8 @@ export default function GroupsCreate({ availableRoles, availableTutors }: Props)
 
     return (
         <MainLayout>
+            <Head title="Groups" />
+
             <div className="mb-6">
                 <Button
                     variant="ghost"

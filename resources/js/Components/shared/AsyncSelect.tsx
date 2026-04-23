@@ -109,7 +109,7 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
             <div
                 className={`
                     self-stretch h-10 px-3 bg-bg-card rounded-md
-                    shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]
+                    shadow-sm
                     outline-1 -outline-offset-1 inline-flex items-center gap-3.5 relative
                     transition-all duration-200
                     ${isOpen
@@ -174,15 +174,29 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
 
             {/* Dropdown de resultados */}
             {isOpen && options.length > 0 && (
-                <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-bg-card rounded-md shadow-lg outline -outline-offset-1 outline-border-line py-1 z-50 max-h-60 overflow-y-auto animate-in fade-in slide-in-from-top-1">
+                <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-bg-card rounded-md shadow-lg border border-border-line py-1 z-50 max-h-60 overflow-y-auto animate-in fade-in slide-in-from-top-1">
                     {options.map((opt) => (
                         <button
                             type="button"
                             key={opt.value}
                             onClick={() => handleSelect(opt)}
-                            className="w-full text-left px-4 py-2 text-sm text-text-body hover:bg-bg-app hover:text-brand-primary transition-colors flex items-center justify-between"
+                            className="w-full text-left px-4 py-2.5 text-sm text-text-body hover:bg-bg-app hover:text-brand-primary transition-colors flex items-center justify-between gap-3"
                         >
-                            <span>{opt.label}</span>
+                            <div className="flex flex-col gap-0.5 min-w-0">
+                                <div className="flex items-center gap-2">
+                                    {!!opt.meta?.id && (
+                                        <span className="text-xs text-text-muted font-mono shrink-0">
+                                            #{String(opt.meta.id)}
+                                        </span>
+                                    )}
+                                    <span className="font-medium truncate">{opt.label}</span>
+                                </div>
+                                {!!opt.meta?.email && (
+                                    <span className="text-xs text-text-muted truncate">
+                                        {String(opt.meta.email)}
+                                    </span>
+                                )}
+                            </div>
                             {opt.value === value && (
                                 <span className="w-1.5 h-1.5 rounded-full bg-brand-primary shrink-0" />
                             )}
@@ -193,7 +207,7 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
 
             {/* Sin resultados */}
             {isOpen && !loading && inputValue && options.length === 0 && (
-                <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-bg-card rounded-md shadow-lg outline -outline-offset-1 outline-border-line p-3 text-center z-50">
+                <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-bg-card rounded-md shadow-lg border border-border-line p-3 text-center z-50">
                     <span className="text-xs text-text-muted">Sin resultados</span>
                 </div>
             )}

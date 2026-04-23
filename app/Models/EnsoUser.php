@@ -7,13 +7,15 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use App\Models\EnsoRole;
 
 class EnsoUser extends Authenticatable
 {
     use HasFactory, SoftDeletes;
+
     protected $table = 'enso_users';
+
     protected $fillable = [
         'external_user_id',
         'source',
@@ -28,30 +30,58 @@ class EnsoUser extends Authenticatable
 
     public $timestamps = true;
 
-    protected $hidden = [
-        'password',
-    ];
+    protected $hidden = ['password'];
+
     protected $casts = [
         'birthdate' => 'date',
-        'password' => 'hashed',
+        'password'  => 'hashed',
     ];
+
+    // ─── Helpers ──────────────────────────────────────────────────────────────
+
+    public function fullName(): string
+    {
+        return trim("{$this->name} {$this->last_name_1} {$this->last_name_2}") ?: ($this->email ?? '');
+    }
+
     public function isAzureUser(): bool
     {
         return $this->source === 'ad';
     }
 
+    public function primaryGroup(): ?EnsoGroup
+    {
+        return $this->ensoGroups()->first();
+    }
+
     public function activeRole(): ?EnsoRole
     {
         // Level 1: direct assignation (highest priority)
-        $assignation = $this->ensoRoleAssignations()->with('ensoRole')->first();
-        if ($assignation) {
-            return $assignation->ensoRole;
+        $assignation = $this->ensoRoleAssignations()->with('role')->first();
+        if ($assignation?->role) {
+            return $assignation->role;
         }
 
-        // Level 2: via enso group → pending enso_roles_group_assignations (DB_GAPS #2)
-        // Level 3: via AD group → pending enso_roles_ad_group_assignations (DB_GAPS #2)
+        // Level 2: via enso group
+        $groupRole = EnsoRoleGroupAssignation::whereIn(
+            'enso_group_id',
+            $this->ensoGroups()->pluck('enso_groups.id')
+        )->with('role')->first();
+        if ($groupRole?->role) {
+            return $groupRole->role;
+        }
 
-        return null;
+        // Level 3: via AD group
+        $adGroupRole = EnsoRoleAdGroupAssignation::whereIn(
+            'ad_group_id',
+            $this->adGroups()->pluck('ad_groups.id')
+        )->with('role')->first();
+        if ($adGroupRole?->role) {
+            return $adGroupRole->role;
+        }
+
+        // Default: student (covers first-time SSO users with no explicit assignment)
+        return EnsoRole::where('name', 'student')->first();
     }
 
     public function dashboardPath(): string
@@ -66,15 +96,11 @@ class EnsoUser extends Authenticatable
         };
     }
 
-    public function adGroups(): BelongsToMany
-    {
-        return $this->belongsToMany(AdGroup::class, 'enso_user_ad_groups', 'user_id', 'ad_group_id')
-            ->withTimestamps();
-    }
+    // ─── Relaciones ───────────────────────────────────────────────────────────
 
-    public function user(): BelongsTo
+    public function activeRoleAssignation(): HasOne
     {
-        return $this->belongsTo(User::class, 'external_user_id');
+        return $this->hasOne(EnsoRoleAssignation::class, 'enso_user_id');
     }
 
     public function ensoRoleAssignations(): HasMany
@@ -82,10 +108,26 @@ class EnsoUser extends Authenticatable
         return $this->hasMany(EnsoRoleAssignation::class, 'enso_user_id');
     }
 
-    public function ensoGroups()
+    public function adGroups(): BelongsToMany
+    {
+        return $this->belongsToMany(AdGroup::class, 'enso_user_ad_groups', 'user_id', 'ad_group_id')
+            ->withTimestamps();
+    }
+
+    public function ensoGroups(): BelongsToMany
     {
         return $this->belongsToMany(EnsoGroup::class, 'enso_users_groups', 'user_id', 'group_id')
             ->withTimestamps();
+    }
+
+    public function managedGroups(): HasMany
+    {
+        return $this->hasMany(EnsoGroup::class, 'teacher_id');
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'external_user_id');
     }
 
     public function students(): BelongsToMany
@@ -104,12 +146,12 @@ class EnsoUser extends Authenticatable
             ->withTimestamps();
     }
 
-    public function ensoSopTracking()
+    public function ensoSopTracking(): HasMany
     {
         return $this->hasMany(EnsoSopTracking::class, 'student_id');
     }
 
-    public function ensoFiles()
+    public function ensoFiles(): HasMany
     {
         return $this->hasMany(EnsoFile::class, 'owner_id');
     }

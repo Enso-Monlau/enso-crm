@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdGroup;
 use App\Models\EnsoGroup;
 use App\Models\EnsoRole;
+use App\Models\EnsoRoleGroupAssignation;
 use App\Models\EnsoUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,7 @@ class GroupsController extends Controller
         $search = $request->search;
 
         // Grupos Enso (manuales, editables)
-        $ensoQuery = EnsoGroup::withCount('ensoUsers')->whereNull('deleted_at');
+        $ensoQuery = EnsoGroup::withCount('ensoUsers')->with('teacher')->whereNull('deleted_at');
         if ($search) {
             $ensoQuery->where('name', 'ilike', "%{$search}%");
         }
@@ -26,9 +27,8 @@ class GroupsController extends Controller
             'id'            => "enso-{$g->id}",
             'name'          => $g->name,
             'source'        => 'local',
-            'tutor'         => null,   // pendiente: columna tutor_id en enso_groups
-            'stage'         => null,   // pendiente: columna stage en enso_groups
-            'year'          => null,   // pendiente: columna year en enso_groups
+            'tutorId'       => $g->teacher_id ? (string) $g->teacher_id : null,
+            'tutorName'     => $g->teacher?->fullName(),
             'occupancy'     => null,
             'studentsCount' => $g->enso_users_count,
         ]);
@@ -92,7 +92,7 @@ class GroupsController extends Controller
         EnsoGroup::create([
             'name'        => $data['name'],
             'description' => $data['description'] ?? null,
-            // stage, year, tutor_id pendiente de migración (ver DB_GAPS.md)
+            'teacher_id'  => $data['tutorId'] ?? null,
         ]);
 
         return redirect('/admin/groups')->with('success', 'Grupo creado correctamente.');
@@ -108,6 +108,8 @@ class GroupsController extends Controller
 
         $data = $request->validate([
             'name'         => 'sometimes|string|max:100',
+            'tutorId'      => 'sometimes|nullable|exists:enso_users,id',
+            'roleId'       => 'sometimes|nullable|exists:enso_roles,id',
             'members'      => 'sometimes|array',
             'members.*.id' => 'exists:enso_users,id',
         ]);
@@ -115,8 +117,24 @@ class GroupsController extends Controller
         DB::transaction(function () use ($numericId, $data) {
             $group = EnsoGroup::findOrFail($numericId);
 
-            if (isset($data['name'])) {
-                $group->update(['name' => $data['name']]);
+            $updates = array_filter([
+                'name'       => $data['name']    ?? null,
+                'teacher_id' => array_key_exists('tutorId', $data) ? ($data['tutorId'] ?? null) : null,
+            ], fn($v) => $v !== null);
+
+            if (!empty($updates)) {
+                $group->update($updates);
+            }
+
+            if (array_key_exists('tutorId', $data) && $data['tutorId'] === null) {
+                $group->update(['teacher_id' => null]);
+            }
+
+            if (isset($data['roleId'])) {
+                EnsoRoleGroupAssignation::updateOrCreate(
+                    ['enso_group_id' => $numericId],
+                    ['role_id' => $data['roleId']]
+                );
             }
 
             if (isset($data['members'])) {
@@ -131,8 +149,6 @@ class GroupsController extends Controller
                     ]);
                 }
             }
-
-            // roleId → pendiente de tabla enso_roles_group_assignations (ver DB_GAPS.md #1)
         });
 
         return back();
@@ -167,7 +183,7 @@ class GroupsController extends Controller
 
     private function getTeachers(): array
     {
-        return EnsoUser::whereHas('ensoRoleAssignations.ensoRole', fn($q) => $q->where('name', 'teacher'))
+        return EnsoUser::whereHas('ensoRoleAssignations.role', fn($q) => $q->whereIn('name', ['teacher', 'sop']))
             ->whereNull('deleted_at')
             ->orderBy('name')
             ->get()

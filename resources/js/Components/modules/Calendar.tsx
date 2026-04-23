@@ -27,7 +27,7 @@ export const CalendarMonthGrid: React.FC<CalendarMonthGridProps> = ({
     <div 
       className={`
         w-full bg-bg-card rounded-lg 
-        outline -outline-offset-1 outline-border-line 
+        border border-border-line
         overflow-hidden flex flex-col
         ${className}
       `}

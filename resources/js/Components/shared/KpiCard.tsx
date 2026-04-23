@@ -37,12 +37,12 @@ export const KpiCard: React.FC<KpiCardProps> = ({
         variant="circle" 
       />
 
-      <span className="text-text-body text-base font-normal font-sans">
+      <span className="text-text-body text-sm font-medium font-sans">
         {title}
       </span>
 
       <div className="self-stretch inline-flex justify-start items-baseline gap-2">
-        <span className="text-text-main text-3xl font-normal font-sans tracking-tight">
+        <span className="text-text-main text-3xl font-medium font-sans tracking-tight">
           {value}
         </span>
         

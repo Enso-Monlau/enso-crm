@@ -23,7 +23,7 @@ export const TextArea: React.FC<TextAreaProps> = ({
       
       <textarea
         className={`
-          self-stretch h-24 px-3 py-2.5
+          self-stretch min-h-24 w-full px-3 py-2.5
           bg-bg-card rounded-md shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]
           outline -outline-offset-1 outline-border-line
           text-sm text-text-main placeholder:text-text-muted font-normal font-sans

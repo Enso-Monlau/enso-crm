@@ -15,7 +15,7 @@ class EnsoRoleAssignation extends Model
     ];
     public $timestamps = true;
 
-    public function ensoRole()
+    public function role()
     {
         return $this->belongsTo(EnsoRole::class, 'role_id');
     }

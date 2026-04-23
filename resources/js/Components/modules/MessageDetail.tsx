@@ -17,7 +17,7 @@ export const MessageDetail: React.FC<MessageDetailProps> = ({
   content
 }) => {
   return (
-    <div className="w-full bg-bg-card rounded-lg shadow-sm outline -outline-offset-1 outline-border-line p-6 flex flex-col gap-6">
+    <div className="w-full bg-bg-card rounded-lg shadow-sm border border-border-line p-6 flex flex-col gap-6">
       
       <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
         

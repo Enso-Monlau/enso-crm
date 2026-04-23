@@ -71,7 +71,7 @@ export const SlideOver: React.FC<SlideOverProps> = ({
                                 <div className="flex items-center ml-3 h-7 shrink-0">
                                     <button
                                         type="button"
-                                        className="p-2 -m-2 text-text-muted hover:text-text-main transition-colors"
+                                        className="p-2 rounded-full text-text-muted hover:text-text-main transition-colors"
                                         onClick={onClose}
                                     >
                                         <X size={20} />

@@ -5,6 +5,7 @@ import { InboxToolbar, InboxTab } from '@/Components/modules/InboxToolbar';
 import { InboxListItem } from '@/Components/shared/InboxListItem';
 import { MessageDetail } from '@/Components/modules/MessageDetail';
 import { ComposeMessage } from '@/Components/modules/ComposeMessage';
+import { Head } from '@inertiajs/react';
 
 export interface MessageData {
     id: string;
@@ -66,7 +67,7 @@ export default function Inbox({ messages, unreadCount }: Props) {
             );
         }
         return (
-            <div className="w-full h-64 flex items-center justify-center bg-bg-card rounded-lg outline -outline-offset-1 outline-border-line text-text-muted text-sm">
+            <div className="w-full h-64 flex items-center justify-center bg-bg-card rounded-lg border border-border-line text-text-muted text-sm">
                 Selecciona un mensaje para leerlo
             </div>
         );
@@ -74,6 +75,8 @@ export default function Inbox({ messages, unreadCount }: Props) {
 
     return (
         <MainLayout>
+            <Head title="Inbox" />
+
             <PageHeader
                 title="Inbox"
                 description={
@@ -108,7 +111,7 @@ export default function Inbox({ messages, unreadCount }: Props) {
                                 />
                             ))
                         ) : (
-                            <div className="w-full py-12 flex items-center justify-center bg-bg-card rounded-lg outline -outline-offset-1 outline-border-line text-text-muted text-sm">
+                            <div className="w-full py-12 flex items-center justify-center bg-bg-card rounded-lg border border-border-line text-text-muted text-sm">
                                 No hay mensajes
                             </div>
                         )}

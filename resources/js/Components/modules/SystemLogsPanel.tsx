@@ -15,7 +15,7 @@ export const SystemLogsPanel: React.FC<SystemLogsPanelProps> = ({
       className={`
         w-full sm:w-125 h-100 
         p-5 bg-bg-card rounded-lg shadow-sm 
-        outline -outline-offset-1 outline-border-line
+        border border-border-line
         flex flex-col gap-4 overflow-hidden
         ${className}
       `}
@@ -24,7 +24,7 @@ export const SystemLogsPanel: React.FC<SystemLogsPanelProps> = ({
         System Logs
       </h2>
 
-      <div className="flex-1 w-full bg-bg-app rounded-md p-4 overflow-y-auto outline -outline-offset-1 outline-border-line/50">
+      <div className="flex-1 w-full bg-bg-app rounded-md p-4 overflow-y-auto border border-border-line/50">
         
         <div className="flex flex-col gap-1">
           {logs.length > 0 ? (

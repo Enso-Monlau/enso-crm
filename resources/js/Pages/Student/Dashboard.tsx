@@ -4,6 +4,7 @@ import { router } from '@inertiajs/react';
 import GamifiedLayout from '@/Layouts/GamifiedLayout';
 import { MoodSelector, MoodValue } from '@/Components/shared/MoodSelector';
 import { RecentActivityList, ActivityEntry } from '@/Components/shared/RecentActivityList';
+import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -33,7 +34,7 @@ interface Props {
 
 const PendingGameCard: React.FC<{ game: PendingGame; onPlay: (game: PendingGame) => void }> = ({ game, onPlay }) => (
     <div
-        className="bg-bg-card rounded-xl border border-border-line overflow-hidden cursor-pointer hover:border-brand-primary transition-colors"
+        className="bg-bg-card rounded-lg border border-border-line overflow-hidden cursor-pointer hover:border-brand-primary transition-colors"
         onClick={() => onPlay(game)}
     >
         <div
@@ -44,10 +45,10 @@ const PendingGameCard: React.FC<{ game: PendingGame; onPlay: (game: PendingGame)
         </div>
 
         <div className="p-2.5">
-            <p className="text-[13px] font-semibold text-text-main font-sans truncate mb-0.5">
+            <p className="text-sm font-semibold text-text-main font-sans truncate mb-0.5">
                 {game.name}
             </p>
-            <p className="text-[11px] text-text-muted font-sans truncate mb-2">
+            <p className="text-xs text-text-muted font-sans truncate mb-2">
                 {game.collectionName}
             </p>
             <div className="flex items-center justify-between">
@@ -150,6 +151,8 @@ export default function StudentDashboard({
 
     return (
         <GamifiedLayout>
+            <Head title="Dashboard" />
+        
             <div className="flex flex-col gap-6">
 
                 {/* Saludo */}

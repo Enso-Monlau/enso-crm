@@ -3,6 +3,7 @@ import { Eye, FileText, Pencil, Trash2, Cloud, Smile, Meh, Frown } from 'lucide-
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../ui/Table';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
+import { RoleBadge } from '../ui/RoleBadge';
 import { Tag } from '../ui/Tag';
 import { IconWrapper } from '../ui/IconWrapper';
 
@@ -118,7 +119,6 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                         <>
                             <TableHead>Rol</TableHead>
                             <TableHead>Contacto</TableHead>
-                            <TableHead>Ubicación</TableHead>
                             <TableHead sortable>Acceso</TableHead>
                             <TableHead>Estado</TableHead>
                         </>
@@ -175,11 +175,15 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                             {isAdmin && (
                                 <>
                                     <TableCell>
-                                        <Badge label={user.role || 'User'} variant="gray" />
+                                        <div className="flex">
+                                            <RoleBadge role={user.role || 'User'} />
+                                            {user.source === 'ad' && (
+                                                <Badge label="Azure AD" variant="blue" withDot={false} />
+                                            )}
+                                        </div>
                                     </TableCell>
                                     <TableCell className="text-text-body text-sm">{user.email}</TableCell>
-                                    <TableCell className="text-text-body text-sm">{user.location}</TableCell>
-                                    <TableCell className="text-text-body text-sm">{user.lastAccess}</TableCell>
+                                    <TableCell className="text-text-body text-sm">{user.lastAccess ? user.lastAccess : '-'}</TableCell>
                                     <TableCell>
                                         <Badge
                                             label={user.status === 'active' ? 'Activo' : 'Inactivo'}

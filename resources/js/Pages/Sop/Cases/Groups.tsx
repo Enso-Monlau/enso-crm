@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { router } from '@inertiajs/react';
+import { router, Head } from '@inertiajs/react';
 import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { TableToolbar } from '@/Components/shared/TableToolbar';
@@ -85,6 +85,8 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
 
     return (
         <MainLayout>
+            <Head title="Groups" />
+
             <PageHeader
                 title="Grupos"
                 description="Seguimiento de grupos y su dinámica de aula"
@@ -116,7 +118,7 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
                     }
                 />
 
-                <div className="flex flex-col rounded-lg overflow-hidden outline outline-border-line">
+                <div className="flex flex-col rounded-lg overflow-hidden border border-border-line">
                     <GroupsTable
                         groups={groups}
                         role="edu"

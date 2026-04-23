@@ -40,7 +40,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           onClick={() => onPageChange(currentPage - 1)}
           disabled={isFirstPage}
           aria-label="Página anterior"
-          className="outline -outline-offset-1 outline-border-line h-10 px-4 bg-bg-card hover:bg-bg-app disabled:bg-bg-app/50"
+          className="border border-border-line h-10 px-4 bg-bg-card hover:bg-bg-app disabled:bg-bg-app/50"
         >
           Previous
         </Button>
@@ -52,7 +52,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           onClick={() => onPageChange(currentPage + 1)}
           disabled={isLastPage}
           aria-label="Página siguiente"
-          className="outline -outline-offset-1 outline-border-line h-10 px-4 bg-bg-card hover:bg-bg-app disabled:bg-bg-app/50"
+          className="border border-border-line h-10 px-4 bg-bg-card hover:bg-bg-app disabled:bg-bg-app/50"
         >
           Next
         </Button>

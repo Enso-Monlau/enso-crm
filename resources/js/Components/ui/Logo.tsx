@@ -5,20 +5,22 @@ type LogoVariant = 'default' | 'reduced';
 interface LogoProps {
   className?: string;
   logoVariant?: LogoVariant;
+  fill?: string;
 }
 
 export const Logo: React.FC<LogoProps> = ({ 
   className, 
-  logoVariant = 'default'
+  logoVariant = 'default',
+  fill
 }) => {
   
   const isReduced = logoVariant === 'reduced';
-  const viewBox = "0 0 125 36";
+  const viewBox = "76 72 239 243";
 
   return (
     <svg 
       viewBox={viewBox} 
-      fill="none" 
+      fill={fill} 
       xmlns="http://www.w3.org/2000/svg" 
       className={`transition-all duration-300 ${className}`} 
     >

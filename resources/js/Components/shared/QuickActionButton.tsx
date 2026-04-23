@@ -23,8 +23,8 @@ export const QuickActionButton: React.FC<QuickActionButtonProps> = ({
         bg-bg-app rounded-lg 
         flex justify-between items-center gap-4 text-left
         transition-all duration-200 ease-in-out
-        outline -outline-offset-1 outline-transparent
-        hover:bg-bg-card hover:shadow-sm hover:outline-border-line
+        border border-transparent
+        hover:bg-bg-card hover:shadow-sm hover:border-border-line
         focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-1
         ${className}
       `}
