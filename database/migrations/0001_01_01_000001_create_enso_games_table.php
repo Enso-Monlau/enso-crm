@@ -17,7 +17,6 @@ return new class extends Migration
             $table->text('description');
             $table->text('path');
             $table->text('slug');
-            $table->boolean('is_valid');
             $table->timestamps(0);
         });
     }
