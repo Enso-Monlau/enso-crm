@@ -183,6 +183,7 @@ CREATE TABLE "enso_games" (
   "name" varchar(255) UNIQUE NOT NULL,
   "description" text NOT NULL,
   "path" text NOT NULL,
+  "slug" varchar(255),
   "created_at" timestamp(0),
   "updated_at" timestamp(0)
 );
@@ -197,10 +198,12 @@ CREATE TABLE "enso_collections" (
   "deleted_at" timestamp(0)
 );
 
-CREATE TABLE "enso_collections_courses" (
+CREATE TABLE "enso_collections_groups" (
+  "id" bigint PRIMARY KEY,
   "collection_id" bigint NOT NULL,
-  "course_id" bigint NOT NULL,
-  PRIMARY KEY ("collection_id", "course_id")
+  "group_id" bigint NOT NULL,
+  "created_at" timestamp(0),
+  "updated_at" timestamp(0)
 );
 
 CREATE TABLE "enso_collections_games" (
@@ -215,12 +218,12 @@ CREATE TABLE "enso_collections_games" (
   "updated_at" timestamp(0)
 );
 
-CREATE TABLE "enso_users_games" (
+CREATE TABLE "enso_games_sessions" (
   "id" bigint PRIMARY KEY,
   "collection_game_id" bigint NOT NULL,
   "student_id" bigint NOT NULL,
-  "num_errors" integer NOT NULL,
-  "duration" integer NOT NULL,
+  "data" json,
+  "is_valid" bool,
   "played_at" timestamp(0)
 );
 
@@ -334,6 +337,7 @@ CREATE TABLE "ad_groups" (
 CREATE TABLE "enso_users_groups" (
   "user_id" bigint NOT NULL,
   "group_id" bigint NOT NULL,
+  "teacher_id" bigint,
   "created_at" timestamp(0),
   "updated_at" timestamp(0),
   PRIMARY KEY ("user_id", "group_id")
@@ -370,6 +374,22 @@ CREATE TABLE "enso_student_metrics" (
   "last_computed" timestamp(0)
 );
 
+CREATE TABLE "enso_roles_group_assignations" (
+  "id" bigint PRIMARY KEY,
+  "role_id" bigint NOT NULL,
+  "enso_group_id" bigint NOT NULL,
+  "created_at" timestamp(0),
+  "updated_at" timestamp(0)
+);
+
+CREATE TABLE "enso_roles_ad_group_assignations" (
+  "id" bigint PRIMARY KEY,
+  "role_id" bigint NOT NULL,
+  "ad_group_id" bigint NOT NULL,
+  "created_at" timestamp(0),
+  "updated_at" timestamp(0)
+);
+
 CREATE UNIQUE INDEX "provinces_name_country_id_unique" ON "provinces" ("name", "country_id");
 
 CREATE UNIQUE INDEX "cities_name_province_id_unique" ON "cities" ("name", "province_id");
@@ -379,6 +399,10 @@ CREATE UNIQUE INDEX "UK, collection_id_game_id" ON "enso_collections_games" ("co
 CREATE UNIQUE INDEX "idx_assignation_user" ON "enso_roles_assignations" ("role_id", "enso_user_id");
 
 CREATE UNIQUE INDEX ON "enso_student_moods" ("student_id", "date");
+
+CREATE UNIQUE INDEX ON "enso_roles_group_assignations" ("role_id", "enso_group_id");
+
+CREATE UNIQUE INDEX ON "enso_roles_ad_group_assignations" ("role_id", "ad_group_id");
 
 COMMENT ON COLUMN "enso_student_moods"."mood" IS 'CHECK (mood in ("bad", "regular", "good", "great"))';
 
@@ -428,13 +452,11 @@ ALTER TABLE "enso_tutor_student" ADD CONSTRAINT "fk_enso_tutor_student_child" FO
 
 ALTER TABLE "enso_tutor_student" ADD CONSTRAINT "fk_enso_tutor_student_tutor" FOREIGN KEY ("tutor_id") REFERENCES "enso_users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "enso_users_games" ADD CONSTRAINT "fk_enso_users_games_student" FOREIGN KEY ("student_id") REFERENCES "enso_users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "enso_games_sessions" ADD CONSTRAINT "fk_enso_users_games_student" FOREIGN KEY ("student_id") REFERENCES "enso_users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "enso_collections_courses" ADD CONSTRAINT "fk_enso_coll_courses_coll" FOREIGN KEY ("collection_id") REFERENCES "enso_collections" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "enso_collections_groups" ADD CONSTRAINT "fk_enso_coll_courses_coll" FOREIGN KEY ("collection_id") REFERENCES "enso_collections" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "enso_collections_courses" ADD CONSTRAINT "fk_enso_coll_courses_course" FOREIGN KEY ("course_id") REFERENCES "courses" ("id") DEFERRABLE INITIALLY IMMEDIATE;
-
-ALTER TABLE "enso_users_games" ADD CONSTRAINT "fk_enso_coll_games_game" FOREIGN KEY ("collection_game_id") REFERENCES "enso_collections_games" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "enso_games_sessions" ADD CONSTRAINT "fk_enso_coll_games_game" FOREIGN KEY ("collection_game_id") REFERENCES "enso_collections_games" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "enso_appt_user" ADD CONSTRAINT "fk_enso_appt_user_appt" FOREIGN KEY ("appt_id") REFERENCES "enso_appointments" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
@@ -463,6 +485,18 @@ ALTER TABLE "enso_groups_ad" ADD CONSTRAINT "fk_enso_groups_ad_adgroup" FOREIGN 
 ALTER TABLE "enso_student_metrics" ADD CONSTRAINT "fk_enso_student_metrics_student" FOREIGN KEY ("student_id") REFERENCES "enso_users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "enso_student_moods" ADD CONSTRAINT "fk_enso_student_metrics_student" FOREIGN KEY ("student_id") REFERENCES "enso_users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "enso_collections_groups" ADD CONSTRAINT "fk_enso_collections_groups" FOREIGN KEY ("group_id") REFERENCES "enso_groups" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "enso_users_groups" ADD FOREIGN KEY ("teacher_id") REFERENCES "enso_users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "enso_roles_group_assignations" ADD FOREIGN KEY ("role_id") REFERENCES "enso_roles" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "enso_roles_ad_group_assignations" ADD FOREIGN KEY ("role_id") REFERENCES "enso_roles" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "enso_roles_group_assignations" ADD FOREIGN KEY ("enso_group_id") REFERENCES "enso_groups" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+
+ALTER TABLE "enso_roles_ad_group_assignations" ADD FOREIGN KEY ("ad_group_id") REFERENCES "ad_groups" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 -- Defer constraint checking for INSERT
 BEGIN;

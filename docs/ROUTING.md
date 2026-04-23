@@ -107,7 +107,7 @@ function paginationMeta($paginator): array {
 | `EnsoGame` | `enso_games` |
 | `EnsoCollection` | `enso_collections` |
 | `EnsoCollectionGame` | `enso_collections_games` |
-| `EnsoUserGame` | `enso_users_games` |
+| `EnsoGameSession` | `enso_games_sessions` |
 | `EnsoSopTracking` | `enso_sop_tracking` |
 | `EnsoMessage` | `enso_messages` |
 | `EnsoAppointment` | `enso_appointments` |

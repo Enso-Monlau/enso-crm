@@ -81,7 +81,7 @@ class EnsoUser extends Model
 
     public function userGame(): HasMany
     {
-        return $this->hasMany(EnsoUserGame::class, 'user_id');
+        return $this->hasMany(EnsoGameSession::class, 'user_id');
     }
 
     public function apptUser(): HasMany

@@ -215,7 +215,7 @@ enso_games                         ← catálogo de juegos (con URL externa)
 enso_collections                   ← colecciones de juegos
   └── enso_collections_games       ← juego + parámetros (min/max errores, tiempo)
 enso_collections_courses           ← colección asignada a curso
-enso_users_games                   ← resultado de partida (student_id, game_id, num_errors, duration)
+enso_games_sessions                   ← resultado de partida (student_id, game_id, num_errors, duration)
 ```
 
 ---
