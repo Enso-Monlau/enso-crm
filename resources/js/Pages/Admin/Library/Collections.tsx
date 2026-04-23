@@ -32,14 +32,14 @@ export default function Collections({ collections, filters }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
 
     const applyFilter = (params: Record<string, string>) => {
-        router.get('/collections', { ...filters, ...params }, {
+        router.get('/admin/collections', { ...filters, ...params }, {
             preserveState: true,
             replace: true,
         });
     };
 
     const handleDelete = (id: string) => {
-        router.delete(`/collections/${id}`, { preserveScroll: true });
+        router.delete(`/admin/collections/${id}`, { preserveScroll: true });
     };
 
     return (
@@ -69,7 +69,7 @@ export default function Collections({ collections, filters }: Props) {
                         <Button
                             variant="primary"
                             icon={<Plus size={16} />}
-                            onClick={() => router.visit('/collections/create')}
+                            onClick={() => router.visit('/admin/collections/create')}
                         >
                             Nueva Colección
                         </Button>
@@ -85,7 +85,7 @@ export default function Collections({ collections, filters }: Props) {
                                 description={col.description}
                                 stages={col.stages}
                                 icon={<Library size={48} />}
-                                onEdit={() => router.visit(`/collections/${col.id}/edit`)}
+                                onEdit={() => router.visit(`/admin/collections/${col.id}/edit`)}
                                 onDelete={() => handleDelete(col.id)}
                                 onPlay={() => {}}
                             />

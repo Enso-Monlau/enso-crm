@@ -83,6 +83,29 @@ Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin', 'slug
         Route::delete('/{id}', [RolesController::class, 'destroySlug'])->name('destroy');
     });
 
+    Route::get('/exercises', fn () => Inertia::render('Admin/Library/Exercises', [
+        'games'      => [],
+        'categories' => [],
+        'filters'    => [],
+    ]))->middleware('slug:exercises.view')->name('exercises.index');
+
+    Route::prefix('/collections')->name('collections.')->middleware('slug:collections.manage')->group(function () {
+        Route::get('/',          fn () => Inertia::render('Admin/Library/Collections', [
+            'collections' => [],
+            'filters'     => [],
+        ]))->name('index');
+        Route::get('/create',    fn () => Inertia::render('Admin/Library/CollectionForm', [
+            'availableGames' => [],
+        ]))->name('create');
+        Route::get('/{id}/edit', fn (string $id) => Inertia::render('Admin/Library/CollectionForm', [
+            'collection'     => ['id' => $id, 'title' => '', 'description' => '', 'tags' => [], 'groups' => [], 'games' => []],
+            'availableGames' => [],
+        ]))->name('edit');
+        Route::post('/',         fn () => response()->json([], 501))->name('store');
+        Route::put('/{id}',      fn () => response()->json([], 501))->name('update');
+        Route::delete('/{id}',   fn () => response()->json([], 501))->name('destroy');
+    });
+
     Route::get('/files',    fn () => Inertia::render('Admin/Files', []))->name('files');
     Route::get('/settings', fn () => Inertia::render('Admin/Settings', []))->name('settings');
 });
@@ -111,6 +134,29 @@ Route::prefix('/sop')->name('sop.')->middleware(['auth', 'role:sop', 'slug:dashb
     Route::get('/chat/{caseId?}', fn (string $caseId = null) => Inertia::render('Sop/Chat', [
         'caseId' => $caseId,
     ]))->middleware('slug:chat.access')->name('chat');
+
+    Route::get('/exercises', fn () => Inertia::render('Sop/Library/Exercises', [
+        'games'      => [],
+        'categories' => [],
+        'filters'    => [],
+    ]))->middleware('slug:exercises.view')->name('exercises.index');
+
+    Route::prefix('/collections')->name('collections.')->middleware('slug:collections.manage')->group(function () {
+        Route::get('/',          fn () => Inertia::render('Sop/Library/Collections', [
+            'collections' => [],
+            'filters'     => [],
+        ]))->name('index');
+        Route::get('/create',    fn () => Inertia::render('Sop/Library/CollectionForm', [
+            'availableGames' => [],
+        ]))->name('create');
+        Route::get('/{id}/edit', fn (string $id) => Inertia::render('Sop/Library/CollectionForm', [
+            'collection'     => ['id' => $id, 'title' => '', 'description' => '', 'tags' => [], 'groups' => [], 'games' => []],
+            'availableGames' => [],
+        ]))->name('edit');
+        Route::post('/',         fn () => response()->json([], 501))->name('store');
+        Route::put('/{id}',      fn () => response()->json([], 501))->name('update');
+        Route::delete('/{id}',   fn () => response()->json([], 501))->name('destroy');
+    });
 });
 
 // ─── Teacher ──────────────────────────────────────────────────────────────────
@@ -128,6 +174,29 @@ Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher',
         Route::get('/students', fn () => Inertia::render('Teacher/MyClass/MyStudents', [
             'students' => [],
         ]))->name('students');
+    });
+
+    Route::get('/exercises', fn () => Inertia::render('Teacher/Library/Exercises', [
+        'games'      => [],
+        'categories' => [],
+        'filters'    => [],
+    ]))->middleware('slug:exercises.view')->name('exercises.index');
+
+    Route::prefix('/collections')->name('collections.')->middleware('slug:collections.manage')->group(function () {
+        Route::get('/',          fn () => Inertia::render('Teacher/Library/Collections', [
+            'collections' => [],
+            'filters'     => [],
+        ]))->name('index');
+        Route::get('/create',    fn () => Inertia::render('Teacher/Library/CollectionForm', [
+            'availableGames' => [],
+        ]))->name('create');
+        Route::get('/{id}/edit', fn (string $id) => Inertia::render('Teacher/Library/CollectionForm', [
+            'collection'     => ['id' => $id, 'title' => '', 'description' => '', 'tags' => [], 'groups' => [], 'games' => []],
+            'availableGames' => [],
+        ]))->name('edit');
+        Route::post('/',         fn () => response()->json([], 501))->name('store');
+        Route::put('/{id}',      fn () => response()->json([], 501))->name('update');
+        Route::delete('/{id}',   fn () => response()->json([], 501))->name('destroy');
     });
 });
 
@@ -158,32 +227,6 @@ Route::prefix('/family')->name('family.')->middleware(['auth', 'role:tutor', 'sl
         'chatRequests'     => [],
         'activeChatExists' => false,
     ]))->name('dashboard');
-});
-
-// ─── Ejercicios y Colecciones (staff compartido) ──────────────────────────────
-
-Route::middleware(['auth', 'slug:exercises.view'])->group(function () {
-    Route::get('/exercises', fn () => Inertia::render('Shared/Exercises', [
-        'games'      => [],
-        'categories' => [],
-        'filters'    => [],
-    ]))->name('exercises.index');
-});
-
-Route::middleware(['auth', 'slug:collections.manage'])->group(function () {
-    Route::get('/collections', fn () => Inertia::render('Shared/Collections', [
-        'collections' => [],
-        'filters'     => [],
-    ]))->name('collections.index');
-
-    Route::get('/collections/{id}/edit', fn (string $id) => Inertia::render('Shared/CollectionEdit', [
-        'collection'     => ['id' => $id, 'title' => '', 'description' => '', 'tags' => [], 'groups' => [], 'games' => []],
-        'availableGames' => [],
-    ]))->name('collections.edit');
-
-    Route::post('/collections',        fn () => response()->json([], 501))->name('collections.store');
-    Route::put('/collections/{id}',    fn () => response()->json([], 501))->name('collections.update');
-    Route::delete('/collections/{id}', fn () => response()->json([], 501))->name('collections.destroy');
 });
 
 // ─── Correo interno (admin, sop, teacher, tutor) ──────────────────────────────

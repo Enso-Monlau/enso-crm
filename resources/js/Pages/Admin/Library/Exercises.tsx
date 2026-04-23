@@ -31,7 +31,7 @@ export default function Exercises({ games, categories, filters }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
 
     const applyFilter = (params: Record<string, string>) => {
-        router.get('/exercises', { ...filters, ...params }, {
+        router.get('/admin/exercises', { ...filters, ...params }, {
             preserveState: true,
             replace: true,
         });
