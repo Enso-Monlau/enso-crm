@@ -37,7 +37,7 @@ export const SuggestionsBox: React.FC<SuggestionsBoxProps> = ({
       className={`
         w-full p-6 sm:p-8 
         bg-bg-card rounded-lg shadow-sm
-        outline -outline-offset-1 outline-border-line
+        border border-border-line
         flex flex-col md:flex-row items-start gap-8 md:gap-12
         ${className}
       `}

@@ -6,6 +6,7 @@ import { DashboardQuickActions } from '@/Components/modules/DashboardQuickAction
 import { QuickActionButton } from '@/Components/shared/QuickActionButton';
 import { SystemLogsPanel } from '@/Components/modules/SystemLogsPanel';
 import { Users, Gamepad2, ShieldAlert, Activity } from 'lucide-react';
+import { Head } from '@inertiajs/react';
 
 interface LogLine {
     message: string;
@@ -30,6 +31,8 @@ export default function AdminDashboard({
 }: Props) {
     return (
         <MainLayout>
+            <Head title="Dashboard" />
+
             <PageHeader
                 title="Panel de administración"
                 description="Visión global del sistema ensō"

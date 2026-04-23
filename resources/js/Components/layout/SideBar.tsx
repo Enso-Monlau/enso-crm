@@ -52,6 +52,7 @@ const getNavItems = (role?: Role): NavItem[] => {
                     subItems: [
                         { name: "Usuarios", path: "/admin/users" },
                         { name: "Grupos", path: "/admin/groups" },
+                        { name: "Roles", path: "/admin/roles" },
                     ],
                 },
                 {
@@ -87,7 +88,7 @@ const getNavItems = (role?: Role): NavItem[] => {
                 },
                 { name: "Inbox", path: "/inbox", icon: Inbox },
             ];
-        case "tutor":
+        case "teacher":
             return [
                 { name: "Dashboard", path: "/teacher/dashboard", icon: Home },
                 {
@@ -191,7 +192,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             return (
                                 <div
                                     key={item.name}
-                                    className={`rounded-xl transition-all ${isExpanded || isChildActive ? "bg-white/10" : ""}`}
+                                    className={`rounded-lg transition-all ${isExpanded || isChildActive ? "bg-white/10" : ""}`}
                                 >
                                     <button
                                         onClick={() =>
@@ -218,7 +219,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                         )}
                                     </button>
 
-                                    {isExpanded && !isCollapsed && (
+                                    <div className={`overflow-hidden transition-all duration-300 ease-in-out ${isExpanded && !isCollapsed ? 'max-h-60 opacity-100' : 'max-h-0 opacity-0'}`}>
                                         <div className="mt-1 mb-2 ml-9 flex flex-col gap-1.5 border-l border-white/10 pl-3">
                                             {item.subItems!.map((sub) => (
                                                 <Link
@@ -230,7 +231,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                                 </Link>
                                             ))}
                                         </div>
-                                    )}
+                                    </div>
                                 </div>
                             );
                         }
@@ -239,7 +240,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <Link
                                 key={item.name}
                                 href={item.path || "#"}
-                                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all group ${isActive ? "bg-white/20 font-bold" : "text-white/90 hover:bg-white/10"}`}
+                                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all group ${isActive ? "bg-white/20 font-bold" : "text-white/90 hover:bg-white/10"}`}
                                 title={isCollapsed ? item.name : undefined}
                             >
                                 <Icon

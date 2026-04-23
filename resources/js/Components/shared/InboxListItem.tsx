@@ -25,10 +25,10 @@ export const InboxListItem: React.FC<InboxListItemProps> = ({
       onClick={onClick}
       className={`
         w-full p-4 rounded-lg cursor-pointer transition-colors duration-200
-        outline -outline-offset-1 
-        ${isActive 
-          ? 'bg-brand-surface outline-brand-primary' 
-          : 'bg-bg-card outline-border-line hover:bg-bg-app'}
+        border
+        ${isActive
+          ? 'bg-brand-surface border-brand-primary'
+          : 'bg-bg-card border-border-line hover:bg-bg-app'}
       `}
     >
       <div className="flex justify-between items-center mb-2">

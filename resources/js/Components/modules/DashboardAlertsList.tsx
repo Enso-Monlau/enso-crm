@@ -43,7 +43,7 @@ export const DashboardAlertsList: React.FC<DashboardAlertsListProps> = ({
     <div 
       className={`
         w-full bg-bg-card rounded-lg shadow-sm 
-        outline -outline-offset-1 outline-border-line
+        border border-border-line
         flex flex-col overflow-hidden
         ${className}
       `}

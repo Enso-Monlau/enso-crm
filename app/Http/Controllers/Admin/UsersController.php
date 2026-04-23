@@ -1,0 +1,224 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\EnsoRole;
+use App\Models\EnsoRoleAssignation;
+use App\Models\EnsoUser;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+
+class UsersController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = EnsoUser::query()
+            ->with(['activeRoleAssignation.role']);
+
+        if ($search = $request->search) {
+            $query->where(fn ($q) => $q
+                ->whereRaw("CONCAT(COALESCE(name,''), ' ', COALESCE(last_name_1,'')) ILIKE ?", ["%{$search}%"])
+                ->orWhere('email', 'ilike', "%{$search}%")
+                ->orWhere('dni',   'ilike', "%{$search}%")
+            );
+        }
+
+        if ($role = $request->role) {
+            $query->whereHas('activeRoleAssignation.role', fn ($q) => $q->where('name', $role));
+        }
+
+        if ($request->status === 'inactive') {
+            $query->withTrashed()->whereNotNull('deleted_at');
+        }
+
+        $users = $query->paginate(20);
+
+        return Inertia::render('Admin/Directory/Users', [
+            'users'          => $users->map(fn ($u) => [
+                'id'         => (string) $u->id,
+                'name'       => $u->fullName(),
+                'dni'        => $u->dni ?? '',
+                'email'      => $u->email ?? '',
+                'role'       => $u->activeRoleAssignation?->role?->name,
+                'source'     => $u->source,
+                'status'     => $u->deleted_at ? 'inactive' : 'active',
+                'lastAccess' => null,
+            ]),
+            'pagination'     => $this->paginationMeta($users),
+            'filters'        => $request->only(['search', 'role', 'status']),
+            // value = slug para que coincida con lo que devuelve la API y el front compare correctamente
+            'availableRoles'        => EnsoRole::all()->map(fn ($r) => ['value' => $r->name, 'label' => $r->name]),
+            'availableRelationTypes' => DB::table('enso_relation_types')->get()->map(fn ($rt) => ['value' => (string) $rt->id, 'label' => $rt->type]),
+        ]);
+    }
+
+    public function create()
+    {
+        return Inertia::render('Admin/Directory/UsersCreate', [
+            'availableRoles'        => EnsoRole::all()->map(fn ($r) => ['value' => $r->name, 'label' => $r->name]),
+            'availableRelationTypes' => DB::table('enso_relation_types')->get()->map(fn ($rt) => ['value' => (string) $rt->id, 'label' => $rt->type]),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'name'   => 'required|string|max:50',
+            'email'  => 'required|email|unique:enso_users,email',
+            'roleId' => 'required|exists:enso_roles,name',
+            'status' => 'sometimes|in:active,inactive',
+        ]);
+
+        DB::transaction(function () use ($data) {
+            $user = EnsoUser::create([
+                'name'     => $data['name'],
+                'email'    => $data['email'],
+                'source'   => 'local',
+                'password' => Hash::make(Str::random(16)),
+            ]);
+
+            $role = EnsoRole::where('name', $data['roleId'])->firstOrFail();
+
+            EnsoRoleAssignation::create([
+                'role_id'      => $role->id,
+                'enso_user_id' => $user->id,
+            ]);
+        });
+
+        return redirect('/admin/users')->with('success', 'Usuario creado correctamente.');
+    }
+
+    public function update(Request $request, string $id)
+    {
+        $data = $request->validate([
+            'name'        => 'sometimes|string|max:50',
+            'email'       => "sometimes|email|unique:enso_users,email,{$id}",
+            'status'      => 'sometimes|in:active,inactive',
+            'roleId'      => 'sometimes|exists:enso_roles,name',
+            'dni'         => 'sometimes|nullable|string|max:20',
+            'location'    => 'sometimes|nullable|string|max:100',
+            'groups'               => 'sometimes|array',
+            'groups.*.id'          => 'exists:enso_groups,id',
+            'managedGroups'        => 'sometimes|array',
+            'managedGroups.*.id'   => 'exists:enso_groups,id',
+            'tutors'                    => 'sometimes|array',
+            'tutors.*.id'               => 'exists:enso_users,id',
+            'tutors.*.relationTypeId'   => 'required_with:tutors|exists:enso_relation_types,id',
+            'students'                  => 'sometimes|array',
+            'students.*.id'             => 'exists:enso_users,id',
+            'students.*.relationTypeId' => 'required_with:students|exists:enso_relation_types,id',
+        ]);
+
+        DB::transaction(function () use ($id, $data) {
+            $user = EnsoUser::withTrashed()->findOrFail($id);
+
+            // Campos básicos
+            $fields = array_filter([
+                'name'  => $data['name']     ?? null,
+                'email' => $data['email']    ?? null,
+                'dni'   => $data['dni']      ?? null,
+            ], fn ($v) => $v !== null);
+
+            // location puede no existir como columna; lo intentamos de forma segura
+            if (array_key_exists('location', $data)) {
+                $fields['location'] = $data['location'];
+            }
+
+            if ($fields) {
+                $user->update($fields);
+            }
+
+            // Estado (soft delete / restore)
+            if (isset($data['status'])) {
+                if ($data['status'] === 'inactive' && ! $user->trashed()) {
+                    $user->delete();
+                } elseif ($data['status'] === 'active' && $user->trashed()) {
+                    $user->restore();
+                }
+            }
+
+            // Rol
+            if (isset($data['roleId'])) {
+                $role = EnsoRole::where('name', $data['roleId'])->firstOrFail();
+                EnsoRoleAssignation::where('enso_user_id', $id)->delete();
+                EnsoRoleAssignation::create(['role_id' => $role->id, 'enso_user_id' => $id]);
+            }
+
+            // Grupos
+            if (isset($data['groups'])) {
+                $groupIds = collect($data['groups'])->pluck('id');
+                DB::table('enso_users_groups')->where('user_id', $id)->delete();
+                foreach ($groupIds as $gid) {
+                    DB::table('enso_users_groups')->insert([
+                        'user_id'    => $id,
+                        'group_id'   => $gid,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+
+            // Grupos administrados (solo profesor — teacher_id FK en enso_groups)
+            if (isset($data['managedGroups'])) {
+                $managedIds = collect($data['managedGroups'])->pluck('id');
+                // Quitar responsabilidad de grupos que ya no están en la lista
+                \App\Models\EnsoGroup::where('teacher_id', $id)
+                    ->whereNotIn('id', $managedIds)
+                    ->update(['teacher_id' => null]);
+                // Asignar responsabilidad a los grupos de la lista
+                if ($managedIds->isNotEmpty()) {
+                    \App\Models\EnsoGroup::whereIn('id', $managedIds)->update(['teacher_id' => $id]);
+                }
+            }
+
+            // Tutores (el usuario editado es alumno)
+            if (isset($data['tutors'])) {
+                DB::table('enso_tutor_student')->where('student_id', $id)->delete();
+                foreach ($data['tutors'] as $tutor) {
+                    DB::table('enso_tutor_student')->insert([
+                        'student_id'           => $id,
+                        'tutor_id'             => $tutor['id'],
+                        'relationship_type_id' => $tutor['relationTypeId'],
+                        'created_at'           => now(),
+                        'updated_at'           => now(),
+                    ]);
+                }
+            }
+
+            // Alumnos (el usuario editado es tutor)
+            if (isset($data['students'])) {
+                DB::table('enso_tutor_student')->where('tutor_id', $id)->delete();
+                foreach ($data['students'] as $student) {
+                    DB::table('enso_tutor_student')->insert([
+                        'student_id'           => $student['id'],
+                        'tutor_id'             => $id,
+                        'relationship_type_id' => $student['relationTypeId'],
+                        'created_at'           => now(),
+                        'updated_at'           => now(),
+                    ]);
+                }
+            }
+        });
+
+        return back();
+    }
+
+    public function destroy(string $id)
+    {
+        EnsoUser::findOrFail($id)->delete();
+        return redirect('/admin/users');
+    }
+
+    protected function paginationMeta($paginator): array
+    {
+        return [
+            'currentPage' => $paginator->currentPage(),
+            'totalItems'  => $paginator->total(),
+            'pageSize'    => $paginator->perPage(),
+        ];
+    }
+}

@@ -14,6 +14,7 @@ import {
 import { Pagination } from '@/Components/shared/Pagination';
 import { SearchBar } from '@/Components/shared/SearchBar';
 import { SelectInput } from '@/Components/shared/SelectInput';
+import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -73,6 +74,8 @@ export default function MyStudents({ students, pagination, filters }: Props) {
 
     return (
         <MainLayout>
+            <Head title="My Students" />
+
             <PageHeader
                 title="Mis studentos"
                 description="studentado de tus grupos asignados"
@@ -105,7 +108,7 @@ export default function MyStudents({ students, pagination, filters }: Props) {
                     }
                 />
 
-                <div className="flex flex-col rounded-lg overflow-hidden outline outline-border-line">
+                <div className="flex flex-col rounded-lg overflow-hidden border border-border-line">
                     <UsersTable
                         users={students}
                         role="teacher"

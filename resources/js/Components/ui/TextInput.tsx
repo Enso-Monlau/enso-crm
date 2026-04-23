@@ -16,7 +16,7 @@ export const TextInput: React.FC<TextInputProps> = ({
   ...props 
 }) => {
   return (
-    <div className={`inline-flex flex-col justify-start items-start gap-2 w-full ${className}`}>
+    <div className={`inline-flex flex-col justify-start items-start gap-1.5 w-full ${className}`}>
       {label && (
         <label className="self-stretch text-sm font-medium text-text-body font-sans">
           {label} {props.required && <span className="text-state-error">*</span>}
@@ -35,7 +35,7 @@ export const TextInput: React.FC<TextInputProps> = ({
             self-stretch w-full h-10 
             ${icon ? 'pl-10 pr-3' : 'px-3'} py-2
             
-            bg-bg-card rounded-md shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)]
+            bg-bg-card rounded-md shadow-sm
             outline -outline-offset-1 outline-border-line 
             text-sm text-text-main placeholder:text-text-muted 
             font-normal font-sans

@@ -10,6 +10,7 @@ import { SearchBar } from '@/Components/shared/SearchBar';
 import { SelectInput } from '@/Components/shared/SelectInput';
 import { Button } from '@/Components/ui/Button';
 import { Badge } from '@/Components/ui/Badge';
+import { Head } from '@inertiajs/react';
 
 export interface FileData {
     id: string;
@@ -64,6 +65,8 @@ export default function Files({ files, pagination, filters }: Props) {
 
     return (
         <MainLayout>
+            <Head title="Files" />
+        
             <PageHeader
                 title="Archivos"
                 description="Directorio de todos los archivos del sistema"
@@ -116,7 +119,7 @@ export default function Files({ files, pagination, filters }: Props) {
                     }
                 />
 
-                <div className="flex flex-col rounded-lg overflow-hidden outline outline-border-line">
+                <div className="flex flex-col rounded-lg overflow-hidden border border-border-line">
                     <Table>
                         <TableHeader>
                             <TableRow>

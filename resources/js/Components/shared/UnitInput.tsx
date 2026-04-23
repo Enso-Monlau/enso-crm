@@ -15,7 +15,7 @@ export const UnitInput: React.FC<UnitInputProps> = ({
   ...props
 }) => {
   return (
-    <div className={`inline-flex flex-col justify-center items-start gap-2 w-full ${className}`}>
+    <div className={`inline-flex flex-col justify-center items-start gap-1.5 w-full ${className}`}>
       
       {label && (
         <label className="text-sm font-normal text-text-body font-sans">

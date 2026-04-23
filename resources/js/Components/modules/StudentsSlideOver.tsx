@@ -244,7 +244,7 @@ export const StudentSlideOver: React.FC<StudentSlideOverProps> = ({
                         files.map((file) => (
                             <div
                                 key={file.id}
-                                className="flex items-center justify-between px-4 py-3 bg-bg-card rounded-lg outline -outline-offset-1 outline-border-line"
+                                className="flex items-center justify-between px-4 py-3 bg-bg-card rounded-lg border border-border-line"
                             >
                                 <div className="flex items-center gap-3 min-w-0">
                                     <span className="text-xl shrink-0">
@@ -296,7 +296,7 @@ export const StudentSlideOver: React.FC<StudentSlideOverProps> = ({
                         familyRelations.map((relation) => (
                             <div
                                 key={relation.id}
-                                className="flex items-center gap-4 px-4 py-3 bg-bg-card rounded-lg outline -outline-offset-1 outline-border-line"
+                                className="flex items-center gap-4 px-4 py-3 bg-bg-card rounded-lg border border-border-line"
                             >
                                 <div className="w-9 h-9 rounded-full bg-brand-surface flex items-center justify-center shrink-0">
                                     <User size={18} className="text-brand-primary" />

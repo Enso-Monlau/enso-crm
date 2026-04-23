@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { router } from '@inertiajs/react';
-import { UserPlus } from 'lucide-react';
+import { UserPlus, X } from 'lucide-react';
 import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { TableToolbar } from '@/Components/shared/TableToolbar';
@@ -11,6 +11,7 @@ import { SearchBar } from '@/Components/shared/SearchBar';
 import { SelectInput } from '@/Components/shared/SelectInput';
 import { Button } from '@/Components/ui/Button';
 import { AsyncOption } from '@/Components/shared/AsyncSelect';
+import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -34,11 +35,12 @@ interface Props {
         status?: string;
     };
     availableRoles: RoleOption[];
+    availableRelationTypes: RoleOption[];
 }
 
 // ─── Página ───────────────────────────────────────────────────────────────────
 
-export default function Users({ users, pagination, filters, availableRoles }: Props) {
+export default function Users({ users, pagination, filters, availableRoles, availableRelationTypes }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
 
     // SlideOver state
@@ -50,6 +52,13 @@ export default function Users({ users, pagination, filters, availableRoles }: Pr
             preserveState: true,
             replace: true,
         });
+    };
+
+    const hasFilters = !!(filters.search || filters.role || filters.status);
+
+    const clearFilters = () => {
+        setSearch('');
+        router.get('/admin/users', {}, { preserveState: false, replace: true });
     };
 
     const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -81,8 +90,20 @@ export default function Users({ users, pagination, filters, availableRoles }: Pr
         return res.json();
     };
 
+    const loadTutors = async (query: string): Promise<AsyncOption[]> => {
+        const res = await fetch(`/api/users/search?q=${encodeURIComponent(query)}&role=tutor`);
+        return res.json();
+    };
+
+    const loadStudents = async (query: string): Promise<AsyncOption[]> => {
+        const res = await fetch(`/api/users/search?q=${encodeURIComponent(query)}&role=student`);
+        return res.json();
+    };
+
     return (
         <MainLayout>
+            <Head title="Users" />
+
             <PageHeader
                 title="Usuarios"
                 description="Gestión de todos los usuarios del sistema"
@@ -123,6 +144,16 @@ export default function Users({ users, pagination, filters, availableRoles }: Pr
                                 ]}
                                 className="w-36"
                             />
+                            {hasFilters && (
+                                <Button
+                                    variant="ghost"
+                                    icon={<X size={14} />}
+                                    iconPosition="left"
+                                    onClick={clearFilters}
+                                >
+                                    Limpiar
+                                </Button>
+                            )}
                         </>
                     }
                     actions={
@@ -136,8 +167,8 @@ export default function Users({ users, pagination, filters, availableRoles }: Pr
                     }
                 />
 
-                <div className="flex flex-col rounded-lg overflow-hidden outline outline-border-line">
-                    <UsersTable
+                <div className="bg-bg-card rounded-xl outline-1 -outline-offset-1 outline-border-line shadow-sm overflow-hidden flex flex-col">
+                        <UsersTable
                         users={users}
                         role="admin"
                         onEdit={handleEditUser}
@@ -160,7 +191,10 @@ export default function Users({ users, pagination, filters, availableRoles }: Pr
                     onClose={() => setSlideOverOpen(false)}
                     user={selectedUser}
                     availableRoles={availableRoles}
+                    availableRelationTypes={availableRelationTypes}
                     loadGroups={loadGroups}
+                    loadTutors={loadTutors}
+                    loadStudents={loadStudents}
                     canManageAssignments={true}
                     onSave={handleSaveUser}
                 />

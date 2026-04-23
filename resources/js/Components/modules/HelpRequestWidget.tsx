@@ -34,7 +34,7 @@ export const HelpRequestWidget: React.FC<HelpRequestWidgetProps> = ({
       className={`
         w-full max-w-2xl mx-auto p-8 sm:p-12
         bg-bg-card rounded-2xl shadow-sm
-        outline -outline-offset-1 outline-border-line
+        border border-border-line
         flex flex-col items-center justify-center text-center gap-8
         ${className}
       `}

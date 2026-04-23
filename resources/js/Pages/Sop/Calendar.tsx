@@ -6,6 +6,7 @@ import { CalendarMonthGrid, DayData } from '@/Components/modules/Calendar';
 import { AppointmentSlideOver, AppointmentSlideOverData } from '@/Components/modules/AppointmentsSlideOver';
 import { AsyncOption } from '@/Components/shared/AsyncSelect';
 import { router } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 interface Props {
@@ -91,6 +92,8 @@ export default function Calendar({ days, currentDateLabel, currentMonth, current
 
     return (
         <MainLayout>
+            <Head title="Calendar" />
+        
             <PageHeader
                 title="Calendario"
                 description="Gestión de sesiones y citas del equipo SOP"

@@ -34,7 +34,7 @@ export const GameListItem: React.FC<GameListItemProps> = ({
   const [isExpanded, setIsExpanded] = useState(false);
   const [difficulty, setDifficulty] = useState(initialDifficulty);
 
-  const baseStyles = "w-full bg-bg-card rounded-xl shadow-sm outline  -outline-offset-1 outline-border-line overflow-hidden transition-all duration-300";
+  const baseStyles = "w-full bg-bg-card rounded-lg shadow-sm border border-border-line overflow-hidden transition-all duration-300";
 
   const Header = (
     <div className="w-full p-4 flex justify-between items-center gap-4">

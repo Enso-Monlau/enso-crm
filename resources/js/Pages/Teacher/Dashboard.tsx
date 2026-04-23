@@ -6,6 +6,7 @@ import { QuickActionButton } from '@/Components/shared/QuickActionButton';
 import { SuggestionsBox } from '@/Components/modules/SuggestionsBox';
 import { TodayInClassTable } from '@/Components/modules/TodayInClassTable';
 import { ClipboardList, MessageSquare, Users, BookOpen } from 'lucide-react';
+import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -35,6 +36,8 @@ export default function TeacherDashboard({ todayStudents }: Props) {
 
     return (
         <MainLayout>
+            <Head title="Dashboard" />
+            
             <PageHeader
                 title="Panel del profesor"
                 description="Resumen de tu clase de hoy"

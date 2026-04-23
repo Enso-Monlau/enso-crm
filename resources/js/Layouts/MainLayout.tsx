@@ -29,7 +29,7 @@ export default function MainLayout({ children }: Props) {
             <div className="flex-1 flex flex-col h-full min-w-0 transition-all duration-300">
 
                 <Header
-                    onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+                    onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)} 
                 />
 
                 <main className="flex-1 p-6 lg:p-8 overflow-y-auto overflow-x-hidden relative">

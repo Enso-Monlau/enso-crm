@@ -21,22 +21,20 @@ class GroupsController extends Controller
 
     private function showEnsoGroup(string $id)
     {
-        $group = EnsoGroup::with(['ensoUsers', 'adGroups'])->findOrFail($id);
+        $group = EnsoGroup::with(['ensoUsers', 'adGroups', 'teacher', 'roleAssignation.role'])->findOrFail($id);
 
         return response()->json([
             'id'        => "enso-{$group->id}",
             'name'      => $group->name,
-            'stage'     => '',      // pendiente: columna stage en enso_groups
-            'year'      => '',      // pendiente: columna year en enso_groups
-            'tutorId'   => '',      // pendiente: columna tutor_id en enso_groups
-            'tutorName' => '',
+            'tutorId'   => $group->teacher_id ? (string) $group->teacher_id : '',
+            'tutorName' => $group->teacher?->fullName() ?? '',
             'members'   => $group->ensoUsers->map(fn($u) => [
                 'id'    => (string) $u->id,
                 'name'  => $u->fullName(),
                 'email' => $u->email ?? '',
             ]),
-            'roleId'    => '',      // pendiente: enso_roles_group_assignations (DB_GAPS #1)
-            'roleName'  => '',
+            'roleId'    => $group->roleAssignation ? (string) $group->roleAssignation->role_id : '',
+            'roleName'  => $group->roleAssignation?->role?->name ?? '',
             'source'    => 'local',
         ]);
     }

@@ -3,6 +3,7 @@ import { useForm } from '@inertiajs/react';
 import { Logo } from '@/Components/ui/Logo';
 import { Button } from '@/Components/ui/Button';
 import { TextInput } from '@/Components/ui/TextInput';
+import {Head} from '@inertiajs/react';
 
 const MicrosoftIcon = () => (
   <svg className="w-5 h-5" viewBox="0 0 21 21" fill="none" aria-hidden="true">
@@ -30,7 +31,7 @@ export default function Login() {
 
   return (
     <div className="relative min-h-screen w-full flex flex-col items-center justify-center bg-bg-app overflow-hidden font-sans">
-      
+      <Head title="Log In" />
       <div
         className="absolute inset-0 z-0 opacity-50"
         style={{
@@ -41,14 +42,14 @@ export default function Login() {
       <div className="absolute inset-0 z-0 bg-linear-to-t from-bg-app via-transparent to-transparent" />
 
       <div className="relative z-10 w-full max-w-md px-4">
-        <div className="bg-bg-card rounded-2xl shadow-xl outline -outline-offset-1 outline-border-line p-8 md:p-10 text-center">
+        <div className="bg-bg-card rounded-2xl shadow-xl border border-border-line p-8 md:p-10 text-center">
           
-          <div className="flex justify-center mb-8">
-            <Logo className="text-brand-primary h-12 w-auto" />
+          <div className="flex justify-center mb-8 h-22">
+            <Logo className="text-brand-primary h-full w-auto" />
           </div>
 
-          <h1 className="text-2xl font-bold text-text-main mb-2 tracking-tight">
-            Bienvenido a ENSO
+          <h1 className="text-2xl font-semibold text-text-main mb-2 tracking-tight">
+            Bienvenid@ a ENSO
           </h1>
           <p className="text-text-body text-sm mb-8">
             Por favor, identifícate para continuar.

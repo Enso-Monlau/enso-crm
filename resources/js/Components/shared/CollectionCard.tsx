@@ -40,8 +40,8 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
   return (
     <div 
       className={`
-        w-full bg-bg-card rounded-xl shadow-sm hover:shadow-md transition-shadow duration-300
-        outline -outline-offset-1 outline-border-line 
+        w-full bg-bg-card rounded-lg shadow-sm hover:shadow-md transition-shadow duration-300
+        border border-border-line
         overflow-hidden flex flex-col p-5 gap-4
         ${className}
       `}
