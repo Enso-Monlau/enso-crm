@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class EnsoCollection extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
     protected $table = 'enso_collections';
 
     protected $fillable = [
