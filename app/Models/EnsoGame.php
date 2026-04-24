@@ -28,7 +28,7 @@ class EnsoGame extends Model
     {
         return $this->belongsToMany(
             EnsoCollection::class,
-            'enso_collections_game',
+            'enso_collections_games',
             'game_id',
             'collection_id'
         )->withPivot(['min_errors', 'max_errors', 'min_time', 'max_time'])
