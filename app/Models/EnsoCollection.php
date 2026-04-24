@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class EnsoCollection extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory;
     protected $table = 'enso_collections';
 
     protected $fillable = [
@@ -19,7 +19,7 @@ class EnsoCollection extends Model
         'due_date',
     ];
 
-    protected $timestamps = true;
+    public $timestamps = true;
     protected $casts = [
         'due_date' => 'datetime',
     ];
