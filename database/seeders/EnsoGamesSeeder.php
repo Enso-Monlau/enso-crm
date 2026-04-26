@@ -29,7 +29,7 @@ class EnsoGamesSeeder extends Seeder
             ],
             [
                 'id' => 3,
-                'name' => '*RAN',
+                'name' => 'RAN',
                 'description' => 'Se muestra una matriz de letras, números o símbolos que el alumno debe nombrar lo más rápido posible, normalmente en voz alta o mediante selección rápida. El orden es fijo y se mide la fluidez.',
                 'path' => 'tbd',
                 'slug' => 'ran'

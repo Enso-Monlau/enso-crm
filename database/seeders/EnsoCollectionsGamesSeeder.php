@@ -15,50 +15,40 @@ class EnsoCollectionsGamesSeeder extends Seeder
      */
     public function run(): void
     {
-        $coleccionAtencion = EnsoCollection::where('name', 'Batería de Atención')->first();
-        $coleccionPlanificacion = EnsoCollection::where('name', 'Retos de Lógica')->first();
+       $colAbril = EnsoCollection::where('name', 'Colección Abril 2026')->first();
+        $colEval = EnsoCollection::where('name', 'Colección Evaluación Inicial')->first();
 
-        $gonogo = EnsoGame::where('slug', 'go-no-go')->first();
-        $hanoi = EnsoGame::where('slug', 'tower-of-hanoi')->first();
-        $words = EnsoGame::where('slug', 'known-words')->first();
+        // 2. Definimos las asignaciones
+        // Usamos los IDs que forzaste en EnsoGamesSeeder
+        $assignments = [
+            [
+                'collection' => $colAbril,
+                'game_id'    => 1, // Known Words
+                'data'       => ['min_errors' => 2, 'max_errors' => 10, 'min_time' => 45, 'max_time' => 180]
+            ],
+            [
+                'collection' => $colAbril,
+                'game_id'    => 9, // Go / No-Go
+                'data'       => ['min_errors' => 0, 'max_errors' => 5, 'min_time' => 60, 'max_time' => 300]
+            ],
+            [
+                'collection' => $colEval,
+                'game_id'    => 18, // Torre de Hanoi
+                'data'       => ['min_errors' => 0, 'max_errors' => 3, 'min_time' => 120, 'max_time' => 600]
+            ],
+        ];
 
-        // 2. Inserciones en la tabla pivot
-        // Usamos updateOrCreate para evitar errores si ejecutas el seeder dos veces
-
-        if ($coleccionAtencion && $gonogo) {
-            EnsoCollectionGame::updateOrCreate(
-                ['collection_id' => $coleccionAtencion->id, 'game_id' => $gonogo->id],
-                [
-                    'min_errors' => 0,
-                    'max_errors' => 5,
-                    'min_time' => 60,
-                    'max_time' => 300,
-                ]
-            );
-        }
-
-        if ($coleccionAtencion && $words) {
-            EnsoCollectionGame::updateOrCreate(
-                ['collection_id' => $coleccionAtencion->id, 'game_id' => $words->id],
-                [
-                    'min_errors' => 2,
-                    'max_errors' => 10,
-                    'min_time' => 45,
-                    'max_time' => 180,
-                ]
-            );
-        }
-
-        if ($coleccionPlanificacion && $hanoi) {
-            EnsoCollectionGame::updateOrCreate(
-                ['collection_id' => $coleccionPlanificacion->id, 'game_id' => $hanoi->id],
-                [
-                    'min_errors' => 0,
-                    'max_errors' => 3,
-                    'min_time' => 120,
-                    'max_time' => 600,
-                ]
-            );
+        foreach ($assignments as $item) {
+            // Verificamos que la colección exista (por si cambias el nombre en el otro seeder)
+            if ($item['collection']) {
+                EnsoCollectionGame::updateOrCreate(
+                    [
+                        'collection_id' => $item['collection']->id,
+                        'game_id'       => $item['game_id']
+                    ],
+                    $item['data']
+                );
+            }
         }
     }
 }
