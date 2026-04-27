@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Package, Flame, Trophy } from 'lucide-react';
+import { Play, Package, Flame, Trophy, Pencil } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { IconWrapper } from '../ui/IconWrapper';
@@ -9,15 +9,16 @@ export type GameCardVariant = 'normal' | 'reduced' | 'gamified';
 interface GameCardProps {
   variant?: GameCardVariant;
   title: string;
-  category?: string; 
+  category?: string;
   description?: string;
   icon?: React.ReactNode;
-  
+
   xpReward?: number;
-  progress?: number; 
+  progress?: number;
   isHot?: boolean;
 
   onPlay?: () => void;
+  onEdit?: () => void;
   className?: string;
 }
 
@@ -26,11 +27,12 @@ export const GameCard: React.FC<GameCardProps> = ({
   title,
   category = 'Juego',
   description,
-  icon = <Package size={48} />, 
+  icon = <Package size={48} />,
   xpReward = 50,
   progress = 0,
   isHot = false,
   onPlay,
+  onEdit,
   className = ''
 }) => {
   
@@ -81,15 +83,25 @@ export const GameCard: React.FC<GameCardProps> = ({
           </p>
         </div>
 
-        <div className="w-full flex justify-end pt-2 mt-auto">
-          <Button 
-            variant="secondary" 
-            icon={<Play size={14} className="fill-current" />} 
-            iconPosition="right"
-            onClick={onPlay}
-          >
-            Play Demo
-          </Button>
+        <div className="w-full flex justify-between items-center pt-2 mt-auto">
+          {onEdit && (
+            <Button
+              variant="ghost"
+              icon={<Pencil size={14} />}
+              onClick={onEdit}
+              aria-label={`Editar ${title}`}
+            />
+          )}
+          <div className={onEdit ? '' : 'ml-auto'}>
+            <Button
+              variant="secondary"
+              icon={<Play size={14} className="fill-current" />}
+              iconPosition="right"
+              onClick={onPlay}
+            >
+              Play Demo
+            </Button>
+          </div>
         </div>
       </div>
     );
