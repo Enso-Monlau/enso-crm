@@ -1,0 +1,136 @@
+import { useState } from 'react';
+import { router } from '@inertiajs/react';
+import { Package } from 'lucide-react';
+import MainLayout from '@/Layouts/MainLayout';
+import { PageHeader } from '@/Components/shared/PageHeader';
+import { TableToolbar } from '@/Components/shared/TableToolbar';
+import { SearchBar } from '@/Components/shared/SearchBar';
+import { SelectInput } from '@/Components/shared/SelectInput';
+import { GameCard } from '@/Components/shared/GameCard';
+import { Play, PlayableGame } from '@/Components/modules/Play';
+import { GameSlideOver, GameSlideOverData } from '@/Components/modules/GameSlideOver';
+import { Head } from '@inertiajs/react';
+
+// ─── Tipos ────────────────────────────────────────────────────────────────────
+
+export interface Game {
+    id: string;
+    name: string;
+    description: string;
+    category: string;
+    path: string;
+}
+
+export interface ExercisesPageProps {
+    games: Game[];
+    categories: { value: string; label: string }[];
+    filters: { search?: string; category?: string };
+    baseUrl: string;
+}
+
+// ─── Template ─────────────────────────────────────────────────────────────────
+
+export default function ExercisesPage({ games, categories, filters, baseUrl }: ExercisesPageProps) {
+    const [search, setSearch]                   = useState(filters.search ?? '');
+    const [activeGame, setActiveGame]           = useState<PlayableGame | null>(null);
+    const [editingGame, setEditingGame]         = useState<GameSlideOverData | null>(null);
+    const [isSlideOverOpen, setIsSlideOverOpen] = useState(false);
+
+    const applyFilter = (params: Record<string, string>) => {
+        router.get(`${baseUrl}/exercises`, { ...filters, ...params }, {
+            preserveState: true,
+            replace: true,
+        });
+    };
+
+    const handlePlay = (game: Game) => {
+        setActiveGame({ id: game.id, name: game.name, subtitle: game.category, gamePath: game.path });
+    };
+
+    const handleEdit = (game: Game) => {
+        setEditingGame({ id: game.id, name: game.name, description: game.description, category: game.category });
+        setIsSlideOverOpen(true);
+    };
+
+    const handleSave = (data: GameSlideOverData) => {
+        router.put(`${baseUrl}/exercises/${data.id}`, {
+            name: data.name,
+            description: data.description,
+            category: data.category,
+        }, { preserveState: true });
+    };
+
+    return (
+        <MainLayout>
+            <Head title="Ejercicios" />
+
+            <div className="flex flex-col gap-6 p-6">
+
+                <PageHeader
+                    title="Ejercicios"
+                    description={`${games.length} juego${games.length !== 1 ? 's' : ''} disponible${games.length !== 1 ? 's' : ''}`}
+                />
+
+                <TableToolbar
+                    search={
+                        <SearchBar
+                            variant="compact"
+                            placeholder="Buscar juego..."
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') applyFilter({ search });
+                            }}
+                        />
+                    }
+                    filters={
+                        <SelectInput
+                            value={filters.category ?? ''}
+                            placeholder="Todas las categorías"
+                            options={categories}
+                            onChange={(e) => applyFilter({ category: e.target.value })}
+                        />
+                    }
+                />
+
+                {games.length > 0 ? (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                        {games.map((game) => (
+                            <GameCard
+                                key={game.id}
+                                variant="normal"
+                                title={game.name}
+                                description={game.description}
+                                category={game.category}
+                                icon={<Package size={48} />}
+                                onPlay={() => handlePlay(game)}
+                                onEdit={() => handleEdit(game)}
+                            />
+                        ))}
+                    </div>
+                ) : (
+                    <div className="flex flex-col items-center justify-center py-24 gap-3 text-text-muted">
+                        <Package size={40} className="opacity-30" />
+                        <p className="text-sm font-medium font-sans">No se encontraron juegos</p>
+                    </div>
+                )}
+
+            </div>
+
+            {activeGame && (
+                <Play
+                    game={activeGame}
+                    onClose={() => setActiveGame(null)}
+                />
+            )}
+
+            <GameSlideOver
+                isOpen={isSlideOverOpen}
+                onClose={() => setIsSlideOverOpen(false)}
+                game={editingGame}
+                categories={categories}
+                onSave={handleSave}
+            />
+        </MainLayout>
+    );
+}
