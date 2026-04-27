@@ -18,7 +18,7 @@ return new class extends Migration
             $table->timestamp('tracking_date', 0);
             $table->text('notes')->nullable();
             $table->timestamps(0);
-            $table->softDeletes(0);
+            $table->softDeletes('deleted_at', 0);
         });
     }
 

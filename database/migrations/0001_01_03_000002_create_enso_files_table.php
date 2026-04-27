@@ -21,7 +21,7 @@ return new class extends Migration
             $table->bigInteger('fk_id');
             $table->string('type', 50);
             $table->timestamps(0);
-            $table->softDeletes(0);
+            $table->softDeletes('deleted_at', 0);
         });
     }
 
