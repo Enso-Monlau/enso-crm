@@ -20,7 +20,7 @@ interface CollectionGame {
 export interface CollectionFormPageProps {
     collection?: {
         id: string;
-        title: string;
+        name: string;
         description: string;
         tags: string[];
         groups: string[];
@@ -60,7 +60,7 @@ export default function CollectionFormPage({ collection, availableGames: initial
 
     return (
         <MainLayout>
-            <Head title={isEditing ? collection!.title : 'Nueva Colección'} />
+            <Head title={isEditing ? collection!.name : 'Nueva Colección'} />
 
             <div className="flex flex-col gap-6 p-6">
 
@@ -74,7 +74,7 @@ export default function CollectionFormPage({ collection, availableGames: initial
                     </Button>
                     <span className="text-text-muted text-sm">/</span>
                     <span className="text-xl font-bold font-sans text-text-main">
-                        {isEditing ? collection!.title : 'Nueva Colección'}
+                        {isEditing ? collection!.name : 'Nueva Colección'}
                     </span>
                 </div>
 
@@ -82,7 +82,7 @@ export default function CollectionFormPage({ collection, availableGames: initial
                     <CollectionEditorCard
                         key={editorKey}
                         initialData={{
-                            title: collection?.title ?? '',
+                            name: collection?.name ?? '',
                             description: collection?.description ?? '',
                             tags: collection?.tags ?? [],
                             groups: collection?.groups ?? [],
