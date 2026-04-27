@@ -25,14 +25,13 @@ class CollectionsController extends Controller
 
         return Inertia::render('Admin/Library/CollectionForm', [
             'collection' => $collection,
-            'availableGames' => EnsoGame::all(), //modificar por todos los juegos menos los que ya han sido añadidos
+            'availableGames' => EnsoGame::whereNotIn('id', $collection->games->pluck('id'))->get(),
         ]);
     }
 
     public function update(Request $request, $id)
     {
-        $collection = EnsoCollection::findOrFail($id);
-
+        $collection = EnsoCollection::with(['games', 'groups'])->findOrFail($id);
         $validate = $request->validate([
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
@@ -46,20 +45,32 @@ class CollectionsController extends Controller
         ]);
 
         DB::transaction(function () use ($collection, $validate) {
+            // Actualizar datos básicos
             $collection->update([
                 'name' => $validate['name'],
                 'description' => $validate['description'],
             ]);
 
-            $collection->groups()->sync($validate['groups'] ?? []);
+            // 3. Sincronizar Grupos (Igual que haces en UsersController para que sea seguro)
+            if (isset($validate['groups'])) {
+                // Si mandas objetos, extraemos solo los IDs. Si mandas IDs, se queda igual.
+                $groupIds = collect($validate['groups'])->map(fn($g) => is_array($g) ? $g['id'] : $g);
+                $collection->groups()->sync($groupIds);
+            } else {
+                $collection->groups()->sync([]);
+            }
+
+            // 4. Sincronizar Juegos con Pivot
             $gamesData = [];
-            foreach ($validate['games'] as $game) {
-                $gamesData[$game['id']] = [
-                    'min_errors' => $game['min_errors'] ?? 0,
-                    'max_errors' => $game['max_errors'] ?? 0,
-                    'min_time' => $game['min_time'] ?? 0,
-                    'max_time' => $game['max_time'] ?? 0,
-                ];
+            if (isset($validate['games'])) {
+                foreach ($validate['games'] as $game) {
+                    $gamesData[$game['id']] = [
+                        'min_errors' => $game['min_errors'] ?? 0,
+                        'max_errors' => $game['max_errors'] ?? 0,
+                        'min_time' => $game['min_time'] ?? 0,
+                        'max_time' => $game['max_time'] ?? 0,
+                    ];
+                }
             }
 
             $collection->games()->sync($gamesData);
