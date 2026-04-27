@@ -17,7 +17,7 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->timestamp('due_date', 0)->nullable();
             $table->timestamps(0);
-            $table->softDeletes(0);
+            $table->softDeletes('deleted_at', 0);
         });
     }
 

@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('name', 100);
             $table->string('description')->nullable();
+            $table->foreignId('teacher_id')->nullable()->constrained('enso_users', 'id')->nullOnDelete();
             $table->timestamps(0);
             $table->softDeletes('deleted_at', 0);
         });
