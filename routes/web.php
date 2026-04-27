@@ -1,6 +1,7 @@
 <?php
 
-use App\Http\Controllers\Admin\GamesController;
+use App\Http\Controllers\Admin\CollectionsController as AdminCollectionsController;
+use App\Http\Controllers\Admin\GamesController as AdminGamesController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\MicrosoftAuthController;
 use App\Http\Controllers\Admin\GroupsController;
@@ -84,37 +85,17 @@ Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin', 'slug
         Route::delete('/{id}', [RolesController::class, 'destroySlug'])->name('destroy');
     });
 
-    // Route::get('/exercises', fn () => Inertia::render('Admin/Library/Exercises', [
-    //     'games'      => [],
-    //     'categories' => [],
-    //     'filters'    => [],
-    // ]))->middleware('slug:exercises.view')->name('exercises.index');
+    Route::prefix('/exercises')->name('slugs.')->middleware('slug:exercises.manage')->group(function () {
+        Route::get('/', [AdminGamesController::class, 'index'])->name('index');
+    });
 
-    Route::get('/exercises', [GamesController::class, 'index'])
-        ->middleware('slug:exercises.view')
-        ->name('exercises.index');
-
-    // Route::prefix('/collections')->name('collections.')->middleware('slug:collections.manage')->group(function () {
-    //     Route::get('/',          fn () => Inertia::render('Admin/Library/Collections', [
-    //         'collections' => [],
-    //         'filters'     => [],
-    //     ]))->name('index');
-    //     Route::get('/create',    fn () => Inertia::render('Admin/Library/CollectionForm', [
-    //         'availableGames' => [],
-    //     ]))->name('create');
-    //     Route::get('/{id}/edit', fn (string $id) => Inertia::render('Admin/Library/CollectionForm', [
-    //         'collection'     => ['id' => $id, 'title' => '', 'description' => '', 'tags' => [], 'groups' => [], 'games' => []],
-    //         'availableGames' => [],
-    //     ]))->name('edit');
-    //     Route::post('/',         fn () => response()->json([], 501))->name('store');
-    //     Route::put('/{id}',      fn () => response()->json([], 501))->name('update');
-    //     Route::delete('/{id}',   fn () => response()->json([], 501))->name('destroy');
-    // });
-
-    Route::prefix('/collections')->middleware('slug:collections.manage')->group(function () {
-        Route::resource('/', \App\Http\Controllers\Admin\CollectionsController::class)
-            ->names('collections')
-            ->parameters(['' => 'collection']);
+    Route::prefix('/collections')->name('collections.')->middleware('slug:collections.manage')->group(function () {
+        Route::get('/', [AdminCollectionsController::class, 'index'])->name('index');
+        Route::get('/create', [AdminCollectionsController::class, 'create'])->name('create');
+        Route::get('/{id}/edit', [AdminCollectionsController::class, 'edit'])->name('edit');
+        Route::post('/', [AdminCollectionsController::class, 'store'])->name('store');
+        Route::put('/{id}', [AdminCollectionsController::class, 'update'])->name('update');
+        Route::delete('/{id}', [AdminCollectionsController::class, 'destroy'])->name('destroy');
     });
 
     Route::get('/files', fn() => Inertia::render('Admin/Files', []))->name('files');

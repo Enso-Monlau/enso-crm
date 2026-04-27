@@ -5,15 +5,17 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoCollection;
 use App\Models\EnsoGame;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class CollectionsController extends Controller
 {
-    public function index(Request $request){
+    public function index(Request $request)
+    {
         return Inertia::render('Admin/Library/Collections', [
             'collections' => EnsoCollection::all(), //coger aquellas cuyo no esten eliminadas por softedeletes
-            'filters'     => $request->only(['search']),
+            'filters' => $request->only(['search']),
         ]);
     }
 
@@ -22,12 +24,46 @@ class CollectionsController extends Controller
         $collection = EnsoCollection::with(['games', 'groups'])->findOrFail($id); //más adelante añadir tags
 
         return Inertia::render('Admin/Library/CollectionForm', [
-            'collection'     => $collection,
+            'collection' => $collection,
             'availableGames' => EnsoGame::all(), //modificar por todos los juegos menos los que ya han sido añadidos
         ]);
     }
 
-    public function update(){
-        //
+    public function update(Request $request, $id)
+    {
+        $collection = EnsoCollection::findOrFail($id);
+
+        $validate = $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'groups' => 'array',           // IDs de grupos: [1, 2...]
+            'games' => 'array',           // Array de objetos con params pivot
+            'games.*.id' => 'required|exists:enso_games,id',
+            'games.*.min_errors' => 'nullable|integer',
+            'games.*.max_errors' => 'nullable|integer',
+            'games.*.min_time' => 'nullable|integer',
+            'games.*.max_time' => 'nullable|integer',
+        ]);
+
+        DB::transaction(function () use ($collection, $validate) {
+            $collection->update([
+                'name' => $validate['name'],
+                'description' => $validate['description'],
+            ]);
+
+            $collection->groups()->sync($validate['groups'] ?? []);
+            $gamesData = [];
+            foreach ($validate['games'] as $game) {
+                $gamesData[$game['id']] = [
+                    'min_errors' => $game['min_errors'] ?? 0,
+                    'max_errors' => $game['max_errors'] ?? 0,
+                    'min_time' => $game['min_time'] ?? 0,
+                    'max_time' => $game['max_time'] ?? 0,
+                ];
+            }
+
+            $collection->games()->sync($gamesData);
+        });
+        return back();
     }
 }
