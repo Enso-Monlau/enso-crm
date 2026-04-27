@@ -1,17 +1,22 @@
-import { Check, X, MessageCircle, User, BookOpen } from 'lucide-react';
+import { useState } from 'react';
+import { Check, X, MessageCircle, User, BookOpen, Inbox } from 'lucide-react';
 import { router, Head } from '@inertiajs/react';
 import GamifiedLayout from '@/Layouts/GamifiedLayout';
 import { Card } from '@/Components/ui/Card';
 import { Badge } from '@/Components/ui/Badge';
 import { Button } from '@/Components/ui/Button';
 import { Avatar } from '@/Components/ui/Avatar';
+import { InboxToolbar, InboxTab } from '@/Components/modules/InboxToolbar';
+import { InboxListItem } from '@/Components/shared/InboxListItem';
+import { MessageDetail } from '@/Components/modules/MessageDetail';
+import { ComposeMessage } from '@/Components/modules/ComposeMessage';
 
 export interface StudentSummary {
     id: string;
     name: string;
     group: string;
     stage: string;
-    relationshipType: string; 
+    relationshipType: string;
 }
 
 export interface ChatRequest {
@@ -22,10 +27,24 @@ export interface ChatRequest {
     requestedBy: 'sop' | 'student';
 }
 
+export interface MessageData {
+    id: string;
+    senderName: string;
+    senderEmail: string;
+    time: string;
+    date: string;
+    preview: string;
+    content: string;
+    isStarred: boolean;
+    tab: InboxTab;
+}
+
 interface Props {
     student: StudentSummary;
-    chatRequests: ChatRequest[];         
-    activeChatExists: boolean;          
+    chatRequests: ChatRequest[];
+    activeChatExists: boolean;
+    messages?: MessageData[];
+    unreadCount?: number;
 }
 
 
@@ -33,7 +52,24 @@ export default function TutorLegalDashboard({
     student,
     chatRequests,
     activeChatExists,
+    messages = [],
+    unreadCount = 0,
 }: Props) {
+    const [activeTab, setActiveTab]             = useState<InboxTab>('inbox');
+    const [activeMessageId, setActiveMessageId] = useState<string | null>(null);
+    const [isComposing, setIsComposing]         = useState(false);
+
+    const filteredMessages = messages.filter((m) =>
+        activeTab === 'starred' ? m.isStarred : m.tab === activeTab
+    );
+
+    const activeMessage = messages.find((m) => m.id === activeMessageId) ?? null;
+
+    const handleTabChange = (tab: InboxTab) => {
+        setActiveTab(tab);
+        setActiveMessageId(null);
+        setIsComposing(false);
+    };
 
     const handleApprove = (requestId: string) => {
         router.post(`/family/chat-requests/${requestId}/approve`);
@@ -43,10 +79,31 @@ export default function TutorLegalDashboard({
         router.post(`/family/chat-requests/${requestId}/reject`);
     };
 
+    const renderInboxRight = () => {
+        if (isComposing) return <ComposeMessage />;
+        if (activeMessage) {
+            return (
+                <MessageDetail
+                    senderName={activeMessage.senderName}
+                    senderEmail={activeMessage.senderEmail}
+                    date={activeMessage.date}
+                    content={activeMessage.content}
+                />
+            );
+        }
+        return (
+            <div className="w-full h-48 flex items-center justify-center bg-bg-card rounded-lg border border-border-line text-text-muted text-sm">
+                Selecciona un mensaje para leerlo
+            </div>
+        );
+    };
+
     return (
         <GamifiedLayout>
             <Head title="Dashboard" />
             <div className="flex flex-col gap-6 max-w-2xl mx-auto">
+
+                {/* ── Tarjeta del alumno ── */}
                 <Card className="gap-4 p-6">
                     <div className="flex items-center gap-4">
                         <Avatar name={student.name} size="lg" className="bg-brand-surface text-brand-primary shrink-0" />
@@ -88,6 +145,7 @@ export default function TutorLegalDashboard({
                     </div>
                 </Card>
 
+                {/* ── Chat con orientación ── */}
                 <div className="flex flex-col gap-3">
                     <div className="flex items-center gap-2">
                         <MessageCircle size={18} className="text-brand-primary" />
@@ -154,6 +212,51 @@ export default function TutorLegalDashboard({
                             </p>
                         </Card>
                     )}
+                </div>
+
+                {/* ── Inbox ── */}
+                <div className="flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <Inbox size={18} className="text-brand-primary" />
+                            <h3 className="text-base font-bold text-text-main font-sans">
+                                Inbox
+                            </h3>
+                        </div>
+                        {unreadCount > 0 && (
+                            <span className="text-xs font-semibold bg-brand-surface text-brand-primary px-3 py-1 rounded-full font-sans">
+                                {unreadCount} nuevo{unreadCount > 1 ? 's' : ''}
+                            </span>
+                        )}
+                    </div>
+
+                    <InboxToolbar
+                        activeTab={activeTab}
+                        onTabChange={handleTabChange}
+                        onCompose={() => { setActiveMessageId(null); setIsComposing(true); }}
+                    />
+
+                    <div className="flex flex-col gap-2">
+                        {filteredMessages.length > 0 ? (
+                            filteredMessages.map((message) => (
+                                <InboxListItem
+                                    key={message.id}
+                                    senderEmail={message.senderEmail}
+                                    time={message.time}
+                                    preview={message.preview}
+                                    isStarred={message.isStarred}
+                                    isActive={message.id === activeMessageId}
+                                    onClick={() => { setActiveMessageId(message.id); setIsComposing(false); }}
+                                />
+                            ))
+                        ) : (
+                            <div className="w-full py-10 flex items-center justify-center bg-bg-card rounded-lg border border-border-line text-text-muted text-sm">
+                                No hay mensajes
+                            </div>
+                        )}
+                    </div>
+
+                    {renderInboxRight()}
                 </div>
 
             </div>

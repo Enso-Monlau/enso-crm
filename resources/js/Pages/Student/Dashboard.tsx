@@ -1,25 +1,22 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Play, X } from 'lucide-react';
+import { useState } from 'react';
 import { router } from '@inertiajs/react';
+import { Package } from 'lucide-react';
 import GamifiedLayout from '@/Layouts/GamifiedLayout';
 import { MoodSelector, MoodValue } from '@/Components/shared/MoodSelector';
 import { RecentActivityList, ActivityEntry } from '@/Components/shared/RecentActivityList';
+import { GameCard } from '@/Components/shared/GameCard';
+import { Play, PlayableGame, GameResult } from '@/Components/modules/Play';
 import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
 interface PendingGame {
-    id: string;           // enso_collections_games.id
+    id: string;
     name: string;
     collectionName: string;
     dueLabel: string;
     color?: string;
-    gamePath: string;     // URL del juego externo a embeber en el iframe
-}
-
-interface GameResult {
-    numErrors: number;
-    duration: number;     // segundos
+    gamePath: string;
 }
 
 interface Props {
@@ -30,91 +27,6 @@ interface Props {
     monthActivity: ActivityEntry[];
 }
 
-// ─── Tarjeta de juego pendiente ───────────────────────────────────────────────
-
-const PendingGameCard: React.FC<{ game: PendingGame; onPlay: (game: PendingGame) => void }> = ({ game, onPlay }) => (
-    <div
-        className="bg-bg-card rounded-lg border border-border-line overflow-hidden cursor-pointer hover:border-brand-primary transition-colors"
-        onClick={() => onPlay(game)}
-    >
-        <div
-            className="h-18 flex items-center justify-center"
-            style={{ backgroundColor: game.color ?? '#5D44A6' }}
-        >
-            <Play size={20} className="text-white fill-white opacity-80" />
-        </div>
-
-        <div className="p-2.5">
-            <p className="text-sm font-semibold text-text-main font-sans truncate mb-0.5">
-                {game.name}
-            </p>
-            <p className="text-xs text-text-muted font-sans truncate mb-2">
-                {game.collectionName}
-            </p>
-            <div className="flex items-center justify-between">
-                <span className="text-[10px] text-text-muted font-sans">{game.dueLabel}</span>
-                <div
-                    className="w-6 h-6 rounded-full flex items-center justify-center"
-                    style={{ backgroundColor: game.color ?? '#5D44A6' }}
-                >
-                    <Play size={10} className="text-white fill-white" />
-                </div>
-            </div>
-        </div>
-    </div>
-);
-
-// ─── Overlay del reproductor de juego ────────────────────────────────────────
-
-const GamePlayer: React.FC<{ game: PendingGame; onClose: () => void; onResult: (gameId: string, result: GameResult) => void }> = ({
-    game,
-    onClose,
-    onResult,
-}) => {
-    // Escucha mensajes postMessage del juego (resultado al terminar)
-    const handleMessage = useCallback((event: MessageEvent) => {
-        if (event.data?.type === 'enso:game:result') {
-            const result: GameResult = {
-                numErrors: event.data.numErrors ?? 0,
-                duration:  event.data.duration  ?? 0,
-            };
-            onResult(game.id, result);
-        }
-    }, [game.id, onResult]);
-
-    useEffect(() => {
-        window.addEventListener('message', handleMessage);
-        return () => window.removeEventListener('message', handleMessage);
-    }, [handleMessage]);
-
-    return (
-        <div className="fixed inset-0 z-50 flex flex-col bg-black">
-            {/* Barra superior */}
-            <div className="flex items-center justify-between px-4 py-3 bg-black/80 backdrop-blur">
-                <div className="flex flex-col">
-                    <span className="text-white text-sm font-semibold font-sans">{game.name}</span>
-                    <span className="text-white/50 text-xs font-sans">{game.collectionName}</span>
-                </div>
-                <button
-                    onClick={onClose}
-                    className="text-white/70 hover:text-white transition-colors p-2 rounded-lg hover:bg-white/10"
-                    aria-label="Cerrar juego"
-                >
-                    <X size={20} />
-                </button>
-            </div>
-
-            {/* Iframe del juego */}
-            <iframe
-                src={game.gamePath}
-                className="flex-1 w-full border-none"
-                title={game.name}
-                allow="microphone; autoplay"
-            />
-        </div>
-    );
-};
-
 // ─── Página principal ─────────────────────────────────────────────────────────
 
 export default function StudentDashboard({
@@ -124,18 +36,19 @@ export default function StudentDashboard({
     weekActivity,
     monthActivity,
 }: Props) {
-    const [activeGame, setActiveGame] = useState<PendingGame | null>(null);
+    const [activeGame, setActiveGame] = useState<PlayableGame | null>(null);
 
     const handleMoodSelect = (mood: MoodValue) => {
         router.post('/student/mood', { mood }, { preserveState: true });
     };
 
     const handlePlayGame = (game: PendingGame) => {
-        setActiveGame(game);
-    };
-
-    const handleCloseGame = () => {
-        setActiveGame(null);
+        setActiveGame({
+            id: game.id,
+            name: game.name,
+            subtitle: game.collectionName,
+            gamePath: game.gamePath,
+        });
     };
 
     const handleGameResult = (gameId: string, result: GameResult) => {
@@ -152,7 +65,7 @@ export default function StudentDashboard({
     return (
         <GamifiedLayout>
             <Head title="Dashboard" />
-        
+
             <div className="flex flex-col gap-6">
 
                 {/* Saludo */}
@@ -185,10 +98,14 @@ export default function StudentDashboard({
 
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                             {pendingGames.map((game) => (
-                                <PendingGameCard
+                                <GameCard
                                     key={game.id}
-                                    game={game}
-                                    onPlay={handlePlayGame}
+                                    variant="gamified"
+                                    title={game.name}
+                                    category={game.collectionName}
+                                    description={game.dueLabel}
+                                    icon={<Package size={32} />}
+                                    onPlay={() => handlePlayGame(game)}
                                 />
                             ))}
                         </div>
@@ -203,11 +120,11 @@ export default function StudentDashboard({
 
             </div>
 
-            {/* Overlay del juego (fuera del flujo normal, cubre toda la pantalla) */}
+            {/* Overlay del juego */}
             {activeGame && (
-                <GamePlayer
+                <Play
                     game={activeGame}
-                    onClose={handleCloseGame}
+                    onClose={() => setActiveGame(null)}
                     onResult={handleGameResult}
                 />
             )}
