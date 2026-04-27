@@ -22,10 +22,17 @@ class CollectionsController extends Controller
     public function edit($id)
     {
         $collection = EnsoCollection::with(['games', 'groups'])->findOrFail($id); //más adelante añadir tags
+        $availableGames = EnsoGame::whereNotIn('id', $collection->games->pluck('id'))
+            ->get()
+            ->map(fn($game) => [
+                'id' => $game->id,
+                'name' => $game->name,
+                'iconType' => $game->category ?? 'box',
+            ]);
 
         return Inertia::render('Admin/Library/CollectionForm', [
             'collection' => $collection,
-            'availableGames' => EnsoGame::whereNotIn('id', $collection->games->pluck('id'))->get(),
+            'availableGames' => $availableGames,
         ]);
     }
 

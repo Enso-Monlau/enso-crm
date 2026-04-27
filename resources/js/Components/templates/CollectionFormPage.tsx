@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { router } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import MainLayout from '@/Layouts/MainLayout';
@@ -58,6 +58,10 @@ export default function CollectionFormPage({ collection, availableGames: initial
         }
     };
 
+    // Dentro de CollectionForm.tsx
+    useEffect(() => {
+        setAvailable(initialAvailable);
+    }, [initialAvailable]);
     return (
         <MainLayout>
             <Head title={isEditing ? collection!.name : 'Nueva Colección'} />
