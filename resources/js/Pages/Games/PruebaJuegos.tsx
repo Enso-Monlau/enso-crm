@@ -10,6 +10,7 @@ import { TrailMaking } from '@/Components/games/planning/TrailMaking';
 import { ReverseSequence } from '@/Components/games/memory/ReverseSequence';
 import { de, tr } from 'zod/locales';
 import { validateGameResult, type AnyGameResult } from '@/../../resources/schemas/gameSchemas';
+import { ColorDiscrimination } from '@/Components/games/visuoespecialesyperceptivos/ColorDiscrimination';
 
 
 const GAME_CATEGORIES = {
@@ -17,6 +18,7 @@ const GAME_CATEGORIES = {
   Atención:     { GoNoGo, SustainedAttention },
   Planificacion:{ TowerOfHanoi, LogicalSequences, TrailMaking },
   Memoria:      { ReverseSequence },
+  Visuoespacial: { ColorDiscrimination },
 } as const;
 
 const ALL_GAMES = Object.values(GAME_CATEGORIES).reduce(
