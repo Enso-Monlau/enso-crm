@@ -17,4 +17,15 @@ class EnsoTagRelations extends Model
     ];
 
     public $timestamps = false;
+
+    public function tag()
+    {
+        return $this->belongsTo(EnsoTag::class, 'tag_id');
+    }
+
+    public function relatable()
+    {
+        return $this->morphTo('relatable', 'table_name', 'fk_id');
+    }
+
 }

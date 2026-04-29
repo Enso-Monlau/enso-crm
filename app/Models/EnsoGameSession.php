@@ -9,10 +9,6 @@ class EnsoGameSession extends Model
 {
     protected $table = 'enso_games_sessions';
 
-    // Sin autoincrement - clave compuesta
-    public $incrementing = false;
-    public $timestamps = false;
-
     protected $fillable = [
         'collection_game_id',
         'student_id',
