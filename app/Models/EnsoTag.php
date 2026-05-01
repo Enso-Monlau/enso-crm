@@ -14,7 +14,9 @@ class EnsoTag extends Model
         'name',
         'color',
     ];
-    
-    const UPDATED_AT = null;
 
+    public function relations()
+    {
+        return $this->hasMany(EnsoTagRelations::class, 'tag_id');
+    }
 }
