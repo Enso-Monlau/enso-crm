@@ -15,8 +15,10 @@ return new class extends Migration
             $table->id();
             $table->string('name')->unique('uk_enso_games_name');
             $table->text('description');
+            $table->foreignId('category_id')
+                ->constrained('enso_game_categories', 'id', 'fk_enso_games_category');
             $table->text('path');
-            $table->text('slug');
+            $table->string('slug')->unique('uk_enso_games_slug');
             $table->timestamps(0);
         });
     }

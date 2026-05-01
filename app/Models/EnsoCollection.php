@@ -33,8 +33,8 @@ class EnsoCollection extends Model
             'collection_id',
             'group_id'
         )
-        ->withPivot('id')
-        ->withTimestamps();
+            ->withPivot('id')
+            ->withTimestamps();
     }
 
     // Juegos dentro de esta colección (con parámetros)
@@ -52,6 +52,12 @@ class EnsoCollection extends Model
             'collection_id',
             'game_id'
         )->withPivot(['id', 'min_errors', 'max_errors', 'min_time', 'max_time'])
-        ->withTimestamps();
+            ->withTimestamps();
+    }
+
+    public function tags()
+    {
+        return $this->hasMany(EnsoTagRelations::class, 'fk_id', 'id')
+            ->where('table_name', 'collections');
     }
 }

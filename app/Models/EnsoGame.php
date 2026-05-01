@@ -13,6 +13,7 @@ class EnsoGame extends Model
     protected $fillable = [
         'name',
         'description',
+        'category_id',
         'path',
         'slug',
     ];
@@ -32,6 +33,17 @@ class EnsoGame extends Model
             'game_id',
             'collection_id'
         )->withPivot(['min_errors', 'max_errors', 'min_time', 'max_time'])
-        ->withTimestamps();
+            ->withTimestamps();
+    }
+
+    public function tags()
+    {
+        return $this->hasMany(EnsoTagRelations::class, 'fk_id', 'id')
+            ->where('table_name', 'games');
+    }
+
+    public function category()
+    {
+        return $this->belongsTo(EnsoGameCategory::class, 'category_id');
     }
 }
