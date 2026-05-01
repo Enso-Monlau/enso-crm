@@ -9,6 +9,8 @@ class EnsoGameSession extends Model
 {
     protected $table = 'enso_games_sessions';
 
+    public $timestamps = false;
+
     protected $fillable = [
         'collection_game_id',
         'student_id',
@@ -23,7 +25,6 @@ class EnsoGameSession extends Model
         'played_at' => 'datetime',
     ];
 
-    // game_id -> enso_collections_games.id
     public function collectionGame(): BelongsTo
     {
         return $this->belongsTo(EnsoCollectionGame::class, 'collection_game_id');
