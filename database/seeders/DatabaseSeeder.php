@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
         $this->call(EnsoSlugsSeeder::class);
         $this->call(EnsoUsersSeeder::class);
         $this->call(EnsoRelationTypesSeeder::class);
+        $this->call(EnsoGameCategoriesSeeder::class);
         $this->call(EnsoGamesSeeder::class);
         $this->call(EnsoCollectionsSeeder::class);
         $this->call(EnsoCollectionsGamesSeeder::class);

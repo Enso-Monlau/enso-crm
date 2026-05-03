@@ -87,6 +87,7 @@ Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin', 'slug
 
     Route::prefix('/exercises')->name('slugs.')->middleware('slug:exercises.manage')->group(function () {
         Route::get('/', [AdminGamesController::class, 'index'])->name('index');
+        Route::put('/{id}', [AdminGamesController::class, 'update'])->name('update');
     });
 
     Route::prefix('/collections')->name('collections.')->middleware('slug:collections.manage')->group(function () {

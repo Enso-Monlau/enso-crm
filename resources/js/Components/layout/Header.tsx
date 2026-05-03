@@ -137,10 +137,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 <div className="flex items-center gap-10">
                     <Logo className="h-10 text-brand-primary" />
                     <nav className="flex items-center gap-8">
-                        <Link href="/alumn/dashboard" className="flex items-center gap-2 text-text-body hover:text-brand-primary transition-colors font-medium">
+                        <Link href="/student/dashboard" className="flex items-center gap-2 text-text-body hover:text-brand-primary transition-colors font-medium">
                             <Rocket className="w-4 h-4" /> Inicio
                         </Link>
-                        <Link href="/alumn/space" className="flex items-center gap-2 text-text-body hover:text-brand-primary transition-colors font-medium">
+                        <Link href="/student/my-space" className="flex items-center gap-2 text-text-body hover:text-brand-primary transition-colors font-medium">
                             <Heart className="w-4 h-4" /> Mi espacio
                         </Link>
                     </nav>
