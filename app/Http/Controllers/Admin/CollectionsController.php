@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoCollection;
 use App\Models\EnsoGame;
+use App\Models\EnsoGroup;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -14,7 +15,7 @@ class CollectionsController extends Controller
     public function index(Request $request)
     {
         return Inertia::render('Admin/Library/Collections', [
-            'collections' => EnsoCollection::all(), //coger aquellas cuyo no esten eliminadas por softedeletes
+            'collections' => EnsoCollection::all(),
             'filters' => $request->only(['search']),
         ]);
     }
@@ -42,8 +43,8 @@ class CollectionsController extends Controller
         $validate = $request->validate([
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'groups' => 'array',           // IDs de grupos: [1, 2...]
-            'games' => 'array',           // Array de objetos con params pivot
+            'groups' => 'array',
+            'games' => 'array',
             'games.*.id' => 'required|exists:enso_games,id',
             'games.*.min_errors' => 'nullable|integer',
             'games.*.max_errors' => 'nullable|integer',
@@ -52,22 +53,18 @@ class CollectionsController extends Controller
         ]);
 
         DB::transaction(function () use ($collection, $validate) {
-            // Actualizar datos básicos
             $collection->update([
                 'name' => $validate['name'],
                 'description' => $validate['description'],
             ]);
 
-            // 3. Sincronizar Grupos (Igual que haces en UsersController para que sea seguro)
             if (isset($validate['groups'])) {
-                // Si mandas objetos, extraemos solo los IDs. Si mandas IDs, se queda igual.
                 $groupIds = collect($validate['groups'])->map(fn($g) => is_array($g) ? $g['id'] : $g);
                 $collection->groups()->sync($groupIds);
             } else {
                 $collection->groups()->sync([]);
             }
 
-            // 4. Sincronizar Juegos con Pivot
             $gamesData = [];
             if (isset($validate['games'])) {
                 foreach ($validate['games'] as $game) {
@@ -84,4 +81,60 @@ class CollectionsController extends Controller
         });
         return back();
     }
+
+    public function create()
+    {
+        return Inertia::render('Admin/Library/CollectionForm', [
+            'availableGames' => EnsoGame::select('id', 'name')->get(),
+            'availableGroups' => EnsoGroup::select('id', 'name')->get(),
+            //tags
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'groups' => 'array',
+            'games' => 'array',
+            'games.*.id' => 'required|exists:enso_games,id',
+            'games.*.min_errors' => 'nullable|integer',
+            'games.*.max_errors' => 'nullable|integer',
+            'games.*.min_time' => 'nullable|integer',
+            'games.*.max_time' => 'nullable|integer',
+        ]);
+
+        DB::transaction(function () use ($data) {
+            $collection = EnsoCollection::create([
+                'name' => $data['name'],
+                'description' => $data['description'],
+            ]);
+
+            if (!empty($data['groups'])) {
+                $collection->groups()->sync($data['groups']);
+            }
+
+            $pivotData = [];
+            foreach ($data['games'] as $game) {
+                $pivotData[$game['id']] = [
+                    'min_errors' => $game['min_errors'] ?? 0,
+                    'max_errors' => $game['max_errors'] ?? 0,
+                    'min_time' => $game['min_time'] ?? 0,
+                    'max_time' => $game['max_time'] ?? 0,
+                ];
+            }
+            $collection->games()->sync($pivotData);
+        });
+
+        return redirect()->route('admin.collections.index')->with('success', 'Colección creada');
+    }
+
+    public function destroy($id)
+    {
+        $collection = EnsoCollection::findOrFail($id);
+        $collection->delete();
+        return back();
+    }
+
 }

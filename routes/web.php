@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Admin\CollectionsController as AdminCollectionsController;
 use App\Http\Controllers\Admin\GamesController as AdminGamesController;
+use App\Http\Controllers\Sop\CollectionsController as SopCollectionsController;
+use App\Http\Controllers\Sop\GamesController as SopGamesController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\MicrosoftAuthController;
 use App\Http\Controllers\Admin\GroupsController;
@@ -12,6 +14,7 @@ use App\Http\Controllers\Api\RolesController as ApiRolesController;
 use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\UsersController as ApiUsersController;
 use App\Models\EnsoGame;
+use App\Models\EnsoGameCategory;
 use App\Models\EnsoUser;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -85,7 +88,7 @@ Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin', 'slug
         Route::delete('/{id}', [RolesController::class, 'destroySlug'])->name('destroy');
     });
 
-    Route::prefix('/exercises')->name('slugs.')->middleware('slug:exercises.manage')->group(function () {
+    Route::prefix('/exercises')->name('exercises.')->middleware('slug:exercises.manage')->group(function () {
         Route::get('/', [AdminGamesController::class, 'index'])->name('index');
         Route::put('/{id}', [AdminGamesController::class, 'update'])->name('update');
     });
@@ -128,27 +131,18 @@ Route::prefix('/sop')->name('sop.')->middleware(['auth', 'role:sop', 'slug:dashb
         'caseId' => $caseId,
     ]))->middleware('slug:chat.access')->name('chat');
 
-    Route::get('/exercises', fn() => Inertia::render('Sop/Library/Exercises', [
-        'games' => [],
-        'categories' => [],
-        'filters' => [],
-    ]))->middleware('slug:exercises.view')->name('exercises.index');
+    Route::prefix('/exercises')->name('exercises.')->middleware('slug:exercises.manage')->group(function () {
+        Route::get('/', [SopGamesController::class, 'index'])->name('index');
+        Route::put('/{id}', [SopGamesController::class, 'update'])->name('update');
+    });
 
     Route::prefix('/collections')->name('collections.')->middleware('slug:collections.manage')->group(function () {
-        Route::get('/', fn() => Inertia::render('Sop/Library/Collections', [
-            'collections' => [],
-            'filters' => [],
-        ]))->name('index');
-        Route::get('/create', fn() => Inertia::render('Sop/Library/CollectionForm', [
-            'availableGames' => [],
-        ]))->name('create');
-        Route::get('/{id}/edit', fn(string $id) => Inertia::render('Sop/Library/CollectionForm', [
-            'collection' => ['id' => $id, 'title' => '', 'description' => '', 'tags' => [], 'groups' => [], 'games' => []],
-            'availableGames' => [],
-        ]))->name('edit');
-        Route::post('/', fn() => response()->json([], 501))->name('store');
-        Route::put('/{id}', fn() => response()->json([], 501))->name('update');
-        Route::delete('/{id}', fn() => response()->json([], 501))->name('destroy');
+        Route::get('/', [SopCollectionsController::class, 'index'])->name('index');
+        Route::get('/create', [SopCollectionsController::class, 'create'])->name('create');
+        Route::get('/{id}/edit', [SopCollectionsController::class, 'edit'])->name('edit');
+        Route::post('/', [SopCollectionsController::class, 'store'])->name('store');
+        Route::put('/{id}', [SopCollectionsController::class, 'update'])->name('update');
+        Route::delete('/{id}', [SopCollectionsController::class, 'destroy'])->name('destroy');
     });
 });
 
