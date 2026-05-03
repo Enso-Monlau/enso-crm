@@ -51,7 +51,7 @@ class EnsoSlugsSeeder extends Seeder
         ['slug' => 'roles.manage', 'description' => 'Ver roles del sistema y sus permisos', 'roles' => ['admin']],
 
         // ── Ejercicios ────────────────────────────────────────────────────────
-        ['slug' => 'exercises.manage', 'description' => 'Crear y editar ejercicios/juegos (contenido)', 'roles' => ['admin']],
+        ['slug' => 'exercises.manage', 'description' => 'Crear y editar ejercicios/juegos (contenido)', 'roles' => ['admin', 'sop']],
         ['slug' => 'exercises.view',   'description' => 'Ver catálogo de ejercicios disponibles',       'roles' => ['admin', 'teacher', 'sop']],
         ['slug' => 'exercises.play',   'description' => 'Jugar ejercicios gamificados',                 'roles' => ['student']],
 

@@ -11,7 +11,7 @@ import { GameListItem } from '../shared/GameListItem';
 import { Tag } from '../ui/Tag'; 
 
 interface CollectionData {
-  title: string;
+  name: string;
   description: string;
   tags: string[];
   groups: string[];
@@ -78,8 +78,8 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
           <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-top-2">
             <TextInput 
               label="Título de la Colección" 
-              value={data.title} 
-              onChange={(e) => setData({ ...data, title: e.target.value })} 
+              value={data.name} 
+              onChange={(e) => setData({ ...data, name: e.target.value })} 
             />
             <TextArea 
               label="Descripción" 
@@ -91,7 +91,7 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
         ) : (
           <div className="flex flex-col gap-2">
             <h2 className="text-2xl font-bold font-sans text-text-main tracking-tight">
-              {data.title}
+              {data.name}
             </h2>
             <p className="text-sm font-sans text-text-body leading-relaxed">
               {data.description}

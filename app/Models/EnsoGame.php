@@ -13,6 +13,7 @@ class EnsoGame extends Model
     protected $fillable = [
         'name',
         'description',
+        'category_id',
         'path',
         'slug',
     ];
@@ -39,5 +40,10 @@ class EnsoGame extends Model
     {
         return $this->hasMany(EnsoTagRelations::class, 'fk_id', 'id')
             ->where('table_name', 'games');
+    }
+
+    public function category()
+    {
+        return $this->belongsTo(EnsoGameCategory::class, 'category_id');
     }
 }

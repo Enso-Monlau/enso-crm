@@ -17,7 +17,7 @@ export interface Game {
     id: string;
     name: string;
     description: string;
-    category: string;
+    category: { id: string; name: string } | null;
     path: string;
 }
 
@@ -44,11 +44,11 @@ export default function ExercisesPage({ games, categories, filters, baseUrl }: E
     };
 
     const handlePlay = (game: Game) => {
-        setActiveGame({ id: game.id, name: game.name, subtitle: game.category, gamePath: game.path });
+        setActiveGame({ id: game.id, name: game.name, subtitle: game.category?.name, gamePath: game.path });
     };
 
     const handleEdit = (game: Game) => {
-        setEditingGame({ id: game.id, name: game.name, description: game.description, category: game.category });
+        setEditingGame({ id: game.id, name: game.name, description: game.description, category: game.category?.id?.toString() ?? '' });
         setIsSlideOverOpen(true);
     };
 
@@ -56,7 +56,7 @@ export default function ExercisesPage({ games, categories, filters, baseUrl }: E
         router.put(`${baseUrl}/exercises/${data.id}`, {
             name: data.name,
             description: data.description,
-            category: data.category,
+            category_id : data.category,
         }, { preserveState: true });
     };
 
@@ -101,7 +101,7 @@ export default function ExercisesPage({ games, categories, filters, baseUrl }: E
                                 variant="normal"
                                 title={game.name}
                                 description={game.description}
-                                category={game.category}
+                                category={game.category?.name}
                                 icon={<Package size={48} />}
                                 onPlay={() => handlePlay(game)}
                                 onEdit={() => handleEdit(game)}

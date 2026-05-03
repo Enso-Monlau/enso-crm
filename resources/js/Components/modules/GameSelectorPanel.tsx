@@ -7,13 +7,13 @@ import { Package, Brain, Puzzle } from 'lucide-react';
 export interface GameOption {
   id: string | number;
   name: string;
-  iconType?: 'box' | 'brain' | 'puzzle'; 
+  iconType?: 'box' | 'brain' | 'puzzle';
 }
 
 interface GameSelectorPanelProps {
   availableGames: GameOption[];
   onAddGame?: (gameId: string | number) => void;
-  onOpenSearch?: () => void; 
+  onOpenSearch?: () => void;
   className?: string;
 }
 
@@ -23,7 +23,7 @@ export const GameSelectorPanel: React.FC<GameSelectorPanelProps> = ({
   onOpenSearch,
   className = ''
 }) => {
-  
+
   const renderIcon = (type?: string) => {
     switch (type) {
       case 'brain': return <Brain size={24} />;
@@ -33,24 +33,25 @@ export const GameSelectorPanel: React.FC<GameSelectorPanelProps> = ({
   };
 
   return (
-    <Card noPadding className={`w-full max-w-lg p-4 gap-4 ${className}`}>
-      
-      <SearchBar 
-        variant="default" 
-        onClick={onOpenSearch} 
+    <Card noPadding className={`w-full max-w-lg p-4 gap-4 h-fit ${className}`}>
+
+      <SearchBar
+        variant="default"
+        onClick={onOpenSearch}
       />
 
       <div className="flex flex-col gap-2.5 max-h-100 overflow-y-auto pr-1 w-full">
-        
+
         {availableGames.length > 0 ? (
           availableGames.map((game) => (
-            <GameListItem
-              key={game.id}
-              variant="reduced"
-              title={game.name}
-              icon={renderIcon(game.iconType)}
-              onAdd={() => onAddGame?.(game.id)}
-            />
+            <div key={game.id} className="shrink-0"> {/* Evita que los items se aplasten */}
+              <GameListItem
+                variant="reduced"
+                title={game.name}
+                icon={renderIcon(game.iconType)}
+                onAdd={() => onAddGame?.(game.id)}
+              />
+            </div>
           ))
         ) : (
           <div className="w-full py-12 flex flex-col items-center justify-center text-center gap-2">

@@ -19,7 +19,7 @@ class EnsoCollection extends Model
         'due_date',
     ];
 
-    protected $timestamps = true;
+    public $timestamps = true;
     protected $casts = [
         'due_date' => 'datetime',
     ];
