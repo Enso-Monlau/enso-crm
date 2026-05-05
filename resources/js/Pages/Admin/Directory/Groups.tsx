@@ -21,24 +21,13 @@ interface PaginationMeta {
     pageSize: number;
 }
 
-interface RoleOption {
-    value: string;
-    label: string;
-}
-
-interface TutorOption {
-    value: string;
-    label: string;
-}
+interface RoleOption   { value: string; label: string; }
+interface TutorOption  { value: string; label: string; }
 
 interface Props {
     groups: GroupData[];
     pagination: PaginationMeta;
-    filters: {
-        search?: string;
-        stage?: string;
-    };
-    // Props para el SlideOver (cargados via Inertia shared o async)
+    filters: { search?: string; stage?: string; };
     availableRoles: RoleOption[];
     availableTutors: TutorOption[];
 }
@@ -46,11 +35,12 @@ interface Props {
 // ─── Página ───────────────────────────────────────────────────────────────────
 
 export default function Groups({ groups, pagination, filters, availableRoles, availableTutors }: Props) {
-    const [search, setSearch] = useState(filters.search ?? '');
-
-    // SlideOver state
+    const [search, setSearch]           = useState(filters.search ?? '');
     const [slideOverOpen, setSlideOverOpen] = useState(false);
     const [selectedGroup, setSelectedGroup] = useState<GroupSlideOverData | null>(null);
+
+    // Solo grupos de Enso (source = 'local'). Los de AD son de solo lectura y se gestionan aparte.
+    const ensoGroups = groups.filter((g) => g.source !== 'ad');
 
     const applyFilter = (params: Record<string, string>) => {
         router.get('/admin/groups', { ...filters, ...params, page: '1' }, {
@@ -59,22 +49,20 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
         });
     };
 
-    const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setSearch(e.target.value);
-    };
-
-    const handleSearchSubmit = (e: React.KeyboardEvent) => {
-        if (e.key === 'Enter') applyFilter({ search });
-    };
-
     const handleEditGroup = (id: string) => {
-        // Fetch grupo completo para el SlideOver
-        fetch(`/api/groups/${id}`)
+        // Extrae el ID numérico real ("enso-42" → "42")
+        const numericId = id.startsWith('enso-') ? id.slice(5) : id;
+        fetch(`/api/groups/${numericId}`)
             .then((res) => res.json())
             .then((data: GroupSlideOverData) => {
                 setSelectedGroup(data);
                 setSlideOverOpen(true);
             });
+    };
+
+    const handleDeleteGroup = (id: string) => {
+        if (!confirm('¿Seguro que quieres eliminar este grupo?')) return;
+        router.delete(`/admin/groups/${id}`, { preserveScroll: true });
     };
 
     const handleSaveGroup = (data: GroupSlideOverData) => {
@@ -91,11 +79,11 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
 
     return (
         <MainLayout>
-            <Head title="Groups" />
-            
+            <Head title="Grupos" />
+
             <PageHeader
                 title="Grupos"
-                description="Gestión de todos los grupos del sistema"
+                description={`${ensoGroups.length} grupo${ensoGroups.length !== 1 ? 's' : ''} Enso`}
             />
 
             <div className="flex flex-col gap-4">
@@ -104,8 +92,8 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
                     search={
                         <SearchBar
                             value={search}
-                            onChange={handleSearch}
-                            onKeyDown={handleSearchSubmit}
+                            onChange={(e) => setSearch(e.target.value)}
+                            onKeyDown={(e) => { if (e.key === 'Enter') applyFilter({ search }); }}
                             placeholder="Buscar grupo..."
                         />
                     }
@@ -115,8 +103,9 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
                             value={filters.stage ?? ''}
                             onChange={(e) => applyFilter({ stage: e.target.value })}
                             options={[
-                                { value: 'eso', label: 'ESO' },
-                                { value: 'fp',  label: 'FP'  },
+                                { value: 'eso',   label: 'ESO'   },
+                                { value: 'fp',    label: 'FP'    },
+                                { value: 'brand', label: 'Brand' },
                             ]}
                             className="w-36"
                         />
@@ -134,9 +123,10 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
 
                 <div className="flex flex-col rounded-lg overflow-hidden border border-border-line">
                     <GroupsTable
-                        groups={groups}
+                        groups={ensoGroups}
                         role="admin"
                         onEdit={handleEditGroup}
+                        onDelete={handleDeleteGroup}
                     />
                     <Pagination
                         currentPage={pagination.currentPage}
@@ -148,7 +138,6 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
 
             </div>
 
-            {/* SlideOver de edición */}
             {selectedGroup && (
                 <GroupSlideOver
                     isOpen={slideOverOpen}
