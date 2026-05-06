@@ -227,9 +227,10 @@ Route::middleware(['auth', 'slug:mail.access'])->group(function () {
 // ─── API JSON (SlideOvers y búsquedas) ───────────────────────────────────────
 
 Route::prefix('/api')->name('api.')->middleware(['auth'])->group(function () {
-    Route::get('/users/search', [SearchController::class, 'users'])->name('users.search');
-    Route::get('/groups/search', [SearchController::class, 'groups'])->name('groups.search');
-    Route::get('/slugs/search', [SearchController::class, 'slugs'])->name('slugs.search');
+    Route::get('/users/search',     [SearchController::class, 'users'])->name('users.search');
+    Route::get('/groups/search',    [SearchController::class, 'groups'])->name('groups.search');
+    Route::get('/ad-groups/search', [SearchController::class, 'adGroups'])->name('ad-groups.search');
+    Route::get('/slugs/search',     [SearchController::class, 'slugs'])->name('slugs.search');
 
     Route::get('/users/{id}', [ApiUsersController::class, 'show'])->name('users.show');
     Route::get('/groups/{id}', [ApiGroupsController::class, 'show'])->name('groups.show');

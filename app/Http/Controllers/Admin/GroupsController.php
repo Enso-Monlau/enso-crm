@@ -100,11 +100,13 @@ class GroupsController extends Controller
             'name'         => 'sometimes|string|max:100',
             'stage'        => 'sometimes|nullable|in:eso,fp,brand',
             'year'         => 'sometimes|nullable|string|max:20',
-            'tutorIds'     => 'sometimes|nullable|array',
-            'tutorIds.*'   => 'exists:enso_users,id',
-            'roleId'       => 'sometimes|nullable|exists:enso_roles,id',
-            'members'      => 'sometimes|array',
-            'members.*.id' => 'exists:enso_users,id',
+            'tutorIds'       => 'sometimes|nullable|array',
+            'tutorIds.*'     => 'exists:enso_users,id',
+            'adGroupIds'     => 'sometimes|nullable|array',
+            'adGroupIds.*'   => 'exists:ad_groups,id',
+            'roleId'         => 'sometimes|nullable|exists:enso_roles,id',
+            'members'        => 'sometimes|array',
+            'members.*.id'   => 'exists:enso_users,id',
         ]);
 
         DB::transaction(function () use ($numericId, $data) {
@@ -122,6 +124,10 @@ class GroupsController extends Controller
 
             if (\array_key_exists('tutorIds', $data)) {
                 $group->teachers()->sync($data['tutorIds'] ?? []);
+            }
+
+            if (\array_key_exists('adGroupIds', $data)) {
+                $group->adGroups()->sync($data['adGroupIds'] ?? []);
             }
 
             if (isset($data['roleId'])) {
