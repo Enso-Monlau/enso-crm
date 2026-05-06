@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\AdGroup;
 use App\Models\EnsoGroup;
 use App\Models\EnsoRole;
 use App\Models\EnsoRoleGroupAssignation;
@@ -16,47 +15,34 @@ class GroupsController extends Controller
 {
     public function index(Request $request)
     {
-        $search = $request->search;
+        $query = EnsoGroup::withCount('ensoUsers')
+            ->with('teacher')
+            ->whereNull('deleted_at');
 
-        // Grupos Enso (manuales, editables)
-        $ensoQuery = EnsoGroup::withCount('ensoUsers')->with('teacher')->whereNull('deleted_at');
-        if ($search) {
-            $ensoQuery->where('name', 'ilike', "%{$search}%");
+        if ($search = $request->input('search')) {
+            $query->where('name', 'ilike', "%{$search}%");
         }
-        $ensoGroups = $ensoQuery->orderBy('name')->get()->map(fn($g) => [
-            'id'            => "enso-{$g->id}",
-            'name'          => $g->name,
-            'source'        => 'local',
-            'tutorId'       => $g->teacher_id ? (string) $g->teacher_id : null,
-            'tutorName'     => $g->teacher?->fullName(),
-            'occupancy'     => null,
-            'studentsCount' => $g->enso_users_count,
-        ]);
 
-        // Grupos de AD (solo lectura, sincronizados desde Azure)
-        $adQuery = AdGroup::query();
-        if ($search) {
-            $adQuery->where('name', 'ilike', "%{$search}%");
+        if ($stage = $request->input('stage')) {
+            $query->where('stage', $stage);
         }
-        $adGroups = $adQuery->orderBy('name')->get()->map(fn($g) => [
-            'id'            => "ad-{$g->id}",
-            'name'          => $g->name,
-            'source'        => 'ad',
-            'tutor'         => null,
-            'stage'         => null,
-            'year'          => null,
-            'occupancy'     => null,
-            'studentsCount' => 0,  // pendiente: requiere enso_user_ad_groups (DB_GAPS #2)
-        ]);
 
-        $groups = $ensoGroups->concat($adGroups)->sortBy('name')->values();
+        $groups = $query->orderBy('name')->paginate(20);
 
         return Inertia::render('Admin/Directory/Groups', [
-            'groups'          => $groups,
+            'groups'          => $groups->map(fn($g) => [
+                'id'            => "enso-{$g->id}",
+                'name'          => $g->name,
+                'source'        => 'local',
+                'tutorName'     => $g->teacher?->fullName(),
+                'stage'         => $g->stage   ?? null,
+                'year'          => $g->year     ?? null,
+                'studentsCount' => $g->enso_users_count,
+            ]),
             'pagination'      => [
-                'currentPage' => 1,
-                'totalItems'  => $groups->count(),
-                'pageSize'    => $groups->count(),
+                'currentPage' => $groups->currentPage(),
+                'totalItems'  => $groups->total(),
+                'pageSize'    => $groups->perPage(),
             ],
             'filters'         => $request->only(['search', 'stage']),
             'availableRoles'  => EnsoRole::orderBy('name')->get()->map(fn($r) => [
@@ -92,7 +78,9 @@ class GroupsController extends Controller
         EnsoGroup::create([
             'name'        => $data['name'],
             'description' => $data['description'] ?? null,
-            'teacher_id'  => $data['tutorId'] ?? null,
+            'stage'       => $data['stage']       ?? null,
+            'year'        => $data['year']         ?? null,
+            'teacher_id'  => $data['tutorId']      ?? null,
         ]);
 
         return redirect('/admin/groups')->with('success', 'Grupo creado correctamente.');
@@ -100,14 +88,12 @@ class GroupsController extends Controller
 
     public function update(Request $request, string $id)
     {
-        [$prefix, $numericId] = $this->parseGroupId($id);
-
-        if ($prefix === 'ad') {
-            abort(422, 'Los grupos de AD son de solo lectura.');
-        }
+        $numericId = $this->numericId($id);
 
         $data = $request->validate([
             'name'         => 'sometimes|string|max:100',
+            'stage'        => 'sometimes|nullable|in:eso,fp,brand',
+            'year'         => 'sometimes|nullable|string|max:20',
             'tutorId'      => 'sometimes|nullable|exists:enso_users,id',
             'roleId'       => 'sometimes|nullable|exists:enso_roles,id',
             'members'      => 'sometimes|array',
@@ -117,23 +103,22 @@ class GroupsController extends Controller
         DB::transaction(function () use ($numericId, $data) {
             $group = EnsoGroup::findOrFail($numericId);
 
-            $updates = array_filter([
+            $group->update(array_filter([
                 'name'       => $data['name']    ?? null,
-                'teacher_id' => array_key_exists('tutorId', $data) ? ($data['tutorId'] ?? null) : null,
-            ], fn($v) => $v !== null);
+                'stage'      => $data['stage']   ?? null,
+                'year'       => $data['year']    ?? null,
+                'teacher_id' => \array_key_exists('tutorId', $data) ? ($data['tutorId'] ?? null) : null,
+            ], fn($v) => $v !== null));
 
-            if (!empty($updates)) {
-                $group->update($updates);
-            }
-
-            if (array_key_exists('tutorId', $data) && $data['tutorId'] === null) {
+            // Permitir poner teacher_id a null explícitamente
+            if (\array_key_exists('tutorId', $data) && $data['tutorId'] === null) {
                 $group->update(['teacher_id' => null]);
             }
 
             if (isset($data['roleId'])) {
                 EnsoRoleGroupAssignation::updateOrCreate(
                     ['enso_group_id' => $numericId],
-                    ['role_id' => $data['roleId']]
+                    ['role_id'       => $data['roleId']]
                 );
             }
 
@@ -156,29 +141,15 @@ class GroupsController extends Controller
 
     public function destroy(string $id)
     {
-        [$prefix, $numericId] = $this->parseGroupId($id);
-
-        if ($prefix === 'ad') {
-            abort(422, 'Los grupos de AD no se pueden eliminar desde ensō.');
-        }
-
-        EnsoGroup::findOrFail($numericId)->delete();
-
+        EnsoGroup::findOrFail($this->numericId($id))->delete();
         return redirect('/admin/groups');
     }
 
     // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-    /** Splits "enso-42" or "ad-7" into ['enso', '42'] / ['ad', '7']. */
-    private function parseGroupId(string $id): array
+    private function numericId(string $id): string
     {
-        if (str_starts_with($id, 'enso-')) {
-            return ['enso', substr($id, 5)];
-        }
-        if (str_starts_with($id, 'ad-')) {
-            return ['ad', substr($id, 3)];
-        }
-        return ['enso', $id];
+        return str_starts_with($id, 'enso-') ? substr($id, 5) : $id;
     }
 
     private function getTeachers(): array
