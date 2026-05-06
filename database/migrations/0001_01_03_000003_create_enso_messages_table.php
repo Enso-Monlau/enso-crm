@@ -18,7 +18,7 @@ return new class extends Migration
             $table->text('subject');
             $table->text('body');
             $table->timestamp('sent_at', 0);
-            $table->softDeletes(0);
+            $table->softDeletes('deleted_at', 0);
         });
     }
 

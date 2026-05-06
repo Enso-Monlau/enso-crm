@@ -7,39 +7,62 @@ import { TableToolbar } from '@/Components/shared/TableToolbar';
 import { SearchBar } from '@/Components/shared/SearchBar';
 import { SelectInput } from '@/Components/shared/SelectInput';
 import { GameCard } from '@/Components/shared/GameCard';
+import { Play, PlayableGame } from '@/Components/modules/Play';
+import { GameSlideOver, GameSlideOverData } from '@/Components/modules/GameSlideOver';
 import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
-interface Game {
+export interface Game {
     id: string;
     name: string;
     description: string;
-    category: string;
+    category: { id: string; name: string } | null;
     path: string;
 }
 
-interface Props {
+export interface ExercisesPageProps {
     games: Game[];
     categories: { value: string; label: string }[];
     filters: { search?: string; category?: string };
+    baseUrl: string;
 }
 
-// ─── Página ───────────────────────────────────────────────────────────────────
+// ─── Template ─────────────────────────────────────────────────────────────────
 
-export default function Exercises({ games, categories, filters }: Props) {
-    const [search, setSearch] = useState(filters.search ?? '');
+export default function ExercisesPage({ games, categories, filters, baseUrl }: ExercisesPageProps) {
+    const [search, setSearch]                   = useState(filters.search ?? '');
+    const [activeGame, setActiveGame]           = useState<PlayableGame | null>(null);
+    const [editingGame, setEditingGame]         = useState<GameSlideOverData | null>(null);
+    const [isSlideOverOpen, setIsSlideOverOpen] = useState(false);
 
     const applyFilter = (params: Record<string, string>) => {
-        router.get('/exercises', { ...filters, ...params }, {
+        router.get(`${baseUrl}/exercises`, { ...filters, ...params }, {
             preserveState: true,
             replace: true,
         });
     };
 
+    const handlePlay = (game: Game) => {
+        setActiveGame({ id: game.id, name: game.name, subtitle: game.category?.name, gamePath: game.path });
+    };
+
+    const handleEdit = (game: Game) => {
+        setEditingGame({ id: game.id, name: game.name, description: game.description, category: game.category?.id?.toString() ?? '' });
+        setIsSlideOverOpen(true);
+    };
+
+    const handleSave = (data: GameSlideOverData) => {
+        router.put(`${baseUrl}/exercises/${data.id}`, {
+            name: data.name,
+            description: data.description,
+            category_id : data.category,
+        }, { preserveState: true });
+    };
+
     return (
         <MainLayout>
-            <Head title="Exercises" />
+            <Head title="Ejercicios" />
 
             <div className="flex flex-col gap-6 p-6">
 
@@ -78,9 +101,10 @@ export default function Exercises({ games, categories, filters }: Props) {
                                 variant="normal"
                                 title={game.name}
                                 description={game.description}
-                                category={game.category}
+                                category={game.category?.name}
                                 icon={<Package size={48} />}
-                                onPlay={() => window.open(game.path, '_blank')}
+                                onPlay={() => handlePlay(game)}
+                                onEdit={() => handleEdit(game)}
                             />
                         ))}
                     </div>
@@ -92,6 +116,21 @@ export default function Exercises({ games, categories, filters }: Props) {
                 )}
 
             </div>
+
+            {activeGame && (
+                <Play
+                    game={activeGame}
+                    onClose={() => setActiveGame(null)}
+                />
+            )}
+
+            <GameSlideOver
+                isOpen={isSlideOverOpen}
+                onClose={() => setIsSlideOverOpen(false)}
+                game={editingGame}
+                categories={categories}
+                onSave={handleSave}
+            />
         </MainLayout>
     );
 }

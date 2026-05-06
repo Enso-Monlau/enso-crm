@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { router } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import MainLayout from '@/Layouts/MainLayout';
@@ -17,22 +17,25 @@ interface CollectionGame {
     difficulty?: 'Baja' | 'Media' | 'Alta';
 }
 
-interface Props {
-    collection: {
+export interface CollectionFormPageProps {
+    collection?: {
         id: string;
-        title: string;
+        name: string;
         description: string;
         tags: string[];
         groups: string[];
         games: CollectionGame[];
     };
     availableGames: GameOption[];
+    baseUrl: string;
 }
 
-// ─── Página ───────────────────────────────────────────────────────────────────
+// ─── Template ─────────────────────────────────────────────────────────────────
 
-export default function CollectionEdit({ collection, availableGames: initialAvailable }: Props) {
-    const [games, setGames] = useState<CollectionGame[]>(collection.games);
+export default function CollectionFormPage({ collection, availableGames: initialAvailable, baseUrl }: CollectionFormPageProps) {
+    const isEditing = !!collection?.id;
+
+    const [games, setGames]       = useState<CollectionGame[]>(collection?.games ?? []);
     const [available, setAvailable] = useState<GameOption[]>(initialAvailable);
     const [editorKey, setEditorKey] = useState(0);
 
@@ -46,15 +49,22 @@ export default function CollectionEdit({ collection, availableGames: initialAvai
     };
 
     const handleSave = (data: any) => {
-        router.put(`/collections/${collection.id}`, {
-            ...data,
-            games,
-        }, { preserveScroll: true });
+        const payload = { ...data, games };
+
+        if (isEditing) {
+            router.put(`${baseUrl}/collections/${collection!.id}`, payload, { preserveScroll: true });
+        } else {
+            router.post(`${baseUrl}/collections`, payload);
+        }
     };
 
+    // Dentro de CollectionForm.tsx
+    useEffect(() => {
+        setAvailable(initialAvailable);
+    }, [initialAvailable]);
     return (
         <MainLayout>
-            <Head title="Collections" />
+            <Head title={isEditing ? collection!.name : 'Nueva Colección'} />
 
             <div className="flex flex-col gap-6 p-6">
 
@@ -62,22 +72,24 @@ export default function CollectionEdit({ collection, availableGames: initialAvai
                     <Button
                         variant="ghost"
                         icon={<ArrowLeft size={16} />}
-                        onClick={() => router.visit('/collections')}
+                        onClick={() => router.visit(`${baseUrl}/collections`)}
                     >
                         Colecciones
                     </Button>
                     <span className="text-text-muted text-sm">/</span>
-                    <span className="text-xl font-bold font-sans text-text-main">{collection.title}</span>
+                    <span className="text-xl font-bold font-sans text-text-main">
+                        {isEditing ? collection!.name : 'Nueva Colección'}
+                    </span>
                 </div>
 
                 <div className="grid grid-cols-[1fr_380px] gap-6 items-start">
                     <CollectionEditorCard
                         key={editorKey}
                         initialData={{
-                            title: collection.title,
-                            description: collection.description,
-                            tags: collection.tags,
-                            groups: collection.groups,
+                            name: collection?.name ?? '',
+                            description: collection?.description ?? '',
+                            tags: collection?.tags ?? [],
+                            groups: collection?.groups ?? [],
                             games,
                         }}
                         onSave={handleSave}

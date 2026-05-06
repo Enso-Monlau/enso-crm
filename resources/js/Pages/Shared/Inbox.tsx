@@ -16,7 +16,7 @@ export interface MessageData {
     preview: string;
     content: string;
     isStarred: boolean;
-    tab: InboxTab; 
+    tab: InboxTab;
 }
 
 interface Props {
@@ -25,10 +25,9 @@ interface Props {
 }
 
 export default function Inbox({ messages, unreadCount }: Props) {
-    const [activeTab, setActiveTab]         = useState<InboxTab>('inbox');
+    const [activeTab, setActiveTab]             = useState<InboxTab>('inbox');
     const [activeMessageId, setActiveMessageId] = useState<string | null>(null);
-    const [isComposing, setIsComposing]     = useState(false);
-
+    const [isComposing, setIsComposing]         = useState(false);
 
     const filtered = messages.filter((m) =>
         activeTab === 'starred' ? m.isStarred : m.tab === activeTab
@@ -88,9 +87,7 @@ export default function Inbox({ messages, unreadCount }: Props) {
 
             <div className="flex flex-col lg:flex-row gap-5 items-start">
 
-                {/* Columna izquierda — 30% */}
                 <div className="w-full lg:w-80 xl:w-96 shrink-0 flex flex-col gap-3">
-
                     <InboxToolbar
                         activeTab={activeTab}
                         onTabChange={handleTabChange}
@@ -116,10 +113,8 @@ export default function Inbox({ messages, unreadCount }: Props) {
                             </div>
                         )}
                     </div>
-
                 </div>
 
-                {/* Columna derecha — 70% */}
                 <div className="flex-1 min-w-0">
                     {renderRightPanel()}
                 </div>

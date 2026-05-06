@@ -32,6 +32,6 @@ class EnsoCollectionGame extends Model
     // Sesiones de juego de estudiantes para este juego en colección
     public function userGames(): HasMany
     {
-        return $this->hasMany(EnsoUserGame::class, 'game_id');
+        return $this->hasMany(EnsoGameSession::class, 'collection_game_id');
     }
 }

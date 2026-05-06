@@ -21,30 +21,32 @@ interface Collection {
     gamesCount: number;
 }
 
-interface Props {
+export interface CollectionsPageProps {
     collections: Collection[];
     filters: { search?: string };
+    baseUrl: string;
+    canCreate?: boolean;
 }
 
-// ─── Página ───────────────────────────────────────────────────────────────────
+// ─── Template ─────────────────────────────────────────────────────────────────
 
-export default function Collections({ collections, filters }: Props) {
+export default function CollectionsPage({ collections, filters, baseUrl, canCreate = true }: CollectionsPageProps) {
     const [search, setSearch] = useState(filters.search ?? '');
 
     const applyFilter = (params: Record<string, string>) => {
-        router.get('/collections', { ...filters, ...params }, {
+        router.get(`${baseUrl}/collections`, { ...filters, ...params }, {
             preserveState: true,
             replace: true,
         });
     };
 
     const handleDelete = (id: string) => {
-        router.delete(`/collections/${id}`, { preserveScroll: true });
+        router.delete(`${baseUrl}/collections/${id}`, { preserveScroll: true });
     };
 
     return (
         <MainLayout>
-            <Head title="Collections" />
+            <Head title="Colecciones" />
 
             <div className="flex flex-col gap-6 p-6">
 
@@ -66,13 +68,15 @@ export default function Collections({ collections, filters }: Props) {
                         />
                     }
                     actions={
-                        <Button
-                            variant="primary"
-                            icon={<Plus size={16} />}
-                            onClick={() => router.visit('/collections/create')}
-                        >
-                            Nueva Colección
-                        </Button>
+                        canCreate ? (
+                            <Button
+                                variant="primary"
+                                icon={<Plus size={16} />}
+                                onClick={() => router.visit(`${baseUrl}/collections/create`)}
+                            >
+                                Nueva Colección
+                            </Button>
+                        ) : undefined
                     }
                 />
 
@@ -85,7 +89,7 @@ export default function Collections({ collections, filters }: Props) {
                                 description={col.description}
                                 stages={col.stages}
                                 icon={<Library size={48} />}
-                                onEdit={() => router.visit(`/collections/${col.id}/edit`)}
+                                onEdit={() => router.visit(`${baseUrl}/collections/${col.id}/edit`)}
                                 onDelete={() => handleDelete(col.id)}
                                 onPlay={() => {}}
                             />

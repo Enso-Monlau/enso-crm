@@ -10,10 +10,24 @@ Este documento es la referencia principal para el equipo de back-end. Detalla ca
 ```tsx
 resolve: (name) => resolvePageComponent(`./Pages/${name}.tsx`, import.meta.glob('./Pages/**/*.tsx'))
 ```
-El controller Laravel decide qué componente React renderizar. Para páginas compartidas entre roles, varios controllers apuntan al mismo componente pasando props diferentes:
+El controller Laravel decide qué componente React renderizar. El string que se pasa a `Inertia::render()` es la ruta del archivo dentro de `resources/js/Pages/`, sin extensión:
 ```php
-return Inertia::render('Shared/Exercises', $props);
+return Inertia::render('Admin/Library/Exercises', $props);
+// → resources/js/Pages/Admin/Library/Exercises.tsx
 ```
+
+### Arquitectura de templates (front-end)
+
+Las páginas que son funcionalmente iguales entre roles (Exercises, Collections, CollectionForm, Inbox) comparten lógica a través de **componentes template** en `Components/templates/`. Cada `Pages/[rol]/` contiene un wrapper fino que solo aporta el `baseUrl`:
+
+```tsx
+// Pages/Admin/Library/Exercises.tsx — solo esto
+export default function Exercises(props) {
+    return <ExercisesPage {...props} baseUrl="/admin" />;
+}
+```
+
+Esto significa que **el back-end debe usar renders por rol** (no `Shared/`), pero puede pasar **exactamente los mismos props** en los tres roles para estas páginas.
 
 ---
 
@@ -107,7 +121,7 @@ function paginationMeta($paginator): array {
 | `EnsoGame` | `enso_games` |
 | `EnsoCollection` | `enso_collections` |
 | `EnsoCollectionGame` | `enso_collections_games` |
-| `EnsoUserGame` | `enso_users_games` |
+| `EnsoGameSession` | `enso_games_sessions` |
 | `EnsoSopTracking` | `enso_sop_tracking` |
 | `EnsoMessage` | `enso_messages` |
 | `EnsoAppointment` | `enso_appointments` |
@@ -890,7 +904,9 @@ $monthActivity = $recentGames->filter(fn($g) => Carbon::parse($g->played_at)->gt
 // 3. Mood de hoy (TODO: tabla de moods pendiente)
 $todayMood = null;
 
-return Inertia::render('Alumn/Dashboard', [
+// Nota: el front renderiza los pendingGames con el componente GameCard (variante 'gamified').
+// El shape del array debe mantenerse igual.
+return Inertia::render('Student/Dashboard', [
     'studentName'   => $student->fullName(),
     'todayMood'     => $todayMood,
     'pendingGames'  => $pendingGames,
@@ -1004,6 +1020,16 @@ $student = $relation ? EnsoUser::find($relation->student_id) : null;
 // TODO: cuando exista modelo de conversaciones
 $chatRequests = [];
 
+// Mensajes del inbox del tutor
+$messages = EnsoMessage::query()
+    ->whereHas('recipients', fn($q) => $q->where('recipient_id', $tutor->id))
+    ->orWhere('sender_id', $tutor->id)
+    ->with('sender')
+    ->orderByDesc('sent_at')
+    ->get();
+
+$unreadCount = $messages->where('read', false)->count();
+
 return Inertia::render('Tutor/Dashboard', [
     'student'          => $student ? [
         'id'               => (string) $student->id,
@@ -1014,6 +1040,19 @@ return Inertia::render('Tutor/Dashboard', [
     ] : null,
     'chatRequests'     => $chatRequests,
     'activeChatExists' => false, // TODO: cuando exista modelo de conversaciones
+    // ── Inbox (mismo shape que Shared/Inbox) ──
+    'messages'         => $messages->map(fn($m) => [
+        'id'          => (string) $m->id,
+        'senderName'  => $m->sender?->fullName() ?? '—',
+        'senderEmail' => $m->sender?->email ?? '—',
+        'time'        => $m->sent_at?->format('H:i') ?? '—',
+        'date'        => $m->sent_at?->toDateString() ?? '—',
+        'preview'     => Str::limit(strip_tags($m->body), 80),
+        'content'     => $m->body ?? '',
+        'isStarred'   => false,
+        'tab'         => 'inbox',
+    ]),
+    'unreadCount'      => $unreadCount,
 ]);
 ```
 
@@ -1070,8 +1109,13 @@ return Inertia::render('Shared/Inbox', [
 
 ## 10. Exercises y Collections — Controladores compartidos
 
-### `GET /admin/exercises` = `GET /sop/exercises` = `GET /teacher/exercises`
-### → `{Role}\ExercisesController@index()`
+> **Importante:** aunque la lógica del front es compartida via templates, el back-end debe usar **renders por rol** (`Admin/Library/Exercises`, `Sop/Library/Exercises`, `Teacher/Library/Exercises`). Los props son idénticos en los tres casos.
+
+---
+
+### `GET /admin/exercises` → `Inertia::render('Admin/Library/Exercises', [...])`
+### `GET /sop/exercises`   → `Inertia::render('Sop/Library/Exercises', [...])`
+### `GET /teacher/exercises` → `Inertia::render('Teacher/Library/Exercises', [...])`
 
 ```php
 // Idéntico para los 3 roles
@@ -1081,114 +1125,160 @@ if ($search = $request->search) {
     $query->where('name', 'ilike', "%{$search}%");
 }
 
-if ($domain = $request->domain) {
-    // TODO: añadir campo 'domain' a enso_games
-    // Por ahora filtrar por descripción como workaround
-    $query->where('description', 'ilike', "%{$domain}%");
+if ($category = $request->category) {
+    $query->where('category', 'ilike', "%{$category}%");
+    // TODO: añadir campo 'category' a enso_games si no existe
 }
 
-$games = $query->paginate(20);
+$games = $query->get();
 
-return Inertia::render('Shared/Exercises', [
+// Categorías únicas para el filtro desplegable
+$categories = EnsoGame::distinct()->pluck('category')
+    ->filter()
+    ->map(fn($c) => ['value' => $c, 'label' => $c])
+    ->values();
+
+return Inertia::render('{Role}/Library/Exercises', [
     'games'      => $games->map(fn($g) => [
         'id'          => (string) $g->id,
         'name'        => $g->name,
-        'description' => $g->description,
-        'domain'      => null, // TODO: añadir campo domain a enso_games
+        'description' => $g->description ?? '',
+        'category'    => $g->category    ?? 'General',
+        'path'        => $g->path,        // URL del juego externo (iframe)
     ]),
-    'pagination' => paginationMeta($games),
-    'filters'    => $request->only(['search', 'domain']),
+    'categories' => $categories,
+    'filters'    => $request->only(['search', 'category']),
 ]);
 ```
 
-> **Nota BD:** `enso_games` no tiene campo `domain`. Añadir columna `domain VARCHAR(50)` para clasificar juegos por dominio cognitivo.
+---
+
+### `PUT /admin/exercises/{id}` → `Admin\ExercisesController@update()`
+### `PUT /sop/exercises/{id}`   → `Sop\ExercisesController@update()`
+### `PUT /teacher/exercises/{id}` → `Teacher\ExercisesController@update()`
+
+Llamado desde el `GameSlideOver` cuando se guarda la edición de un juego.
+
+```php
+// Body: { name: string, description: string, category: string }
+$data = $request->validate([
+    'name'        => 'required|string|max:255',
+    'description' => 'nullable|string',
+    'category'    => 'nullable|string|max:100',
+]);
+
+EnsoGame::findOrFail($id)->update($data);
+
+return back();
+```
 
 ---
 
-### `GET /{role}/collections` → `{Role}\CollectionsController@index()`
+### `GET /admin/collections`   → `Inertia::render('Admin/Library/Collections', [...])`
+### `GET /sop/collections`     → `Inertia::render('Sop/Library/Collections', [...])`
+### `GET /teacher/collections` → `Inertia::render('Teacher/Library/Collections', [...])`
 
 ```php
-$canCreate = in_array(Auth::user()->activeRole()->name, ['admin', 'sop']);
-
 $query = EnsoCollection::query()->withCount('games')->whereNull('deleted_at');
 
 if ($search = $request->search) {
     $query->where('name', 'ilike', "%{$search}%");
 }
 
-$collections = $query->paginate(20);
+$collections = $query->get();
 
-return Inertia::render('Shared/Collections', [
+return Inertia::render('{Role}/Library/Collections', [
     'collections' => $collections->map(fn($c) => [
         'id'          => (string) $c->id,
         'name'        => $c->name,
         'description' => $c->description ?? '',
-        'stages'      => [], // TODO: derivar de courses asignados a esta colección
+        'stages'      => [], // TODO: derivar de courses asignados a la colección
         'gamesCount'  => $c->games_count,
-        'dueDate'     => $c->due_date?->toDateString(),
     ]),
-    'pagination'  => paginationMeta($collections),
     'filters'     => $request->only(['search']),
-    'canCreate'   => $canCreate,
+]);
+```
+
+> **Nota:** el prop `canCreate` que controlaba el botón "Nueva Colección" se ha eliminado del template. Si se necesita ocultar ese botón para Teacher, añadir lógica en el wrapper `Pages/Teacher/Library/Collections.tsx` sin tocar el template.
+
+---
+
+### `GET /admin/collections/create`   → `Inertia::render('Admin/Library/CollectionForm', [...])`
+### `GET /sop/collections/create`     → `Inertia::render('Sop/Library/CollectionForm', [...])`
+### `GET /teacher/collections/create` → `Inertia::render('Teacher/Library/CollectionForm', [...])`
+
+```php
+$availableGames = EnsoGame::all()->map(fn($g) => [
+    'id'       => (string) $g->id,
+    'name'     => $g->name,
+    'iconType' => 'box', // TODO: derivar de category/domain
+]);
+
+return Inertia::render('{Role}/Library/CollectionForm', [
+    'collection'     => null, // null = modo creación
+    'availableGames' => $availableGames,
 ]);
 ```
 
 ---
 
-### `GET /{role}/collections/{id}/edit` → `{Role}\CollectionsController@edit()`
+### `GET /admin/collections/{id}/edit`   → `Inertia::render('Admin/Library/CollectionForm', [...])`
+### `GET /sop/collections/{id}/edit`     → `Inertia::render('Sop/Library/CollectionForm', [...])`
+### `GET /teacher/collections/{id}/edit` → `Inertia::render('Teacher/Library/CollectionForm', [...])`
 
 ```php
 $collection = EnsoCollection::with(['games.game', 'tags', 'courses'])->findOrFail($id);
 
-$backUrl = match(Auth::user()->activeRole()->name) {
-    'admin' => '/admin/collections',
-    'sop'   => '/sop/collections',
-    default => '/teacher/collections',
-};
+$assignedGameIds = $collection->games->pluck('game_id')->toArray();
 
-return Inertia::render('Shared/CollectionEdit', [
+$availableGames = EnsoGame::whereNotIn('id', $assignedGameIds)
+    ->get()
+    ->map(fn($g) => [
+        'id'       => (string) $g->id,
+        'name'     => $g->name,
+        'iconType' => 'box',
+    ]);
+
+return Inertia::render('{Role}/Library/CollectionForm', [
     'collection' => [
         'id'          => (string) $collection->id,
-        'name'        => $collection->name,
+        'title'       => $collection->name,
         'description' => $collection->description ?? '',
         'tags'        => $collection->tags->pluck('name')->toArray(),
         'groups'      => $collection->courses->pluck('name')->toArray(),
         'games'       => $collection->games->map(fn($cg) => [
             'id'         => (string) $cg->id,
-            'gameId'     => (string) $cg->game_id,
             'name'       => $cg->game->name,
             'iconType'   => 'box',
-            'minErrors'  => $cg->min_errors,
-            'maxErrors'  => $cg->max_errors,
-            'minTime'    => $cg->min_time,
-            'maxTime'    => $cg->max_time,
-            'difficulty' => 'Media',  // TODO: añadir campo difficulty a enso_collections_games
-            'xp'         => 50,       // TODO: añadir campo xp a enso_collections_games
+            'difficulty' => 'Media', // TODO: campo difficulty en enso_collections_games
+            'xp'         => 50,      // TODO: campo xp en enso_collections_games
         ]),
     ],
-    'backUrl' => $backUrl,
+    'availableGames' => $availableGames,
 ]);
 ```
 
 ---
 
-### `PUT /{role}/collections/{id}` → `{Role}\CollectionsController@update()`
+### `POST /{role}/collections` → `{Role}\CollectionsController@store()`
+### `PUT  /{role}/collections/{id}` → `{Role}\CollectionsController@update()`
+
 ```php
+// Body: { title, description, tags, groups, games:[{id,...}] }
 $data = $request->validate([
-    'name'        => 'required|string|max:255',
+    'title'       => 'required|string|max:255',
     'description' => 'nullable|string',
     'games'       => 'required|array',
     'games.*.id'  => 'required|exists:enso_collections_games,id',
 ]);
 
 DB::transaction(function () use ($id, $data) {
-    $collection = EnsoCollection::findOrFail($id);
+    $collection = EnsoCollection::findOrFail($id); // o ::create() para store
     $collection->update([
-        'name'        => $data['name'],
+        'name'        => $data['title'],
         'description' => $data['description'],
     ]);
 
-    // Actualizar parámetros de cada juego en la colección
     foreach ($data['games'] as $gameData) {
         EnsoCollectionGame::where('id', $gameData['id'])->update([
             'min_errors' => $gameData['minErrors'] ?? null,
@@ -1199,7 +1289,7 @@ DB::transaction(function () use ($id, $data) {
     }
 });
 
-return back();
+return redirect("/{$role}/collections");
 ```
 
 ---
@@ -1515,9 +1605,13 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/roles/{id}',               [Admin\RolesController::class,        'update']);
         // NOTA: los roles son fijos del sistema (isSystem=true). No hay ruta DELETE para roles.
         Route::get('/exercises',                [Admin\ExercisesController::class,    'index']);
+        Route::put('/exercises/{id}',           [Admin\ExercisesController::class,    'update']);
         Route::get('/collections',              [Admin\CollectionsController::class,  'index']);
+        Route::get('/collections/create',       [Admin\CollectionsController::class,  'create']);
+        Route::post('/collections',             [Admin\CollectionsController::class,  'store']);
         Route::get('/collections/{id}/edit',    [Admin\CollectionsController::class,  'edit']);
         Route::put('/collections/{id}',         [Admin\CollectionsController::class,  'update']);
+        Route::delete('/collections/{id}',      [Admin\CollectionsController::class,  'destroy']);
         Route::get('/files',                    [Admin\FilesController::class,        'index']);
     });
 
@@ -1535,9 +1629,13 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/groups',                   [Sop\GroupsController::class,        'index']);
         Route::put('/groups/{id}',              [Sop\GroupsController::class,        'update']);
         Route::get('/exercises',                [Sop\ExercisesController::class,     'index']);
+        Route::put('/exercises/{id}',           [Sop\ExercisesController::class,     'update']);
         Route::get('/collections',              [Sop\CollectionsController::class,   'index']);
+        Route::get('/collections/create',       [Sop\CollectionsController::class,   'create']);
+        Route::post('/collections',             [Sop\CollectionsController::class,   'store']);
         Route::get('/collections/{id}/edit',    [Sop\CollectionsController::class,   'edit']);
         Route::put('/collections/{id}',         [Sop\CollectionsController::class,   'update']);
+        Route::delete('/collections/{id}',      [Sop\CollectionsController::class,   'destroy']);
         Route::get('/chat',                     [Sop\ChatController::class,          'index']);
         Route::get('/chat/{id}',                [Sop\ChatController::class,          'show']);
         Route::get('/reports',                  [Sop\ReportsController::class,       'index']);   // pendiente
@@ -1549,8 +1647,13 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/students',                 [Teacher\StudentsController::class,  'index']);
         Route::get('/students/{id}',            [Teacher\StudentsController::class,  'show']);    // pendiente
         Route::get('/classes',                  [Teacher\ClassesController::class,   'index']);
-        Route::get('/exercises',                [Teacher\ExercisesController::class, 'index']);
-        Route::get('/collections',              [Teacher\CollectionsController::class,'index']);
+        Route::get('/exercises',                [Teacher\ExercisesController::class,  'index']);
+        Route::put('/exercises/{id}',           [Teacher\ExercisesController::class,  'update']);
+        Route::get('/collections',              [Teacher\CollectionsController::class, 'index']);
+        Route::get('/collections/create',       [Teacher\CollectionsController::class, 'create']);
+        Route::post('/collections',             [Teacher\CollectionsController::class, 'store']);
+        Route::get('/collections/{id}/edit',    [Teacher\CollectionsController::class, 'edit']);
+        Route::put('/collections/{id}',         [Teacher\CollectionsController::class, 'update']);
     });
 
     // Student

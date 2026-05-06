@@ -13,7 +13,9 @@ class EnsoGame extends Model
     protected $fillable = [
         'name',
         'description',
+        'category_id',
         'path',
+        'slug',
     ];
 
     // Un juego puede estar en muchas colecciones (pivot)
@@ -27,10 +29,21 @@ class EnsoGame extends Model
     {
         return $this->belongsToMany(
             EnsoCollection::class,
-            'enso_collections_game',
+            'enso_collections_games',
             'game_id',
             'collection_id'
         )->withPivot(['min_errors', 'max_errors', 'min_time', 'max_time'])
-        ->withTimestamps();
+            ->withTimestamps();
+    }
+
+    public function tags()
+    {
+        return $this->hasMany(EnsoTagRelations::class, 'fk_id', 'id')
+            ->where('table_name', 'games');
+    }
+
+    public function category()
+    {
+        return $this->belongsTo(EnsoGameCategory::class, 'category_id');
     }
 }

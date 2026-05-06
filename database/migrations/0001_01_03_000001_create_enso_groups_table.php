@@ -11,12 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('enso_games', function (Blueprint $table) {
+        Schema::create('enso_groups', function (Blueprint $table) {
             $table->id();
-            $table->string('name')->unique('uk_enso_games_name');
-            $table->text('description');
-            $table->text('path');
+            $table->string('name', 100);
+            $table->string('description')->nullable();
+            $table->foreignId('teacher_id')->nullable()->constrained('enso_users', 'id')->nullOnDelete();
             $table->timestamps(0);
+            $table->softDeletes('deleted_at', 0);
         });
     }
 
@@ -25,6 +26,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('enso_games');
+        Schema::dropIfExists('enso_groups');
     }
 };
