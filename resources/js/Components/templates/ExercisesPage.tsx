@@ -26,11 +26,12 @@ export interface ExercisesPageProps {
     categories: { value: string; label: string }[];
     filters: { search?: string; category?: string };
     baseUrl: string;
+    canEdit?: boolean;
 }
 
 // ─── Template ─────────────────────────────────────────────────────────────────
 
-export default function ExercisesPage({ games, categories, filters, baseUrl }: ExercisesPageProps) {
+export default function ExercisesPage({ games, categories, filters, baseUrl, canEdit = true }: ExercisesPageProps) {
     const [search, setSearch]                   = useState(filters.search ?? '');
     const [activeGame, setActiveGame]           = useState<PlayableGame | null>(null);
     const [editingGame, setEditingGame]         = useState<GameSlideOverData | null>(null);
@@ -105,6 +106,7 @@ export default function ExercisesPage({ games, categories, filters, baseUrl }: E
                                 icon={<Package size={48} />}
                                 onPlay={() => handlePlay(game)}
                                 onEdit={() => handleEdit(game)}
+                                viewOnly={!canEdit}
                             />
                         ))}
                     </div>
@@ -130,6 +132,7 @@ export default function ExercisesPage({ games, categories, filters, baseUrl }: E
                 game={editingGame}
                 categories={categories}
                 onSave={handleSave}
+                readOnly={!canEdit}
             />
         </MainLayout>
     );

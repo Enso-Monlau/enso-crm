@@ -119,7 +119,6 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                         <>
                             <TableHead>Rol</TableHead>
                             <TableHead>Contacto</TableHead>
-                            <TableHead sortable>Acceso</TableHead>
                             <TableHead>Estado</TableHead>
                         </>
                     )}
@@ -183,7 +182,6 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                                         </div>
                                     </TableCell>
                                     <TableCell className="text-text-body text-sm">{user.email}</TableCell>
-                                    <TableCell className="text-text-body text-sm">{user.lastAccess ? user.lastAccess : '-'}</TableCell>
                                     <TableCell>
                                         <Badge
                                             label={user.status === 'active' ? 'Activo' : 'Inactivo'}

@@ -28,7 +28,7 @@ interface TableHeadProps extends React.ThHTMLAttributes<HTMLTableCellElement> {
 
 export const TableHead: React.FC<TableHeadProps> = ({ className = '', children, sortable, ...props }) => (
   <th className={`px-5 py-4 font-medium align-middle truncate ${className}`} {...props}>
-    <div className={`flex items-center gap-2 ${sortable ? 'cursor-pointer hover:text-brand-primary transition-colors group-hover:text-brand-primary' : ''}`}>
+    <div className={`flex items-center justify-center gap-2 ${sortable ? 'cursor-pointer hover:text-brand-primary transition-colors group-hover:text-brand-primary' : ''}`}>
       {children}
       {sortable && <ChevronDown size={14} className="text-text-muted shrink-0 transition-transform" strokeWidth={2.5} />}
     </div>

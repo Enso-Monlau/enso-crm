@@ -1,150 +1,155 @@
 import { useState } from 'react';
 import { router } from '@inertiajs/react';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, Users } from 'lucide-react';
 import MainLayout from '@/Layouts/MainLayout';
-import { PageHeader } from '@/Components/shared/PageHeader';
 import { TextInput } from '@/Components/ui/TextInput';
+import { TextArea } from '@/Components/ui/TextArea';
 import { SelectInput } from '@/Components/shared/SelectInput';
 import { Button } from '@/Components/ui/Button';
-import { Card } from '@/Components/ui/Card';
 import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
-interface RoleOption {
-    value: string;
-    label: string;
-}
-
-interface TutorOption {
-    value: string;
-    label: string;
-}
+interface TutorOption { value: string; label: string; }
 
 interface Props {
-    availableRoles: RoleOption[];
     availableTutors: TutorOption[];
 }
 
 interface FormData {
     name: string;
     description: string;
-    stage: 'eso' | 'fp' | 'brand' | '';
-    year: string;
-    tutorId: string;
-    roleId: string;
+    tutorIds: string[];
 }
 
 // ─── Página ───────────────────────────────────────────────────────────────────
 
-export default function GroupsCreate({ availableRoles, availableTutors }: Props) {
-    const [form, setForm] = useState<FormData>({
-        name:        '',
-        description: '',
-        stage:       '',
-        year:        '',
-        tutorId:     '',
-        roleId:      '',
-    });
-    const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
+export default function GroupsCreate({ availableTutors }: Props) {
+    const [form, setForm]     = useState<FormData>({ name: '', description: '', tutorIds: [] });
+    const [errors, setErrors] = useState<{ name?: string }>({});
+
+    const selectedTutors   = availableTutors.filter((t) => form.tutorIds.includes(t.value));
+    const unselectedTutors = availableTutors.filter((t) => !form.tutorIds.includes(t.value));
+
+    const addTutor = (value: string) => {
+        if (!value || form.tutorIds.includes(value)) return;
+        setForm((prev) => ({ ...prev, tutorIds: [...prev.tutorIds, value] }));
+    };
+
+    const removeTutor = (value: string) =>
+        setForm((prev) => ({ ...prev, tutorIds: prev.tutorIds.filter((id) => id !== value) }));
 
     const validate = (): boolean => {
-        const newErrors: typeof errors = {};
-        if (!form.name.trim()) newErrors.name = 'El nombre es obligatorio';
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
+        if (!form.name.trim()) {
+            setErrors({ name: 'El nombre es obligatorio' });
+            return false;
+        }
+        setErrors({});
+        return true;
     };
 
     const handleSubmit = () => {
         if (!validate()) return;
-        router.post('/admin/groups', form as unknown as Record<string, string>);
+        router.post('/admin/groups', form as unknown as Record<string, unknown>);
     };
 
     return (
         <MainLayout>
-            <Head title="Groups" />
+            <Head title="Nuevo grupo" />
 
-            <div className="mb-6">
-                <Button
-                    variant="ghost"
-                    icon={<ArrowLeft size={16} />}
-                    iconPosition="left"
-                    onClick={() => router.get('/admin/groups')}
-                >
-                    Volver a grupos
-                </Button>
-            </div>
+            <div className="max-w-2xl mx-auto flex flex-col gap-8 p-6">
 
-            <PageHeader
-                title="Nuevo grupo"
-                description="Crea un nuevo grupo Enso en el sistema"
-            />
+                {/* Header */}
+                <div className="flex items-center gap-4">
+                    <button
+                        onClick={() => router.get('/admin/groups')}
+                        className="w-9 h-9 rounded-lg border border-border-line bg-bg-card flex items-center justify-center text-text-muted hover:text-text-main hover:border-text-muted transition-colors"
+                    >
+                        <ArrowLeft size={16} />
+                    </button>
+                    <div className="flex flex-col gap-0.5">
+                        <h1 className="text-xl font-bold text-text-main font-sans">Nuevo grupo</h1>
+                        <p className="text-sm text-text-muted font-sans">Crea un grupo Enso en el sistema</p>
+                    </div>
+                </div>
 
-            <div className="max-w-lg">
-                <Card className="gap-6 p-6">
+                {/* Formulario */}
+                <div className="flex flex-col gap-6">
 
-                    <TextInput
-                        label="Nombre del grupo"
-                        placeholder="Ej: Alumnado ESO con seguimiento"
-                        value={form.name}
-                        onChange={(e) => setForm({ ...form, name: e.target.value })}
-                        error={errors.name}
-                        required
-                    />
+                    {/* Sección: Identidad */}
+                    <div className="bg-bg-card rounded-xl border border-border-line p-6 flex flex-col gap-5">
+                        <div className="flex items-center gap-2 pb-3 border-b border-border-line">
+                            <Users size={16} className="text-brand-primary" />
+                            <span className="text-sm font-semibold text-text-main">Información del grupo</span>
+                        </div>
 
-                    <TextInput
-                        label="Descripción"
-                        placeholder="Descripción opcional del grupo"
-                        value={form.description}
-                        onChange={(e) => setForm({ ...form, description: e.target.value })}
-                    />
+                        <TextInput
+                            label="Nombre del grupo"
+                            placeholder="Ej: Alumnado ESO con seguimiento"
+                            value={form.name}
+                            onChange={(e) => setForm({ ...form, name: e.target.value })}
+                            error={errors.name}
+                            required
+                        />
 
-                    <SelectInput
-                        label="Etapa"
-                        placeholder="Selecciona una etapa"
-                        value={form.stage}
-                        onChange={(e) => setForm({ ...form, stage: e.target.value as FormData['stage'] })}
-                        options={[
-                            { value: 'eso',   label: 'ESO'          },
-                            { value: 'fp',    label: 'FP'           },
-                            { value: 'brand', label: 'Otra / Brand' },
-                        ]}
-                    />
+                        <TextArea
+                            label="Descripción"
+                            placeholder="Descripción opcional del grupo..."
+                            rows={3}
+                            value={form.description}
+                            onChange={(e) => setForm({ ...form, description: e.target.value })}
+                        />
+                    </div>
 
-                    <TextInput
-                        label="Curso académico"
-                        placeholder="Ej: 2024-2025"
-                        value={form.year}
-                        onChange={(e) => setForm({ ...form, year: e.target.value })}
-                    />
+                    {/* Sección: Responsables */}
+                    <div className="bg-bg-card rounded-xl border border-border-line p-6 flex flex-col gap-4">
+                        <div className="flex items-center justify-between pb-3 border-b border-border-line">
+                            <span className="text-sm font-semibold text-text-main">Tutores responsables</span>
+                            <span className="text-xs text-text-muted bg-bg-app px-2.5 py-1 rounded-full">
+                                {selectedTutors.length} seleccionados
+                            </span>
+                        </div>
 
-                    <SelectInput
-                        label="Tutor responsable"
-                        placeholder="Selecciona un tutor"
-                        value={form.tutorId}
-                        onChange={(e) => setForm({ ...form, tutorId: e.target.value })}
-                        options={availableTutors}
-                    />
+                        {unselectedTutors.length > 0 && (
+                            <SelectInput
+                                placeholder="Añadir responsable..."
+                                value=""
+                                options={unselectedTutors}
+                                onChange={(e) => addTutor(e.target.value)}
+                            />
+                        )}
 
-                    <SelectInput
-                        label="Rol asignado al grupo"
-                        placeholder="Selecciona un rol"
-                        value={form.roleId}
-                        onChange={(e) => setForm({ ...form, roleId: e.target.value })}
-                        options={availableRoles}
-                    />
+                        {selectedTutors.length > 0 ? (
+                            <div className="flex flex-col gap-1.5">
+                                {selectedTutors.map((tutor) => (
+                                    <div
+                                        key={tutor.value}
+                                        className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-bg-app border border-border-line"
+                                    >
+                                        <span className="text-sm font-medium text-text-main">{tutor.label}</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => removeTutor(tutor.value)}
+                                            className="text-xs text-text-muted hover:text-state-error transition-colors"
+                                        >
+                                            Quitar
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-sm text-text-muted italic">Sin responsables asignados</p>
+                        )}
+                    </div>
 
-                    <div className="flex justify-end pt-2 border-t border-border-line">
-                        <Button
-                            icon={<Save size={16} />}
-                            iconPosition="left"
-                            onClick={handleSubmit}
-                        >
+                    {/* Footer */}
+                    <div className="flex justify-end">
+                        <Button onClick={handleSubmit}>
                             Crear grupo
                         </Button>
                     </div>
 
-                </Card>
+                </div>
             </div>
         </MainLayout>
     );

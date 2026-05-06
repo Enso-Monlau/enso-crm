@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -18,14 +17,14 @@ class EnsoGroup extends Model
     protected $fillable = [
         'name',
         'description',
-        'teacher_id',
     ];
 
     public $timestamps = true;
 
-    public function teacher(): BelongsTo
+    public function teachers(): BelongsToMany
     {
-        return $this->belongsTo(EnsoUser::class, 'teacher_id');
+        return $this->belongsToMany(EnsoUser::class, 'enso_group_teachers', 'group_id', 'teacher_id')
+            ->withTimestamps();
     }
 
     public function roleAssignation(): HasOne

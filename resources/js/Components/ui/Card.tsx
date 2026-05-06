@@ -11,7 +11,7 @@ export const Card: React.FC<CardProps> = ({
 }) => {
     return (
         <div
-            className={`bg-bg-card rounded-lg shadow-sm flex flex-col justify-start items-start ${noPadding ? "" : "p-6"} ${className}`}
+            className={`bg-bg-card border-t-2 border-brand-primary/50 rounded-lg shadow-sm flex flex-col justify-start items-start ${noPadding ? "" : "p-6"} ${className}`}
         >
             {children}
         </div>

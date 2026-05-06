@@ -23,13 +23,13 @@ export const Button: React.FC<ButtonProps> = ({
 }) => {
   
   // Base: Transiciones suaves, sin outline por defecto, focus-visible accesible
-  const baseStyles = "inline-flex items-center justify-center h-10 font-medium text-sm font-sans transition-all focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary disabled:opacity-50 disabled:pointer-events-none select-none";
+  const baseStyles = "inline-flex items-center justify-center font-medium text-sm font-sans transition-all focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary disabled:opacity-50 disabled:pointer-events-none select-none";
 
   const variants = {
-    primary: "bg-brand-primary text-white shadow-sm hover:shadow hover:bg-brand-primary/90 px-4 gap-2.5 rounded-md",
+    primary: "h-10 bg-brand-primary text-white shadow-sm hover:shadow hover:bg-brand-primary/90 px-4 gap-2.5 rounded-md",
     
     // Secondary usa outline en lugar de border para no sumar 2px al height
-    secondary: "bg-brand-surface text-brand-primary outline outline-1 -outline-offset-1 outline-brand-primary shadow-sm hover:bg-brand-primary/10 px-4 gap-2.5 rounded-md",
+    secondary: "h-10 bg-brand-surface text-brand-primary outline outline-1 -outline-offset-1 outline-brand-primary shadow-sm hover:bg-brand-primary/10 px-4 gap-2.5 rounded-md",
     
     ghost: "bg-transparent text-text-body hover:bg-bg-app hover:text-text-main px-3 gap-2 rounded-md",
     
