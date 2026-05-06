@@ -8,17 +8,22 @@ import {TowerOfHanoi} from "@/Components/games/planning/TowerOfHanoi";
 import { LogicalSequences } from '@/Components/games/planning/LogicalSequences';
 import { TrailMaking } from '@/Components/games/planning/TrailMaking';
 import { ReverseSequence } from '@/Components/games/memory/ReverseSequence';
+import { Ubongo } from '@/Components/games/visuospatial/Ubongo';
+import { Cube3D } from '@/Components/games/visuospatial/Cube3d';
+import { NBack } from '@/Components/games/memory/Nback';
 import { de, tr } from 'zod/locales';
 import { validateGameResult, type AnyGameResult } from '@/../../resources/schemas/gameSchemas';
-import { ColorDiscrimination } from '@/Components/games/visuoespecialesyperceptivos/ColorDiscrimination';
+import { ColorDiscrimination } from '@/Components/games/visuospatial/ColorDiscrimination';
 
 
 const GAME_CATEGORIES = {
-  Lenguaje:     { WordsBox, KnownWords },
-  Atención:     { GoNoGo, SustainedAttention },
-  Planificacion:{ TowerOfHanoi, LogicalSequences, TrailMaking },
-  Memoria:      { ReverseSequence },
-  Visuoespacial: { ColorDiscrimination },
+    Lenguaje:     { WordsBox, KnownWords, LexicalDecision },
+    Atención:     { GoNoGo, SustainedAttention },
+    Planificacion:{ TowerOfHanoi, LogicalSequences, TrailMaking },
+    Memoria:      { ReverseSequence,
+        //NBack
+        },
+    Visuoespacial: { Ubongo, ColorDiscrimination, Cube3D},
 } as const;
 
 const ALL_GAMES = Object.values(GAME_CATEGORIES).reduce(
