@@ -14,11 +14,11 @@ return new class extends Migration
     {
         Schema::create('enso_group_teachers', function (Blueprint $table) {
             $table->foreignId('group_id')
-                ->constrained('enso_groups')
+                ->constrained('enso_groups', 'id', 'fk_enso_group_teachers_group')
                 ->cascadeOnDelete();
 
             $table->foreignId('teacher_id')
-                ->constrained('enso_users', 'id')
+                ->constrained('enso_users', 'id', 'fk_enso_group_teachers_teacher')
                 ->cascadeOnDelete();
 
             $table->primary(['group_id', 'teacher_id']);
