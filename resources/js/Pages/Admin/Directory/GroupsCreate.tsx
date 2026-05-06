@@ -11,15 +11,8 @@ import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
-interface RoleOption {
-    value: string;
-    label: string;
-}
-
-interface TutorOption {
-    value: string;
-    label: string;
-}
+interface TutorOption { value: string; label: string; }
+interface RoleOption  { value: string; label: string; }
 
 interface Props {
     availableRoles: RoleOption[];
@@ -31,38 +24,53 @@ interface FormData {
     description: string;
     stage: 'eso' | 'fp' | 'brand' | '';
     year: string;
-    tutorId: string;
+    tutorIds: string[];
     roleId: string;
 }
 
 // ─── Página ───────────────────────────────────────────────────────────────────
 
 export default function GroupsCreate({ availableRoles, availableTutors }: Props) {
-    const [form, setForm] = useState<FormData>({
+    const [form, setForm]     = useState<FormData>({
         name:        '',
         description: '',
         stage:       '',
         year:        '',
-        tutorId:     '',
+        tutorIds:    [],
         roleId:      '',
     });
-    const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
+    const [errors, setErrors] = useState<{ name?: string }>({});
+
+    // Lista de tutores ya seleccionados (como objetos {value, label})
+    const selectedTutors = availableTutors.filter((t) => form.tutorIds.includes(t.value));
+    const unselectedTutors = availableTutors.filter((t) => !form.tutorIds.includes(t.value));
+
+    const addTutor = (value: string) => {
+        if (!value || form.tutorIds.includes(value)) return;
+        setForm((prev) => ({ ...prev, tutorIds: [...prev.tutorIds, value] }));
+    };
+
+    const removeTutor = (value: string) => {
+        setForm((prev) => ({ ...prev, tutorIds: prev.tutorIds.filter((id) => id !== value) }));
+    };
 
     const validate = (): boolean => {
-        const newErrors: typeof errors = {};
-        if (!form.name.trim()) newErrors.name = 'El nombre es obligatorio';
-        setErrors(newErrors);
-        return Object.keys(newErrors).length === 0;
+        if (!form.name.trim()) {
+            setErrors({ name: 'El nombre es obligatorio' });
+            return false;
+        }
+        setErrors({});
+        return true;
     };
 
     const handleSubmit = () => {
         if (!validate()) return;
-        router.post('/admin/groups', form as unknown as Record<string, string>);
+        router.post('/admin/groups', form as unknown as Record<string, unknown>);
     };
 
     return (
         <MainLayout>
-            <Head title="Groups" />
+            <Head title="Nuevo grupo" />
 
             <div className="mb-6">
                 <Button
@@ -118,13 +126,43 @@ export default function GroupsCreate({ availableRoles, availableTutors }: Props)
                         onChange={(e) => setForm({ ...form, year: e.target.value })}
                     />
 
-                    <SelectInput
-                        label="Tutor responsable"
-                        placeholder="Selecciona un tutor"
-                        value={form.tutorId}
-                        onChange={(e) => setForm({ ...form, tutorId: e.target.value })}
-                        options={availableTutors}
-                    />
+                    {/* ── Tutores responsables (múltiple) ── */}
+                    <div className="flex flex-col gap-2">
+                        <span className="text-sm font-medium text-text-main">
+                            Tutores responsables
+                        </span>
+
+                        {unselectedTutors.length > 0 && (
+                            <SelectInput
+                                placeholder="Añadir responsable..."
+                                value=""
+                                options={unselectedTutors}
+                                onChange={(e) => addTutor(e.target.value)}
+                            />
+                        )}
+
+                        {selectedTutors.length > 0 && (
+                            <div className="flex flex-col gap-1.5">
+                                {selectedTutors.map((tutor) => (
+                                    <div
+                                        key={tutor.value}
+                                        className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-bg-card border border-border-line"
+                                    >
+                                        <span className="text-sm font-medium text-text-main">
+                                            {tutor.label}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => removeTutor(tutor.value)}
+                                            className="text-xs text-text-muted hover:text-state-error transition-colors px-2 py-1"
+                                        >
+                                            Quitar
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
 
                     <SelectInput
                         label="Rol asignado al grupo"

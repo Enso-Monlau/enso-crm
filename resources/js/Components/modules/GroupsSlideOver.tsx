@@ -16,23 +16,16 @@ export interface GroupSlideOverData {
     name: string;
     stage: 'eso' | 'fp' | 'brand';
     year: string;
-    tutorId: string;
-    tutorName: string;
+    tutorIds: string[];
+    tutors: { id: string; name: string }[];
     members: { id: string; name: string; email: string }[];
     roleId: string;
     roleName: string;
     source: 'local' | 'ad';
 }
 
-interface RoleOption {
-    value: string;
-    label: string;
-}
-
-interface TutorOption {
-    value: string;
-    label: string;
-}
+interface RoleOption  { value: string; label: string; }
+interface TutorOption { value: string; label: string; }
 
 interface GroupSlideOverProps {
     isOpen: boolean;
@@ -40,7 +33,6 @@ interface GroupSlideOverProps {
     group: GroupSlideOverData;
     availableRoles: RoleOption[];
     availableTutors: TutorOption[];
-    /** Búsqueda asíncrona de usuarios para añadir como miembros */
     loadUsers: (query: string) => Promise<AsyncOption[]>;
     onSave: (data: GroupSlideOverData) => void;
 }
@@ -72,8 +64,32 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
         { label: 'Rol',      value: 'role'    },
     ];
 
+    // ── Tutores ───────────────────────────────────────────────────────────────
+
+    const addTutor = (value: string) => {
+        if (!value || draft.tutorIds.includes(value)) return;
+        const option = availableTutors.find((t) => t.value === value);
+        if (!option) return;
+        setDraft((prev) => ({
+            ...prev,
+            tutorIds: [...prev.tutorIds, value],
+            tutors:   [...prev.tutors, { id: value, name: option.label }],
+        }));
+    };
+
+    const removeTutor = (id: string) => {
+        setDraft((prev) => ({
+            ...prev,
+            tutorIds: prev.tutorIds.filter((tid) => tid !== id),
+            tutors:   prev.tutors.filter((t) => t.id !== id),
+        }));
+    };
+
+    const unselectedTutors = availableTutors.filter((t) => !draft.tutorIds.includes(t.value));
+
+    // ── Miembros ──────────────────────────────────────────────────────────────
+
     const removeMember = (userId: string) => {
-        if (isAdGroup) return;
         setDraft((prev) => ({
             ...prev,
             members: prev.members.filter((m) => m.id !== userId),
@@ -86,8 +102,8 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
         setDraft((prev) => ({
             ...prev,
             members: [...prev.members, {
-                id: value,
-                name: option.label,
+                id:    value,
+                name:  option.label,
                 email: (option.meta?.email as string) ?? '',
             }],
         }));
@@ -111,15 +127,10 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
             title={
                 <div className="flex items-center gap-2">
                     <span>{draft.name}</span>
-                    {isAdGroup && (
-                        <Badge label="Azure AD" variant="blue" withDot={false} />
-                    )}
+                    {isAdGroup && <Badge label="Azure AD" variant="blue" withDot={false} />}
                 </div>
             }
-            description={isAdGroup
-                ? 'Sincronizado desde Azure AD — solo lectura'
-                : 'Grupo propio de ensō'
-            }
+            description={isAdGroup ? 'Sincronizado desde Azure AD — solo lectura' : 'Grupo propio de ensō'}
             width="lg"
             headerTabs={
                 <Tabs
@@ -139,16 +150,19 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                 )
             }
         >
+
             {/* ── Tab Info ── */}
             {activeTab === 'info' && (
                 <div className="flex flex-col gap-5">
                     {isAdGroup && adBanner}
+
                     <TextInput
                         label="Nombre del grupo"
                         value={draft.name}
                         onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                         disabled={isAdGroup}
                     />
+
                     <SelectInput
                         label="Etapa"
                         value={draft.stage}
@@ -160,6 +174,7 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                         ]}
                         disabled={isAdGroup}
                     />
+
                     <TextInput
                         label="Año académico"
                         value={draft.year}
@@ -167,13 +182,48 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                         onChange={(e) => setDraft({ ...draft, year: e.target.value })}
                         disabled={isAdGroup}
                     />
-                    <SelectInput
-                        label="Tutor asignado"
-                        value={draft.tutorId}
-                        onChange={(e) => setDraft({ ...draft, tutorId: e.target.value })}
-                        options={availableTutors}
-                        disabled={isAdGroup}
-                    />
+
+                    {/* ── Tutores responsables (múltiple) ── */}
+                    <div className="flex flex-col gap-2">
+                        <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">
+                            Tutores responsables ({draft.tutors.length})
+                        </span>
+
+                        {!isAdGroup && unselectedTutors.length > 0 && (
+                            <SelectInput
+                                placeholder="Añadir responsable..."
+                                value=""
+                                options={unselectedTutors}
+                                onChange={(e) => addTutor(e.target.value)}
+                            />
+                        )}
+
+                        <div className="flex flex-col gap-1.5">
+                            {draft.tutors.length > 0 ? (
+                                draft.tutors.map((tutor) => (
+                                    <div
+                                        key={tutor.id}
+                                        className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-bg-card border border-border-line"
+                                    >
+                                        <span className="text-sm font-medium text-text-main truncate">
+                                            {tutor.name}
+                                        </span>
+                                        {!isAdGroup && (
+                                            <button
+                                                type="button"
+                                                onClick={() => removeTutor(tutor.id)}
+                                                className="text-xs text-text-muted hover:text-state-error transition-colors px-2 py-1 shrink-0"
+                                            >
+                                                Quitar
+                                            </button>
+                                        )}
+                                    </div>
+                                ))
+                            ) : (
+                                <p className="text-sm text-text-muted italic">Sin responsables asignados</p>
+                            )}
+                        </div>
+                    </div>
                 </div>
             )}
 
@@ -182,7 +232,6 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                 <div className="flex flex-col gap-5">
                     {isAdGroup && adBanner}
 
-                    {/* Buscador asíncrono — solo grupos ensō */}
                     {!isAdGroup && (
                         <AsyncSelect
                             label="Añadir miembro"
@@ -193,7 +242,6 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                         />
                     )}
 
-                    {/* Lista de miembros */}
                     <div className="flex flex-col gap-2">
                         <p className="text-xs font-semibold text-text-muted uppercase tracking-wider">
                             Miembros ({draft.members.length})
