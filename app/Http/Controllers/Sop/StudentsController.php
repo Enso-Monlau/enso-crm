@@ -19,7 +19,7 @@ class StudentsController extends Controller
                 $q->where('name', 'student');
             });
 
-        // Búsqueda por texto
+
         if ($search = $request->search) {
             $query->where(fn ($q) => $q
                 ->whereRaw("CONCAT(COALESCE(name,''), ' ', COALESCE(last_name_1,'')) ILIKE ?", ["%{$search}%"])
