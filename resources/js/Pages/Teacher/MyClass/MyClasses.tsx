@@ -1,13 +1,16 @@
-import React, { useState } from 'react';
-import { router } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
-import { PageHeader } from '@/Components/shared/PageHeader';
-import { TableToolbar } from '@/Components/shared/TableToolbar';
-import { GroupsTable, GroupData } from '@/Components/modules/GroupsTable';
-import { GroupSlideOver, GroupSlideOverData } from '@/Components/modules/GroupsSlideOver';
-import { SearchBar } from '@/Components/shared/SearchBar';
-import { AsyncOption } from '@/Components/shared/AsyncSelect';
-import { Head } from '@inertiajs/react';
+import React, { useState } from "react";
+import { router } from "@inertiajs/react";
+import MainLayout from "@/Layouts/MainLayout";
+import { PageHeader } from "@/Components/shared/PageHeader";
+import { TableToolbar } from "@/Components/shared/TableToolbar";
+import { GroupsTable, GroupData } from "@/Components/modules/GroupsTable";
+import {
+    GroupSlideOver,
+    GroupSlideOverData,
+} from "@/Components/modules/GroupsSlideOver";
+import { SearchBar } from "@/Components/shared/SearchBar";
+import { AsyncOption } from "@/Components/shared/AsyncSelect";
+import { Head } from "@inertiajs/react";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -32,14 +35,20 @@ interface Props {
 
 // ─── Página ───────────────────────────────────────────────────────────────────
 
-export default function MyClasses({ groups, filters, availableRoles, availableTutors }: Props) {
-    const [search, setSearch] = useState(filters.search ?? '');
+export default function MyClasses({
+    groups,
+    filters,
+    availableRoles,
+    availableTutors,
+}: Props) {
+    const [search, setSearch] = useState(filters.search ?? "");
 
     const [slideOverOpen, setSlideOverOpen] = useState(false);
-    const [selectedGroup, setSelectedGroup] = useState<GroupSlideOverData | null>(null);
+    const [selectedGroup, setSelectedGroup] =
+        useState<GroupSlideOverData | null>(null);
 
     const filtered = groups.filter((g) =>
-        g.name.toLowerCase().includes(search.toLowerCase())
+        g.name.toLowerCase().includes(search.toLowerCase()),
     );
 
     const handleViewGroup = (id: string) => {
@@ -59,21 +68,29 @@ export default function MyClasses({ groups, filters, availableRoles, availableTu
     };
 
     const loadUsers = async (query: string): Promise<AsyncOption[]> => {
-        const res = await fetch(`/api/users/search?q=${encodeURIComponent(query)}`);
+        const res = await fetch(
+            `/api/users/search?q=${encodeURIComponent(query)}`,
+        );
+        return res.json();
+    };
+
+    const loadAdGroups = async (query: string): Promise<AsyncOption[]> => {
+        const res = await fetch(
+            `/api/ad-groups/search?q=${encodeURIComponent(query)}`,
+        );
         return res.json();
     };
 
     return (
         <MainLayout>
             <Head title="My Classes" />
-        
+
             <PageHeader
                 title="Mis clases"
                 description="Grupos asignados a ti como profesor"
             />
 
             <div className="flex flex-col gap-4">
-
                 <TableToolbar
                     search={
                         <SearchBar
@@ -92,7 +109,6 @@ export default function MyClasses({ groups, filters, availableRoles, availableTu
                         onView={handleViewGroup}
                     />
                 </div>
-
             </div>
 
             {selectedGroup && (
@@ -103,6 +119,7 @@ export default function MyClasses({ groups, filters, availableRoles, availableTu
                     availableRoles={availableRoles}
                     availableTutors={availableTutors}
                     loadUsers={loadUsers}
+                    loadAdGroups={loadAdGroups}
                     onSave={handleSaveGroup}
                 />
             )}

@@ -14,6 +14,7 @@ import {
 import { Pagination } from '@/Components/shared/Pagination';
 import { SearchBar } from '@/Components/shared/SearchBar';
 import { SelectInput } from '@/Components/shared/SelectInput';
+import { Card } from '@/Components/ui/Card';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -150,7 +151,7 @@ export default function Students({ students, pagination, filters }: Props) {
                     }
                 />
 
-                <div className="flex flex-col rounded-lg overflow-hidden border border-border-line">
+                <Card className="py-1 px-0">
                     <UsersTable
                         users={students}
                         role="sop"
@@ -163,7 +164,7 @@ export default function Students({ students, pagination, filters }: Props) {
                         pageSize={pagination.pageSize}
                         onPageChange={(page) => applyFilter({ page: String(page) })}
                     />
-                </div>
+                </Card>
 
             </div>
 

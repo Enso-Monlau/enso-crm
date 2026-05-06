@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdGroup;
 use App\Models\EnsoGroup;
 use App\Models\EnsoSlug;
 use App\Models\EnsoUser;
@@ -49,6 +50,24 @@ class SearchController extends Controller
             $results->map(fn ($g) => [
                 'value' => (string) $g->id,
                 'label' => $g->name,
+            ])
+        );
+    }
+
+    public function adGroups(Request $request)
+    {
+        $q = $request->input('q', '');
+
+        $results = AdGroup::where('name', 'ilike', "%{$q}%")
+            ->orderBy('name')
+            ->limit(15)
+            ->get();
+
+        return response()->json(
+            $results->map(fn ($g) => [
+                'value' => (string) $g->id,
+                'label' => $g->name,
+                'meta'  => ['description' => $g->description ?? ''],
             ])
         );
     }

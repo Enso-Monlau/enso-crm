@@ -16,7 +16,7 @@ class GroupsController extends Controller
     public function index(Request $request)
     {
         $query = EnsoGroup::withCount('ensoUsers')
-            ->with('teacher')
+            ->with('teachers')
             ->whereNull('deleted_at');
 
         if ($search = $request->input('search')) {
@@ -34,9 +34,9 @@ class GroupsController extends Controller
                 'id'            => "enso-{$g->id}",
                 'name'          => $g->name,
                 'source'        => 'local',
-                'tutorName'     => $g->teacher?->fullName(),
-                'stage'         => $g->stage   ?? null,
-                'year'          => $g->year     ?? null,
+                'tutorName'     => $g->teachers->map->fullName()->implode(', ') ?: null,
+                'stage'         => $g->stage ?? null,
+                'year'          => $g->year  ?? null,
                 'studentsCount' => $g->enso_users_count,
             ]),
             'pagination'      => [
@@ -71,17 +71,23 @@ class GroupsController extends Controller
             'description' => 'nullable|string|max:255',
             'stage'       => 'nullable|in:eso,fp,brand',
             'year'        => 'nullable|string|max:20',
-            'tutorId'     => 'nullable|exists:enso_users,id',
+            'tutorIds'    => 'nullable|array',
+            'tutorIds.*'  => 'exists:enso_users,id',
             'roleId'      => 'nullable|exists:enso_roles,id',
         ]);
 
-        EnsoGroup::create([
-            'name'        => $data['name'],
-            'description' => $data['description'] ?? null,
-            'stage'       => $data['stage']       ?? null,
-            'year'        => $data['year']         ?? null,
-            'teacher_id'  => $data['tutorId']      ?? null,
-        ]);
+        DB::transaction(function () use ($data) {
+            $group = EnsoGroup::create([
+                'name'        => $data['name'],
+                'description' => $data['description'] ?? null,
+                'stage'       => $data['stage']       ?? null,
+                'year'        => $data['year']         ?? null,
+            ]);
+
+            if (!empty($data['tutorIds'])) {
+                $group->teachers()->sync($data['tutorIds']);
+            }
+        });
 
         return redirect('/admin/groups')->with('success', 'Grupo creado correctamente.');
     }
@@ -94,25 +100,34 @@ class GroupsController extends Controller
             'name'         => 'sometimes|string|max:100',
             'stage'        => 'sometimes|nullable|in:eso,fp,brand',
             'year'         => 'sometimes|nullable|string|max:20',
-            'tutorId'      => 'sometimes|nullable|exists:enso_users,id',
-            'roleId'       => 'sometimes|nullable|exists:enso_roles,id',
-            'members'      => 'sometimes|array',
-            'members.*.id' => 'exists:enso_users,id',
+            'tutorIds'       => 'sometimes|nullable|array',
+            'tutorIds.*'     => 'exists:enso_users,id',
+            'adGroupIds'     => 'sometimes|nullable|array',
+            'adGroupIds.*'   => 'exists:ad_groups,id',
+            'roleId'         => 'sometimes|nullable|exists:enso_roles,id',
+            'members'        => 'sometimes|array',
+            'members.*.id'   => 'exists:enso_users,id',
         ]);
 
         DB::transaction(function () use ($numericId, $data) {
             $group = EnsoGroup::findOrFail($numericId);
 
-            $group->update(array_filter([
-                'name'       => $data['name']    ?? null,
-                'stage'      => $data['stage']   ?? null,
-                'year'       => $data['year']    ?? null,
-                'teacher_id' => \array_key_exists('tutorId', $data) ? ($data['tutorId'] ?? null) : null,
-            ], fn($v) => $v !== null));
+            $updates = array_filter([
+                'name'  => $data['name']  ?? null,
+                'stage' => $data['stage'] ?? null,
+                'year'  => $data['year']  ?? null,
+            ], fn($v) => $v !== null);
 
-            // Permitir poner teacher_id a null explícitamente
-            if (\array_key_exists('tutorId', $data) && $data['tutorId'] === null) {
-                $group->update(['teacher_id' => null]);
+            if (!empty($updates)) {
+                $group->update($updates);
+            }
+
+            if (\array_key_exists('tutorIds', $data)) {
+                $group->teachers()->sync($data['tutorIds'] ?? []);
+            }
+
+            if (\array_key_exists('adGroupIds', $data)) {
+                $group->adGroups()->sync($data['adGroupIds'] ?? []);
             }
 
             if (isset($data['roleId'])) {

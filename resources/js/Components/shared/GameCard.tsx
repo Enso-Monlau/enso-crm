@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Package, Flame, Trophy, Pencil } from 'lucide-react';
+import { Play, Package, Flame, Trophy, Pencil, Eye } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { IconWrapper } from '../ui/IconWrapper';
@@ -19,6 +19,7 @@ interface GameCardProps {
 
   onPlay?: () => void;
   onEdit?: () => void;
+  viewOnly?: boolean;
   className?: string;
 }
 
@@ -33,6 +34,7 @@ export const GameCard: React.FC<GameCardProps> = ({
   isHot = false,
   onPlay,
   onEdit,
+  viewOnly = false,
   className = ''
 }) => {
   
@@ -87,9 +89,9 @@ export const GameCard: React.FC<GameCardProps> = ({
           {onEdit && (
             <Button
               variant="ghost"
-              icon={<Pencil size={14} />}
+              icon={viewOnly ? <Eye size={14} /> : <Pencil size={14} />}
               onClick={onEdit}
-              aria-label={`Editar ${title}`}
+              aria-label={viewOnly ? `Ver ${title}` : `Editar ${title}`}
             />
           )}
           <div className={onEdit ? '' : 'ml-auto'}>

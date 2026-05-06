@@ -1,14 +1,18 @@
-import React, { useState } from 'react';
-import { router, Head } from '@inertiajs/react';
-import MainLayout from '@/Layouts/MainLayout';
-import { PageHeader } from '@/Components/shared/PageHeader';
-import { TableToolbar } from '@/Components/shared/TableToolbar';
-import { GroupsTable, GroupData } from '@/Components/modules/GroupsTable';
-import { GroupSlideOver, GroupSlideOverData } from '@/Components/modules/GroupsSlideOver';
-import { Pagination } from '@/Components/shared/Pagination';
-import { SearchBar } from '@/Components/shared/SearchBar';
-import { SelectInput } from '@/Components/shared/SelectInput';
-import { AsyncOption } from '@/Components/shared/AsyncSelect';
+import React, { useState } from "react";
+import { router, Head } from "@inertiajs/react";
+import MainLayout from "@/Layouts/MainLayout";
+import { PageHeader } from "@/Components/shared/PageHeader";
+import { TableToolbar } from "@/Components/shared/TableToolbar";
+import { GroupsTable, GroupData } from "@/Components/modules/GroupsTable";
+import {
+    GroupSlideOver,
+    GroupSlideOverData,
+} from "@/Components/modules/GroupsSlideOver";
+import { Pagination } from "@/Components/shared/Pagination";
+import { SearchBar } from "@/Components/shared/SearchBar";
+import { SelectInput } from "@/Components/shared/SelectInput";
+import { AsyncOption } from "@/Components/shared/AsyncSelect";
+import { Card } from "@/Components/ui/Card";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -41,17 +45,28 @@ interface Props {
 
 // ─── Página ───────────────────────────────────────────────────────────────────
 
-export default function Groups({ groups, pagination, filters, availableRoles, availableTutors }: Props) {
-    const [search, setSearch] = useState(filters.search ?? '');
+export default function Groups({
+    groups,
+    pagination,
+    filters,
+    availableRoles,
+    availableTutors,
+}: Props) {
+    const [search, setSearch] = useState(filters.search ?? "");
 
     const [slideOverOpen, setSlideOverOpen] = useState(false);
-    const [selectedGroup, setSelectedGroup] = useState<GroupSlideOverData | null>(null);
+    const [selectedGroup, setSelectedGroup] =
+        useState<GroupSlideOverData | null>(null);
 
     const applyFilter = (params: Record<string, string>) => {
-        router.get('/sop/groups', { ...filters, ...params, page: '1' }, {
-            preserveState: true,
-            replace: true,
-        });
+        router.get(
+            "/sop/groups",
+            { ...filters, ...params, page: "1" },
+            {
+                preserveState: true,
+                replace: true,
+            },
+        );
     };
 
     const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -59,7 +74,7 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
     };
 
     const handleSearchSubmit = (e: React.KeyboardEvent) => {
-        if (e.key === 'Enter') applyFilter({ search });
+        if (e.key === "Enter") applyFilter({ search });
     };
 
     const handleViewGroup = (id: string) => {
@@ -79,7 +94,16 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
     };
 
     const loadUsers = async (query: string): Promise<AsyncOption[]> => {
-        const res = await fetch(`/api/users/search?q=${encodeURIComponent(query)}`);
+        const res = await fetch(
+            `/api/users/search?q=${encodeURIComponent(query)}`,
+        );
+        return res.json();
+    };
+
+    const loadAdGroups = async (query: string): Promise<AsyncOption[]> => {
+        const res = await fetch(
+            `/api/ad-groups/search?q=${encodeURIComponent(query)}`,
+        );
         return res.json();
     };
 
@@ -93,7 +117,6 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
             />
 
             <div className="flex flex-col gap-4">
-
                 <TableToolbar
                     search={
                         <SearchBar
@@ -107,18 +130,20 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
                     filters={
                         <SelectInput
                             placeholder="Etapa"
-                            value={filters.stage ?? ''}
-                            onChange={(e) => applyFilter({ stage: e.target.value })}
+                            value={filters.stage ?? ""}
+                            onChange={(e) =>
+                                applyFilter({ stage: e.target.value })
+                            }
                             options={[
-                                { value: 'eso', label: 'ESO' },
-                                { value: 'fp',  label: 'FP'  },
+                                { value: "eso", label: "ESO" },
+                                { value: "fp", label: "FP" },
                             ]}
                             className="w-36"
                         />
                     }
                 />
 
-                <div className="flex flex-col rounded-lg overflow-hidden border border-border-line">
+                <Card className="py-1 px-0">
                     <GroupsTable
                         groups={groups}
                         role="edu"
@@ -128,10 +153,11 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
                         currentPage={pagination.currentPage}
                         totalItems={pagination.totalItems}
                         pageSize={pagination.pageSize}
-                        onPageChange={(page) => applyFilter({ page: String(page) })}
+                        onPageChange={(page) =>
+                            applyFilter({ page: String(page) })
+                        }
                     />
-                </div>
-
+                </Card>
             </div>
 
             {selectedGroup && (
@@ -142,6 +168,7 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
                     availableRoles={availableRoles}
                     availableTutors={availableTutors}
                     loadUsers={loadUsers}
+                    loadAdGroups={loadAdGroups}
                     onSave={handleSaveGroup}
                 />
             )}

@@ -1,25 +1,30 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { SlideOver } from '../ui/SlideOver';
 import { Tabs } from '../shared/Tabs';
 import { TextInput } from '../ui/TextInput';
 import { SelectInput } from '../shared/SelectInput';
+import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { AsyncSelect, AsyncOption } from '../shared/AsyncSelect';
+import { SelectedItem } from '../shared/SelectedItem';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
-type UserTab = 'info' | 'role' | 'groups' | 'tutor';
+// Reducimos las tabs a dos conceptos principales
+type UserTab = 'general' | 'assignments';
 
 export interface UserSlideOverData {
     id: string;
     name: string;
+    last_name_1?: string;
+    last_name_2?: string;
     email: string;
-    status: 'active' | 'inactive';
+    phone_number?: string;
+    dni?: string;
+    status?: 'active' | 'inactive';
     roleId: string;
     roleSlug?: string;
     source: 'local' | 'ad';
-    dni?: string;
-    location?: string;
     groups: { id: string; name: string }[];
     managedGroups?: { id: string; name: string }[];
     tutors?: { id: string; name: string; email?: string; relationTypeId?: string }[];
@@ -58,15 +63,15 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
     canManageAssignments = true,
     onSave,
 }) => {
-    const [activeTab, setActiveTab]       = useState<UserTab>('info');
-    const [draft, setDraft]               = useState<UserSlideOverData>(user);
+    const [activeTab, setActiveTab] = useState<UserTab>('general');
+    const [draft, setDraft] = useState<UserSlideOverData>(user);
     const [pendingRelType, setPendingRelType] = useState('');
 
-    React.useEffect(() => {
+    useEffect(() => {
         setDraft(user);
-        setActiveTab('info');
+        setActiveTab('general');
         setPendingRelType(availableRelationTypes[0]?.value ?? '');
-    }, [user.id, isOpen]);
+    }, [user.id, isOpen, availableRelationTypes]);
 
     // Deriva el slug del rol activo desde availableRoles usando roleId.
     const activeRoleSlug =
@@ -74,19 +79,12 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
         ?? draft.roleSlug
         ?? '';
 
-    const isLocal   = draft.source === 'local';
     const isStudent = activeRoleSlug === 'student';
-    const isTutor   = activeRoleSlug === 'tutor';
+    const isTutor = activeRoleSlug === 'tutor';
 
     const tabs = [
-        { label: 'Info', value: 'info' },
-        ...(canManageAssignments ? [
-            { label: 'Rol',    value: 'role'   },
-            { label: 'Grupos', value: 'groups' },
-        ] : []),
-        ...(canManageAssignments && (isStudent || isTutor) ? [
-            { label: isStudent ? 'Tutor legal' : 'Alumnos', value: 'tutor' },
-        ] : []),
+        { label: 'General', value: 'general' },
+        ...(canManageAssignments ? [{ label: 'Asignaciones', value: 'assignments' }] : []),
     ];
 
     // ── Grupos ──
@@ -146,56 +144,12 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
     const relTypeLabel = (id?: string) =>
         availableRelationTypes.find(r => r.value === id)?.label ?? id ?? '—';
 
-    // ── Lista de asignaciones ──
-    const AssignmentList = ({
-        items,
-        onRemove,
-        emptyText,
-    }: {
-        items: { id: string; name: string; email?: string; relationTypeId?: string }[];
-        onRemove: (id: string) => void;
-        emptyText: string;
-    }) => (
-        <>
-            {items.length > 0 ? (
-                <div className="flex flex-col gap-1.5">
-                    {items.map(item => (
-                        <div
-                            key={item.id}
-                            className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-bg-card border border-border-line"
-                        >
-                            <div className="flex flex-col gap-0.5 min-w-0">
-                                <div className="flex items-center gap-2">
-                                    <span className="text-xs text-text-muted font-mono shrink-0">#{item.id}</span>
-                                    <span className="text-sm font-medium text-text-main truncate">{item.name}</span>
-                                </div>
-                                {item.email && (
-                                    <span className="text-xs text-text-muted truncate">{item.email}</span>
-                                )}
-                                <span className="text-xs text-text-muted">{relTypeLabel(item.relationTypeId)}</span>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => onRemove(item.id)}
-                                className="text-xs text-text-muted hover:text-state-error transition-colors px-2 py-1 shrink-0"
-                            >
-                                Quitar
-                            </button>
-                        </div>
-                    ))}
-                </div>
-            ) : (
-                <p className="text-sm text-text-muted italic">{emptyText}</p>
-            )}
-        </>
-    );
-
     return (
         <SlideOver
             isOpen={isOpen}
             onClose={onClose}
-            title={draft.name}
-            description={draft.email}
+            title={draft.name || "Nuevo usuario"}
+            description={draft.email || "Gestión de usuario en ensō"}
             width="lg"
             headerTabs={
                 <Tabs
@@ -211,207 +165,243 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
                 </>
             }
         >
-            {/* ── Tab Info ── */}
-            {activeTab === 'info' && (
-                <div className="flex flex-col gap-5 bg-bg-card p-6 rounded-lg outline-1 -outline-offset-1 outline-border-line shadow-sm">
-                    <TextInput
-                        label="Nombre"
-                        value={draft.name}
-                        onChange={e => setDraft({ ...draft, name: e.target.value })}
-                    />
-                    <TextInput
-                        label="Email"
-                        value={draft.email}
-                        onChange={e => setDraft({ ...draft, email: e.target.value })}
-                    />
-                    <SelectInput
-                        label="Estado"
-                        value={draft.status}
-                        onChange={e => setDraft({ ...draft, status: e.target.value as 'active' | 'inactive' })}
-                        options={[
-                            { value: 'active',   label: 'Activo'   },
-                            { value: 'inactive', label: 'Inactivo' },
-                        ]}
-                    />
-                    {isLocal && (
-                        <>
+            {/* ── Tab General (Información + Rol) ── */}
+            {activeTab === 'general' && (
+                <div className="flex flex-col gap-6">
+                    {/* Bloque de Información Personal */}
+                    <div className="flex flex-col gap-5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <TextInput
-                                label="DNI"
+                                label="Nombre"
+                                value={draft.name}
+                                onChange={e => setDraft({ ...draft, name: e.target.value })}
+                            />
+                            <TextInput
+                                label="Primer apellido"
+                                value={draft.last_name_1 ?? ''}
+                                onChange={e => setDraft({ ...draft, last_name_1: e.target.value })}
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <TextInput
+                                label="Segundo apellido"
+                                value={draft.last_name_2 ?? ''}
+                                onChange={e => setDraft({ ...draft, last_name_2: e.target.value })}
+                            />
+                            <TextInput
+                                label="DNI / Documento"
                                 value={draft.dni ?? ''}
                                 onChange={e => setDraft({ ...draft, dni: e.target.value })}
                                 placeholder="Ej: 12345678A"
                             />
-                            <TextInput
-                                label="Ubicación"
-                                value={draft.location ?? ''}
-                                onChange={e => setDraft({ ...draft, location: e.target.value })}
-                                placeholder="Ej: Aula 3B"
-                            />
-                        </>
-                    )}
-                </div>
-            )}
-
-            {/* ── Tab Rol ── */}
-            {activeTab === 'role' && (
-                <div className="flex flex-col gap-5 bg-bg-card p-6 rounded-lg outline outline-1 -outline-offset-1 outline-border-line shadow-sm">
-                    <p className="text-sm text-text-muted">
-                        Selecciona el rol que tendrá este usuario en ensō.
-                    </p>
-                    <div className="flex flex-col gap-2">
-                        {availableRoles.map(role => (
-                            <label
-                                key={role.value}
-                                className={`
-                                    flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer
-                                    outline -outline-offset-1 transition-colors
-                                    ${draft.roleId === role.value
-                                        ? 'bg-brand-surface outline-brand-primary'
-                                        : 'bg-bg-card outline-border-line hover:bg-bg-app'
-                                    }
-                                `}
-                            >
-                                <input
-                                    type="radio"
-                                    name="user-role"
-                                    value={role.value}
-                                    checked={draft.roleId === role.value}
-                                    onChange={() => setDraft({ ...draft, roleId: role.value })}
-                                    className="accent-brand-primary"
-                                />
-                                <span className="text-sm font-medium text-text-main">{role.label}</span>
-                            </label>
-                        ))}
-                    </div>
-                </div>
-            )}
-
-            {/* ── Tab Grupos ── */}
-            {activeTab === 'groups' && (
-                <div className="flex flex-col gap-5 bg-bg-card p-6 rounded-lg outline outline-1 -outline-offset-1 outline-border-line shadow-sm">
-
-                    {/* Grupos que administra — solo profesor */}
-                    {activeRoleSlug === 'teacher' && (
-                        <div className="flex flex-col gap-5">
-                            <div>
-                                <p className="text-sm font-semibold text-text-main">Grupos que administra</p>
-                                <p className="text-xs text-text-muted mt-0.5">Este profesor es el responsable de estos grupos.</p>
-                            </div>
-                            <AsyncSelect
-                                label="Asignar como responsable"
-                                placeholder="Buscar grupo por nombre..."
-                                loadOptions={loadGroups}
-                                value=""
-                                onChange={handleManagedGroupSelect}
-                            />
-                            <div className="flex flex-col gap-2">
-                                <p className="text-xs font-semibold text-text-muted uppercase tracking-wider">
-                                    Responsable de ({(draft.managedGroups ?? []).length})
-                                </p>
-                                <AssignmentList
-                                    items={draft.managedGroups ?? []}
-                                    onRemove={removeManagedGroup}
-                                    emptyText="No es responsable de ningún grupo"
-                                />
-                            </div>
                         </div>
-                    )}
 
-                    {/* Separador visual si es profesor */}
-                    {activeRoleSlug === 'teacher' && (
-                        <div className="border-t border-border-line" />
-                    )}
-
-                    {/* Grupos a los que pertenece */}
-                        <div className="flex flex-col gap-5">
-                        {activeRoleSlug === 'teacher' && (
-                            <div>
-                                <p className="text-sm font-semibold text-text-main">Grupos a los que pertenece</p>
-                                <p className="text-xs text-text-muted mt-0.5">Grupos de los que este usuario es miembro.</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <TextInput
+                                label="Email"
+                                value={draft.email}
+                                onChange={e => setDraft({ ...draft, email: e.target.value })}
+                            />
+                            <TextInput
+                                label="Teléfono"
+                                value={draft.phone_number ?? ''}
+                                onChange={e => setDraft({ ...draft, phone_number: e.target.value })}
+                                placeholder="Ej: 600 111 222"
+                            />
+                        </div>
+                        
+                        {draft.status && (
+                            <div className="flex items-center gap-3 px-4 py-3 bg-bg-app rounded-lg outline-1 -outline-offset-1 outline-border-line w-fit">
+                                <span className="text-sm font-semibold text-text-muted font-sans">Estado:</span>
+                                <Badge 
+                                    label={draft.status === 'active' ? 'Activo' : 'Inactivo'} 
+                                    variant={draft.status === 'active' ? 'green' : 'gray'} 
+                                />
                             </div>
                         )}
-                        <AsyncSelect
-                            label="Añadir a grupo"
-                            placeholder="Buscar grupo por nombre..."
-                            loadOptions={loadGroups}
-                            value=""
-                            onChange={handleGroupSelect}
-                        />
+                    </div>
+
+                    {canManageAssignments && <div className="h-px w-full bg-border-line" />}
+
+                    {/* Bloque de Rol */}
+                    {canManageAssignments && (
                         <div className="flex flex-col gap-2">
-                            <p className="text-xs font-semibold text-text-muted uppercase tracking-wider">
-                                Miembro de ({draft.groups.length})
-                            </p>
-                            <AssignmentList
-                                items={draft.groups}
-                                onRemove={removeGroup}
-                                emptyText="Sin grupos asignados"
+                            <SelectInput
+                                label="Rol en ensō"
+                                value={draft.roleId}
+                                onChange={e => setDraft({ ...draft, roleId: e.target.value })}
+                                options={availableRoles}
                             />
+                            <p className="text-xs text-text-muted font-sans px-1">
+                                El rol determina los permisos y a qué grupos puede pertenecer este usuario.
+                            </p>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* ── Tab Asignaciones (Grupos + Tutores/Alumnos) ── */}
+            {activeTab === 'assignments' && (
+                <div className="flex flex-col gap-8">
+
+                    {/* 1. Grupos que administra (Solo profesores/admins) */}
+                    {activeRoleSlug === 'teacher' && (
+                        <div className="flex flex-col gap-4">
+                            <div>
+                                <h4 className="text-sm font-semibold text-text-main font-sans">Grupos que administra</h4>
+                                <p className="text-xs text-text-muted mt-0.5 font-sans">Este usuario es el tutor responsable de estos grupos.</p>
+                            </div>
+                            
+                            <div className="z-20 relative">
+                                <AsyncSelect
+                                    placeholder="Buscar y asignar como responsable..."
+                                    loadOptions={loadGroups}
+                                    value=""
+                                    onChange={handleManagedGroupSelect}
+                                />
+                            </div>
+                            
+                            <div className="flex flex-col gap-1.5">
+                                {(draft.managedGroups ?? []).length > 0 ? (
+                                    (draft.managedGroups ?? []).map(group => (
+                                        <SelectedItem
+                                            key={group.id}
+                                            title={group.name}
+                                            onRemove={() => removeManagedGroup(group.id)}
+                                        />
+                                    ))
+                                ) : (
+                                    <p className="text-sm text-text-muted italic font-sans py-2">No administra ningún grupo</p>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {activeRoleSlug === 'teacher' && <div className="h-px w-full bg-border-line" />}
+
+                    {/* 2. Grupos a los que pertenece */}
+                    <div className="flex flex-col gap-4">
+                        <div>
+                            <h4 className="text-sm font-semibold text-text-main font-sans">Membresía de grupos</h4>
+                            <p className="text-xs text-text-muted mt-0.5 font-sans">Grupos en los que participa directamente.</p>
+                        </div>
+                        
+                        <div className="z-10 relative">
+                            <AsyncSelect
+                                placeholder="Buscar y añadir a grupo..."
+                                loadOptions={loadGroups}
+                                value=""
+                                onChange={handleGroupSelect}
+                            />
+                        </div>
+
+                        <div className="flex flex-col gap-1.5">
+                            {draft.groups.length > 0 ? (
+                                draft.groups.map(group => (
+                                    <SelectedItem
+                                        key={group.id}
+                                        title={group.name}
+                                        onRemove={() => removeGroup(group.id)}
+                                    />
+                                ))
+                            ) : (
+                                <p className="text-sm text-text-muted italic font-sans py-2">Sin grupos asignados</p>
+                            )}
                         </div>
                     </div>
 
+                    {(isStudent || isTutor) && <div className="h-px w-full bg-border-line" />}
+
+                    {/* 3A. Tutor legal (Si es alumno) */}
+                    {isStudent && loadTutors && (
+                        <div className="flex flex-col gap-4">
+                            <div>
+                                <h4 className="text-sm font-semibold text-text-main font-sans">Tutores legales</h4>
+                                <p className="text-xs text-text-muted mt-0.5 font-sans">Personas responsables de este alumno.</p>
+                            </div>
+
+                            <div className="flex flex-col sm:flex-row gap-3 relative z-30">
+                                <div className="w-full sm:w-1/3">
+                                    <SelectInput
+                                        value={pendingRelType}
+                                        onChange={e => setPendingRelType(e.target.value)}
+                                        options={availableRelationTypes}
+                                    />
+                                </div>
+                                <div className="w-full sm:w-2/3">
+                                    <AsyncSelect
+                                        placeholder="Buscar y añadir tutor..."
+                                        loadOptions={loadTutors}
+                                        value=""
+                                        onChange={handleTutorSelect}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col gap-1.5 mt-1">
+                                {(draft.tutors ?? []).length > 0 ? (
+                                    (draft.tutors ?? []).map(tutor => (
+                                        <SelectedItem
+                                            key={tutor.id}
+                                            title={tutor.name}
+                                            subtitle={tutor.email}
+                                            badge={<Badge label={relTypeLabel(tutor.relationTypeId)} variant="gray" withDot={false} />}
+                                            onRemove={() => removeTutor(tutor.id)}
+                                        />
+                                    ))
+                                ) : (
+                                    <p className="text-sm text-text-muted italic font-sans py-2">Sin tutores legales asignados</p>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* 3B. Alumnos (Si es tutor legal) */}
+                    {isTutor && loadStudents && (
+                        <div className="flex flex-col gap-4">
+                            <div>
+                                <h4 className="text-sm font-semibold text-text-main font-sans">Alumnos a cargo</h4>
+                                <p className="text-xs text-text-muted mt-0.5 font-sans">Estudiantes bajo la responsabilidad de este usuario.</p>
+                            </div>
+
+                            <div className="flex flex-col sm:flex-row gap-3 relative z-30">
+                                <div className="w-full sm:w-1/3">
+                                    <SelectInput
+                                        value={pendingRelType}
+                                        onChange={e => setPendingRelType(e.target.value)}
+                                        options={availableRelationTypes}
+                                    />
+                                </div>
+                                <div className="w-full sm:w-2/3">
+                                    <AsyncSelect
+                                        placeholder="Buscar y añadir alumno..."
+                                        loadOptions={loadStudents}
+                                        value=""
+                                        onChange={handleStudentSelect}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col gap-1.5 mt-1">
+                                {(draft.students ?? []).length > 0 ? (
+                                    (draft.students ?? []).map(student => (
+                                        <SelectedItem
+                                            key={student.id}
+                                            title={student.name}
+                                            subtitle={student.email}
+                                            badge={<Badge label={relTypeLabel(student.relationTypeId)} variant="gray" withDot={false} />}
+                                            onRemove={() => removeStudent(student.id)}
+                                        />
+                                    ))
+                                ) : (
+                                    <p className="text-sm text-text-muted italic font-sans py-2">Sin alumnos asignados</p>
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </div>
             )}
-
-            {/* ── Tab Tutor legal (alumno) ── */}
-            {activeTab === 'tutor' && isStudent && loadTutors && (
-                <div className="flex flex-col gap-5 bg-bg-card p-6 rounded-lg outline outline-1 -outline-offset-1 outline-border-line shadow-sm">
-                    <SelectInput
-                        label="Tipo de relación"
-                        value={pendingRelType}
-                        onChange={e => setPendingRelType(e.target.value)}
-                        options={availableRelationTypes}
-                        placeholder="Selecciona tipo..."
-                    />
-                    <AsyncSelect
-                        label="Añadir tutor legal"
-                        placeholder="Buscar tutor por nombre..."
-                        loadOptions={loadTutors}
-                        value=""
-                        onChange={handleTutorSelect}
-                    />
-                    <div className="flex flex-col gap-2">
-                        <p className="text-xs font-semibold text-text-muted uppercase tracking-wider">
-                            Tutores asignados ({(draft.tutors ?? []).length})
-                        </p>
-                        <AssignmentList
-                            items={draft.tutors ?? []}
-                            onRemove={removeTutor}
-                            emptyText="Sin tutores asignados"
-                        />
-                    </div>
-                </div>
-            )}
-
-            {/* ── Tab Alumnos (tutor legal) ── */}
-            {activeTab === 'tutor' && isTutor && loadStudents && (
-                <div className="flex flex-col gap-5 bg-bg-card p-6 rounded-lg outline outline-1 -outline-offset-1 outline-border-line shadow-sm">
-                    <SelectInput
-                        label="Tipo de relación"
-                        value={pendingRelType}
-                        onChange={e => setPendingRelType(e.target.value)}
-                        options={availableRelationTypes}
-                        placeholder="Selecciona tipo..."
-                    />
-                    <AsyncSelect
-                        label="Añadir alumno"
-                        placeholder="Buscar alumno por nombre..."
-                        loadOptions={loadStudents}
-                        value=""
-                        onChange={handleStudentSelect}
-                    />
-                    <div className="flex flex-col gap-2">
-                        <p className="text-xs font-semibold text-text-muted uppercase tracking-wider">
-                            Alumnos asignados ({(draft.students ?? []).length})
-                        </p>
-                        <AssignmentList
-                            items={draft.students ?? []}
-                            onRemove={removeStudent}
-                            emptyText="Sin alumnos asignados"
-                        />
-                    </div>
-                </div>
-            )}
-
         </SlideOver>
     );
 };

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Pencil, Plus, Save, X, Search, Package, Brain } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Pencil, Save, X, Search, Package, Brain, Plus } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
@@ -8,93 +8,116 @@ import { TextArea } from '../ui/TextArea';
 import { SearchBar } from '../shared/SearchBar';
 import { GameListItem } from '../shared/GameListItem';
 
-import { Tag } from '../ui/Tag'; 
+import { Tag } from '../ui/Tag';
 
-interface CollectionData {
+export interface CollectionMeta {
   name: string;
   description: string;
   tags: string[];
   groups: string[];
-  games: any[]; 
+}
+
+export interface CollectionGame {
+  id: string;
+  name: string;
+  iconType?: 'box' | 'brain' | 'puzzle';
+  xp?: number;
+  difficulty?: 'Baja' | 'Media' | 'Alta';
 }
 
 interface CollectionEditorCardProps {
-  initialData: CollectionData;
-  onSave?: (data: CollectionData) => void;
+  data: CollectionMeta;
+  games: CollectionGame[];
+  onChange: (data: CollectionMeta) => void;
+  onDeleteGame?: (gameId: string) => void;
   className?: string;
 }
 
 export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
-  initialData,
-  onSave,
+  data,
+  games,
+  onChange,
+  onDeleteGame,
   className = ''
 }) => {
   const [isEditing, setIsEditing] = useState(false);
-  const [data, setData] = useState<CollectionData>(initialData);
+  const [localData, setLocalData] = useState<CollectionMeta>(data);
+  const beforeEditRef = useRef<CollectionMeta>(data);
   const [searchTerm, setSearchTerm] = useState('');
 
-  const filteredGames = data.games.filter(game => 
+  const filteredGames = games.filter(game =>
     game.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleSave = () => {
-    onSave?.(data);
+  const update = (next: CollectionMeta) => {
+    setLocalData(next);
+    onChange(next);
+  };
+
+  const handleEdit = () => {
+    beforeEditRef.current = localData;
+    setIsEditing(true);
+  };
+
+  const handleConfirm = () => {
     setIsEditing(false);
   };
 
   const handleCancel = () => {
-    setData(initialData);
+    const prev = beforeEditRef.current;
+    setLocalData(prev);
+    onChange(prev);
     setIsEditing(false);
   };
 
   const removeTag = (tagToRemove: string) => {
-    setData({ ...data, tags: data.tags.filter(t => t !== tagToRemove) });
+    update({ ...localData, tags: localData.tags.filter(t => t !== tagToRemove) });
   };
 
   const removeGroup = (groupToRemove: string) => {
-    setData({ ...data, groups: data.groups.filter(g => g !== groupToRemove) });
+    update({ ...localData, groups: localData.groups.filter(g => g !== groupToRemove) });
   };
 
   return (
     <Card className={`w-full max-w-2xl flex flex-col gap-8 ${className}`}>
-      
+
       <div className="w-full flex flex-col gap-4">
         <div className="flex justify-between items-start">
           <Badge variant="blue" label="Colección" withDot={false} />
-          
+
           {!isEditing ? (
-            <Button variant="ghost" icon={<Pencil size={16} />} onClick={() => setIsEditing(true)}>
+            <Button variant="ghost" icon={<Pencil size={16} />} onClick={handleEdit}>
               Editar Info
             </Button>
           ) : (
             <div className="flex gap-2">
               <Button variant="ghost" icon={<X size={16} />} onClick={handleCancel}>Cancelar</Button>
-              <Button variant="primary" icon={<Save size={16} />} onClick={handleSave}>Guardar</Button>
+              <Button variant="primary" icon={<Save size={16} />} onClick={handleConfirm}>Confirmar</Button>
             </div>
           )}
         </div>
 
         {isEditing ? (
           <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-top-2">
-            <TextInput 
-              label="Título de la Colección" 
-              value={data.name} 
-              onChange={(e) => setData({ ...data, name: e.target.value })} 
+            <TextInput
+              label="Título de la Colección"
+              value={localData.name}
+              onChange={(e) => update({ ...localData, name: e.target.value })}
             />
-            <TextArea 
-              label="Descripción" 
-              value={data.description} 
+            <TextArea
+              label="Descripción"
+              value={localData.description}
               rows={4}
-              onChange={(e) => setData({ ...data, description: e.target.value })} 
+              onChange={(e) => update({ ...localData, description: e.target.value })}
             />
           </div>
         ) : (
           <div className="flex flex-col gap-2">
             <h2 className="text-2xl font-bold font-sans text-text-main tracking-tight">
-              {data.name}
+              {localData.name}
             </h2>
             <p className="text-sm font-sans text-text-body leading-relaxed">
-              {data.description}
+              {localData.description}
             </p>
           </div>
         )}
@@ -103,24 +126,24 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
       <div className="w-full h-px bg-border-line" />
 
       <div className="w-full bg-bg-app rounded-lg p-5 flex flex-col sm:flex-row gap-6">
-        
+
         <div className="flex-1 flex flex-col gap-3">
           <div className="flex justify-between items-center">
             <h3 className="text-sm font-medium font-sans text-text-main">Asignar a Clases</h3>
             {isEditing && <Button variant="ghost" icon={<Plus size={14} />} className="h-6 px-2 text-xs">Añadir</Button>}
           </div>
           <div className="flex flex-wrap gap-2 bg-bg-card p-3 rounded-lg border border-border-line min-h-15">
-            {data.groups.map(group => (
-              <Badge 
-                key={group} 
-                variant="green" 
-                label={group} 
+            {localData.groups.map(group => (
+              <Badge
+                key={group}
+                variant="green"
+                label={group}
                 className={isEditing ? "cursor-pointer hover:bg-state-error-subtle hover:text-state-error" : ""}
                 onClick={() => isEditing && removeGroup(group)}
                 title={isEditing ? "Clic para eliminar" : ""}
               />
             ))}
-            {data.groups.length === 0 && <span className="text-xs text-text-muted m-auto">No hay clases asignadas</span>}
+            {localData.groups.length === 0 && <span className="text-xs text-text-muted m-auto">No hay clases asignadas</span>}
           </div>
         </div>
 
@@ -130,32 +153,32 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
             {isEditing && <Button variant="ghost" icon={<Plus size={14} />} className="h-6 px-2 text-xs">Nuevo Tag</Button>}
           </div>
           <div className="flex flex-wrap gap-2 bg-bg-card p-3 rounded-lg border border-border-line min-h-15">
-            {data.tags.map(tag => (
-              <Badge 
-                key={tag} 
-                variant="blue" 
-                label={`#${tag}`} 
+            {localData.tags.map(tag => (
+              <Badge
+                key={tag}
+                variant="blue"
+                label={`#${tag}`}
                 className={isEditing ? "cursor-pointer hover:bg-state-error-subtle hover:text-state-error" : ""}
                 onClick={() => isEditing && removeTag(tag)}
                 title={isEditing ? "Clic para eliminar" : ""}
               />
             ))}
-            {data.tags.length === 0 && <span className="text-xs text-text-muted m-auto">Sin etiquetas</span>}
+            {localData.tags.length === 0 && <span className="text-xs text-text-muted m-auto">Sin etiquetas</span>}
           </div>
         </div>
 
       </div>
 
       <div className="w-full flex flex-col gap-4">
-        
+
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <h3 className="text-lg font-medium font-sans text-text-main">
-            Juegos en esta colección ({data.games.length})
+            Juegos en esta colección ({games.length})
           </h3>
           <div className="w-full sm:w-64">
-            <SearchBar 
-              variant="compact" 
-              placeholder="Buscar juego..." 
+            <SearchBar
+              variant="compact"
+              placeholder="Buscar juego..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -164,15 +187,15 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
 
         <div className="flex flex-col gap-2.5 max-h-125 overflow-y-auto pr-2">
           {filteredGames.length > 0 ? (
-            filteredGames.map((game, idx) => (
+            filteredGames.map((game) => (
               <GameListItem
-                key={idx}
-                variant="normal" 
+                key={game.id}
+                variant="normal"
                 title={game.name}
                 icon={game.iconType === 'brain' ? <Brain size={32} /> : <Package size={32} />}
                 initialXP={game.xp}
                 initialDifficulty={game.difficulty}
-                onDelete={() => console.log('Borrar juego', game.id)}
+                onDelete={() => onDeleteGame?.(game.id)}
                 onSave={(gameData) => console.log('Guardar config del juego', gameData)}
               />
             ))
@@ -183,16 +206,6 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
             </div>
           )}
         </div>
-        
-        {isEditing && (
-          <Button 
-            variant="secondary" 
-            icon={<Plus size={16} />} 
-            className="w-full border-dashed border-2 hover:bg-brand-surface"
-          >
-            Añadir nuevo juego a la colección
-          </Button>
-        )}
 
       </div>
 

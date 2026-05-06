@@ -1,6 +1,6 @@
 import React from 'react';
 
-export type BadgeVariant = 'green' | 'red' | 'gray' | 'blue' | 'yellow';
+export type BadgeVariant = 'green' | 'red' | 'gray' | 'brand' | 'yellow';
 
 interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
   label?: string; 
@@ -21,7 +21,7 @@ export const Badge: React.FC<BadgeProps> = ({
     yellow: "bg-state-warning-subtle text-state-warning",
     red: "bg-state-error-subtle text-state-error",      
     gray: "bg-state-info-subtle text-state-info",        
-    blue: "bg-brand-surface text-brand-primary"          
+    brand: "bg-brand-surface text-brand-primary"          
   };
 
   return (
