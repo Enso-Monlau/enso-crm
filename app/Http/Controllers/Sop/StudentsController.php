@@ -14,18 +14,18 @@ class StudentsController extends Controller
     public function index(Request $request)
     {
         $query = EnsoUser::query()
-            ->with(['activeRoleAssignation.role']);
+            ->with(['activeRoleAssignation.role'])
+            ->whereHas('activeRoleAssignation.role', function ($q) {
+                $q->where('name', 'student');
+            });
 
+        // Búsqueda por texto
         if ($search = $request->search) {
             $query->where(fn ($q) => $q
                 ->whereRaw("CONCAT(COALESCE(name,''), ' ', COALESCE(last_name_1,'')) ILIKE ?", ["%{$search}%"])
                 ->orWhere('email', 'ilike', "%{$search}%")
                 ->orWhere('dni',   'ilike', "%{$search}%")
             );
-        }
-
-        if ($role = $request->role) {
-            $query->whereHas('activeRoleAssignation.role', fn ($q) => $q->where('name', $role));
         }
 
         if ($request->status === 'inactive') {
@@ -35,7 +35,7 @@ class StudentsController extends Controller
         $users = $query->paginate(20);
 
         return Inertia::render('Sop/Cases/Students', [
-            'users'          => $users->map(fn ($u) => [
+            'students' => $users->getCollection()->map(fn ($u) => [
                 'id'         => (string) $u->id,
                 'name'       => $u->fullName(),
                 'dni'        => $u->dni ?? '',
@@ -45,11 +45,18 @@ class StudentsController extends Controller
                 'status'     => $u->deleted_at ? 'inactive' : 'active',
                 'lastAccess' => null,
             ]),
-            'pagination'     => $this->paginationMeta($users),
-            'filters'        => $request->only(['search', 'role', 'status']),
-            // value = slug para que coincida con lo que devuelve la API y el front compare correctamente
-            'availableRoles'        => EnsoRole::all()->map(fn ($r) => ['value' => $r->name, 'label' => $r->name]),
-            'availableRelationTypes' => DB::table('enso_relation_types')->get()->map(fn ($rt) => ['value' => (string) $rt->id, 'label' => $rt->type]),
+            'pagination' => $this->paginationMeta($users),
+            'filters'    => $request->only(['search', 'status']),
         ]);
+    }
+
+
+    protected function paginationMeta($paginator): array
+    {
+        return [
+            'currentPage' => $paginator->currentPage(),
+            'totalItems'  => $paginator->total(),
+            'pageSize'    => $paginator->perPage(),
+        ];
     }
 }
