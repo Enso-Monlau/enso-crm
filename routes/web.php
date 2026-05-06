@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\CollectionsController as AdminCollectionsControll
 use App\Http\Controllers\Admin\GamesController as AdminGamesController;
 use App\Http\Controllers\Sop\CollectionsController as SopCollectionsController;
 use App\Http\Controllers\Sop\GamesController as SopGamesController;
+use App\Http\Controllers\Sop\StudentsController as SopStudentsController;
 use App\Http\Controllers\Teacher\CollectionsController as TeacherCollectionsController;
 use App\Http\Controllers\Teacher\GamesController as TeacherGamesController;
 use App\Http\Controllers\Auth\AuthController;
@@ -120,9 +121,7 @@ Route::prefix('/sop')->name('sop.')->middleware(['auth', 'role:sop', 'slug:dashb
     ]))->name('calendar');
 
     Route::prefix('/cases')->name('cases.')->middleware('slug:support.manage')->group(function () {
-        Route::get('/students', fn() => Inertia::render('Sop/Cases/Students', [
-            'cases' => [],
-        ]))->name('students');
+        Route::get('/students', [SopStudentsController::class, 'index'])->name('students');
         Route::get('/groups', fn() => Inertia::render('Sop/Cases/Groups', [
             'groups' => [],
         ]))->name('groups');
