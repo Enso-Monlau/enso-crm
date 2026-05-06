@@ -12,6 +12,7 @@ import { SelectInput } from '@/Components/shared/SelectInput';
 import { Button } from '@/Components/ui/Button';
 import { AsyncOption } from '@/Components/shared/AsyncSelect';
 import { Head } from '@inertiajs/react';
+import { Card } from '@/Components/ui/Card';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -77,6 +78,11 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
         return res.json();
     };
 
+    const loadAdGroups = async (query: string): Promise<AsyncOption[]> => {
+        const res = await fetch(`/api/ad-groups/search?q=${encodeURIComponent(query)}`);
+        return res.json();
+    };
+
     return (
         <MainLayout>
             <Head title="Grupos" />
@@ -97,19 +103,6 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
                             placeholder="Buscar grupo..."
                         />
                     }
-                    filters={
-                        <SelectInput
-                            placeholder="Etapa"
-                            value={filters.stage ?? ''}
-                            onChange={(e) => applyFilter({ stage: e.target.value })}
-                            options={[
-                                { value: 'eso',   label: 'ESO'   },
-                                { value: 'fp',    label: 'FP'    },
-                                { value: 'brand', label: 'Brand' },
-                            ]}
-                            className="w-36"
-                        />
-                    }
                     actions={
                         <Button
                             icon={<Plus size={16} />}
@@ -121,7 +114,7 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
                     }
                 />
 
-                <div className="flex flex-col rounded-lg overflow-hidden border border-border-line">
+                <Card className='py-1 px-0'>
                     <GroupsTable
                         groups={ensoGroups}
                         role="admin"
@@ -134,7 +127,7 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
                         pageSize={pagination.pageSize}
                         onPageChange={(page) => applyFilter({ page: String(page) })}
                     />
-                </div>
+                </Card>
 
             </div>
 
@@ -146,6 +139,7 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
                     availableRoles={availableRoles}
                     availableTutors={availableTutors}
                     loadUsers={loadUsers}
+                    loadAdGroups={loadAdGroups}
                     onSave={handleSaveGroup}
                 />
             )}

@@ -14,7 +14,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   className = ''
 }) => {
   return (
-    <div className={`w-full flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-5 border-b border-border-line mb-6 ${className}`}>
+    <div className={`w-full flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-5 mb-6 ${className}`}>
       
       <div className="flex items-center gap-4">
         {action && (

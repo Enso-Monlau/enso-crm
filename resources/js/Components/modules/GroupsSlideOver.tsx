@@ -1,31 +1,38 @@
-import React, { useState } from 'react';
-import { SlideOver } from '../ui/SlideOver';
-import { Tabs } from '../shared/Tabs';
-import { TextInput } from '../ui/TextInput';
-import { SelectInput } from '../shared/SelectInput';
-import { Badge } from '../ui/Badge';
-import { Button } from '../ui/Button';
-import { AsyncSelect, AsyncOption } from '../shared/AsyncSelect';
+import React, { useState, useEffect } from "react";
+import { SlideOver } from "../ui/SlideOver";
+import { Tabs } from "../shared/Tabs";
+import { TextInput } from "../ui/TextInput";
+import { SelectInput } from "../shared/SelectInput";
+import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
+import { AsyncSelect, AsyncOption } from "../shared/AsyncSelect";
+import { SelectedItem } from "../shared/SelectedItem";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
-type GroupTab = 'info' | 'members' | 'role';
+type GroupTab = "general" | "members";
 
 export interface GroupSlideOverData {
     id: string;
     name: string;
-    stage: 'eso' | 'fp' | 'brand';
-    year: string;
     tutorIds: string[];
     tutors: { id: string; name: string }[];
     members: { id: string; name: string; email: string }[];
+    adGroupIds: string[];
+    adGroups: { id: string; name: string }[];
     roleId: string;
     roleName: string;
-    source: 'local' | 'ad';
+    source: "local" | "ad";
 }
 
-interface RoleOption  { value: string; label: string; }
-interface TutorOption { value: string; label: string; }
+interface RoleOption {
+    value: string;
+    label: string;
+}
+interface TutorOption {
+    value: string;
+    label: string;
+}
 
 interface GroupSlideOverProps {
     isOpen: boolean;
@@ -34,6 +41,7 @@ interface GroupSlideOverProps {
     availableRoles: RoleOption[];
     availableTutors: TutorOption[];
     loadUsers: (query: string) => Promise<AsyncOption[]>;
+    loadAdGroups: (query: string) => Promise<AsyncOption[]>;
     onSave: (data: GroupSlideOverData) => void;
 }
 
@@ -46,22 +54,20 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
     availableRoles,
     availableTutors,
     loadUsers,
+    loadAdGroups,
     onSave,
 }) => {
-    const [activeTab, setActiveTab] = useState<GroupTab>('info');
-    const [draft, setDraft]         = useState<GroupSlideOverData>(group);
+    const [activeTab, setActiveTab] = useState<GroupTab>("general");
+    const [draft, setDraft] = useState<GroupSlideOverData>(group);
 
-    const isAdGroup = group.source === 'ad';
-
-    React.useEffect(() => {
+    useEffect(() => {
         setDraft(group);
-        setActiveTab('info');
+        setActiveTab("general");
     }, [group.id, isOpen]);
 
     const tabs = [
-        { label: 'Info',     value: 'info'    },
-        { label: 'Miembros', value: 'members' },
-        { label: 'Rol',      value: 'role'    },
+        { label: "General", value: "general" },
+        { label: "Membresía", value: "members" },
     ];
 
     // ── Tutores ───────────────────────────────────────────────────────────────
@@ -73,7 +79,7 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
         setDraft((prev) => ({
             ...prev,
             tutorIds: [...prev.tutorIds, value],
-            tutors:   [...prev.tutors, { id: value, name: option.label }],
+            tutors: [...prev.tutors, { id: value, name: option.label }],
         }));
     };
 
@@ -81,11 +87,23 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
         setDraft((prev) => ({
             ...prev,
             tutorIds: prev.tutorIds.filter((tid) => tid !== id),
-            tutors:   prev.tutors.filter((t) => t.id !== id),
+            tutors: prev.tutors.filter((t) => t.id !== id),
         }));
     };
 
-    const unselectedTutors = availableTutors.filter((t) => !draft.tutorIds.includes(t.value));
+    const unselectedTutors = availableTutors.filter(
+        (t) => !draft.tutorIds.includes(t.value),
+    );
+
+    const handleSearchTutors = async (
+        query: string,
+    ): Promise<AsyncOption[]> => {
+        if (!query) return unselectedTutors;
+        const lowerQuery = query.toLowerCase();
+        return unselectedTutors.filter((tutor) =>
+            tutor.label.toLowerCase().includes(lowerQuery),
+        );
+    };
 
     // ── Miembros ──────────────────────────────────────────────────────────────
 
@@ -101,36 +119,50 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
         if (draft.members.some((m) => m.id === value)) return;
         setDraft((prev) => ({
             ...prev,
-            members: [...prev.members, {
-                id:    value,
-                name:  option.label,
-                email: (option.meta?.email as string) ?? '',
-            }],
+            members: [
+                ...prev.members,
+                {
+                    id: value,
+                    name: option.label,
+                    email: (option.meta?.email as string) ?? "",
+                },
+            ],
         }));
     };
+
+    // ── Grupos AD ─────────────────────────────────────────────────────────────
+
+    const handleAdGroupSelect = (value: string, option?: AsyncOption) => {
+        if (!value || !option) return;
+        if (draft.adGroupIds.includes(value)) return;
+        setDraft((prev) => ({
+            ...prev,
+            adGroupIds: [...prev.adGroupIds, value],
+            adGroups: [...prev.adGroups, { id: value, name: option.label }],
+        }));
+    };
+
+    const removeAdGroup = (id: string) => {
+        setDraft((prev) => ({
+            ...prev,
+            adGroupIds: prev.adGroupIds.filter((gid) => gid !== id),
+            adGroups: prev.adGroups.filter((g) => g.id !== id),
+        }));
+    };
+
+    // ── Guardar ───────────────────────────────────────────────────────────────
 
     const handleSave = () => {
         onSave(draft);
         onClose();
     };
 
-    const adBanner = (
-        <div className="px-4 py-3 bg-state-info-subtle rounded-lg text-sm text-state-info">
-            Este grupo se sincroniza desde Azure AD y es de solo lectura.
-        </div>
-    );
-
     return (
         <SlideOver
             isOpen={isOpen}
             onClose={onClose}
-            title={
-                <div className="flex items-center gap-2">
-                    <span>{draft.name}</span>
-                    {isAdGroup && <Badge label="Azure AD" variant="blue" withDot={false} />}
-                </div>
-            }
-            description={isAdGroup ? 'Sincronizado desde Azure AD — solo lectura' : 'Grupo propio de ensō'}
+            title={draft.name || "Nuevo grupo"}
+            description="Gestión del grupo de ensō"
             width="lg"
             headerTabs={
                 <Tabs
@@ -140,185 +172,141 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                 />
             }
             footer={
-                !isAdGroup ? (
-                    <>
-                        <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-                        <Button onClick={handleSave}>Guardar cambios</Button>
-                    </>
-                ) : (
-                    <Button variant="ghost" onClick={onClose}>Cerrar</Button>
-                )
+                <>
+                    <Button variant="ghost" onClick={onClose}>
+                        Cancelar
+                    </Button>
+                    <Button onClick={handleSave}>Guardar cambios</Button>
+                </>
             }
         >
-
-            {/* ── Tab Info ── */}
-            {activeTab === 'info' && (
-                <div className="flex flex-col gap-5">
-                    {isAdGroup && adBanner}
-
+            {/* ── Tab General ── */}
+            {activeTab === "general" && (
+                <div className="flex flex-col gap-6">
                     <TextInput
                         label="Nombre del grupo"
                         value={draft.name}
-                        onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                        disabled={isAdGroup}
+                        onChange={(e) =>
+                            setDraft({ ...draft, name: e.target.value })
+                        }
                     />
 
+                    {/* Rol del Grupo */}
                     <SelectInput
-                        label="Etapa"
-                        value={draft.stage}
-                        onChange={(e) => setDraft({ ...draft, stage: e.target.value as GroupSlideOverData['stage'] })}
-                        options={[
-                            { value: 'eso',   label: 'ESO'   },
-                            { value: 'fp',    label: 'FP'    },
-                            { value: 'brand', label: 'Brand' },
-                        ]}
-                        disabled={isAdGroup}
+                        label="Rol del grupo"
+                        placeholder="Selecciona un rol..."
+                        options={availableRoles}
+                        value={draft.roleId}
+                        onChange={(e) =>
+                            setDraft({ ...draft, roleId: e.target.value })
+                        }
                     />
 
-                    <TextInput
-                        label="Año académico"
-                        value={draft.year}
-                        placeholder="ej: 2024/2025"
-                        onChange={(e) => setDraft({ ...draft, year: e.target.value })}
-                        disabled={isAdGroup}
-                    />
-
-                    {/* ── Tutores responsables (múltiple) ── */}
+                    {/* Tutores responsables */}
                     <div className="flex flex-col gap-2">
-                        <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">
+                        <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">
                             Tutores responsables ({draft.tutors.length})
                         </span>
 
-                        {!isAdGroup && unselectedTutors.length > 0 && (
-                            <SelectInput
-                                placeholder="Añadir responsable..."
-                                value=""
-                                options={unselectedTutors}
-                                onChange={(e) => addTutor(e.target.value)}
-                            />
+                        {unselectedTutors.length > 0 && (
+                            <div className="mb-2 z-10 relative">
+                                <AsyncSelect
+                                    placeholder="Buscar y añadir responsable..."
+                                    loadOptions={handleSearchTutors}
+                                    value=""
+                                    onChange={(value) => {
+                                        if (value) addTutor(value);
+                                    }}
+                                />
+                            </div>
                         )}
 
                         <div className="flex flex-col gap-1.5">
                             {draft.tutors.length > 0 ? (
                                 draft.tutors.map((tutor) => (
-                                    <div
+                                    <SelectedItem
                                         key={tutor.id}
-                                        className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-bg-card border border-border-line"
-                                    >
-                                        <span className="text-sm font-medium text-text-main truncate">
-                                            {tutor.name}
-                                        </span>
-                                        {!isAdGroup && (
-                                            <button
-                                                type="button"
-                                                onClick={() => removeTutor(tutor.id)}
-                                                className="text-xs text-text-muted hover:text-state-error transition-colors px-2 py-1 shrink-0"
-                                            >
-                                                Quitar
-                                            </button>
-                                        )}
-                                    </div>
+                                        title={tutor.name}
+                                        onRemove={() => removeTutor(tutor.id)}
+                                    />
                                 ))
                             ) : (
-                                <p className="text-sm text-text-muted italic">Sin responsables asignados</p>
+                                <p className="text-sm text-text-muted italic font-sans py-2">
+                                    Sin responsables asignados
+                                </p>
                             )}
                         </div>
                     </div>
                 </div>
             )}
 
-            {/* ── Tab Miembros ── */}
-            {activeTab === 'members' && (
-                <div className="flex flex-col gap-5">
-                    {isAdGroup && adBanner}
+            {/* ── Tab Membresía (Grupos AD + Miembros Directos) ── */}
+            {activeTab === "members" && (
+                <div className="flex flex-col gap-8">
+                    {/* Sección: Grupos AD */}
+                    <div className="flex flex-col gap-4">
+                        <div className="px-4 py-3 bg-state-info-subtle rounded-lg outline-1 -outline-offset-1 outline-border-line text-sm text-text-main font-sans">
+                            Los grupos AD vinculados heredan su membresía de
+                            Azure. Los usuarios de estos grupos quedarán
+                            asociados automáticamente a este grupo ensō al
+                            iniciar sesión.
+                        </div>
 
-                    {!isAdGroup && (
+                        <div className="flex flex-col gap-2">
+                            <AsyncSelect
+                                label={`Grupos AD vinculados (${draft.adGroups.length})`}
+                                placeholder="Buscar grupo AD por nombre..."
+                                loadOptions={loadAdGroups}
+                                value=""
+                                onChange={handleAdGroupSelect}
+                            />
+
+                            {draft.adGroups.length > 0 && (
+                                <div className="flex flex-col gap-1.5 mt-1">
+                                    {draft.adGroups.map((adGroup) => (
+                                        <SelectedItem
+                                            key={adGroup.id}
+                                            title={adGroup.name}
+                                            badge={<Badge label="Azure AD" variant="gray" withDot={false} />}
+                                            onRemove={() => removeAdGroup(adGroup.id)}
+                                        />
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="h-px w-full bg-border-line" />
+
+                    {/* Sección: Miembros Locales */}
+                    <div className="flex flex-col gap-2">
                         <AsyncSelect
-                            label="Añadir miembro"
+                            label={`Miembros directos (${draft.members.length})`}
                             placeholder="Buscar usuario por nombre o email..."
                             loadOptions={loadUsers}
                             value=""
                             onChange={handleUserSelect}
                         />
-                    )}
 
-                    <div className="flex flex-col gap-2">
-                        <p className="text-xs font-semibold text-text-muted uppercase tracking-wider">
-                            Miembros ({draft.members.length})
-                        </p>
-                        <div className="flex flex-col gap-1.5 max-h-96 overflow-y-auto">
-                            {draft.members.length > 0 ? (
-                                draft.members.map((member) => (
-                                    <div
+                        {draft.members.length > 0 ? (
+                            <div className="flex flex-col gap-1.5 max-h-96 overflow-y-auto mt-1">
+                                {draft.members.map((member) => (
+                                    <SelectedItem
                                         key={member.id}
-                                        className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-bg-card border border-border-line"
-                                    >
-                                        <div className="flex flex-col min-w-0">
-                                            <span className="text-sm font-medium text-text-main truncate">
-                                                {member.name}
-                                            </span>
-                                            <span className="text-xs text-text-muted truncate">
-                                                {member.email}
-                                            </span>
-                                        </div>
-                                        {!isAdGroup && (
-                                            <button
-                                                type="button"
-                                                onClick={() => removeMember(member.id)}
-                                                className="text-xs text-text-muted hover:text-state-error transition-colors px-2 py-1 shrink-0"
-                                            >
-                                                Quitar
-                                            </button>
-                                        )}
-                                    </div>
-                                ))
-                            ) : (
-                                <p className="text-sm text-text-muted italic">Sin miembros</p>
-                            )}
-                        </div>
+                                        title={member.name}
+                                        subtitle={member.email}
+                                        onRemove={() => removeMember(member.id)}
+                                    />
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-sm text-text-muted italic font-sans py-2">
+                                Sin miembros directos asignados
+                            </p>
+                        )}
                     </div>
                 </div>
             )}
-
-            {/* ── Tab Rol ── */}
-            {activeTab === 'role' && (
-                <div className="flex flex-col gap-3">
-                    {isAdGroup && adBanner}
-                    <p className="text-sm text-text-muted">
-                        Selecciona el rol que tendrán los miembros de este grupo en ensō.
-                    </p>
-                    <div className="flex flex-col gap-2">
-                        {availableRoles.map((role) => (
-                            <label
-                                key={role.value}
-                                className={`
-                                    flex items-center gap-3 px-4 py-3 rounded-lg
-                                    outline -outline-offset-1 transition-colors
-                                    ${isAdGroup ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}
-                                    ${draft.roleId === role.value
-                                        ? 'bg-brand-surface outline-brand-primary'
-                                        : 'bg-bg-card outline-border-line hover:bg-bg-app'
-                                    }
-                                `}
-                            >
-                                <input
-                                    type="radio"
-                                    name="group-role"
-                                    value={role.value}
-                                    checked={draft.roleId === role.value}
-                                    onChange={() => !isAdGroup && setDraft({ ...draft, roleId: role.value })}
-                                    disabled={isAdGroup}
-                                    className="accent-brand-primary"
-                                />
-                                <span className="text-sm font-medium text-text-main">
-                                    {role.label}
-                                </span>
-                            </label>
-                        ))}
-                    </div>
-                </div>
-            )}
-
         </SlideOver>
     );
 };

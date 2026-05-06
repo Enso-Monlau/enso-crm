@@ -2,7 +2,6 @@ import React from 'react';
 import { Pencil, Trash2, Sun, Cloud } from 'lucide-react';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../ui/Table';
 import { Button } from '../ui/Button';
-import { Tag } from '../ui/Tag';
 import { Badge } from '../ui/Badge';
 import { IconWrapper } from '../ui/IconWrapper';
 
@@ -11,8 +10,6 @@ export interface GroupData {
     name: string;
     source?: 'local' | 'ad';
     tutorName?: string;
-    stage?: 'eso' | 'fp' | 'brand';
-    year?: string;
     studentsCount?: number;
     risk?: { low: number; high: number; medium: number };
     climate?: 'sunny' | 'cloudy' | 'rainy';
@@ -35,14 +32,12 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, 
             <TableHeader>
                 <TableRow>
                     {isAdmin && <TableHead className="w-20">ID</TableHead>}
-                    <TableHead sortable className={isAdmin ? 'w-32' : 'w-40'}>Grupo</TableHead>
+                    <TableHead sortable>Grupo</TableHead>
 
                     {isAdmin ? (
                         <>
-                            <TableHead sortable>Tutor</TableHead>
-                            <TableHead>Etapa</TableHead>
-                            <TableHead sortable>Año</TableHead>
-                            <TableHead sortable>Alumnos</TableHead>
+                            <TableHead sortable>Responsables</TableHead>
+                            <TableHead sortable className="w-24 text-right">Alumnos</TableHead>
                         </>
                     ) : (
                         <>
@@ -73,19 +68,10 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, 
 
                         {isAdmin ? (
                             <>
-                                <TableCell className="text-text-body">
-                                    {group.tutorName ?? '—'}
+                                <TableCell className="text-text-body text-sm">
+                                    {group.tutorName ?? <span className="text-text-muted italic">Sin asignar</span>}
                                 </TableCell>
-                                <TableCell>
-                                    {group.stage
-                                        ? <Tag label={group.stage.toUpperCase()} theme={group.stage === 'brand' ? 'default' : group.stage} />
-                                        : <span className="text-text-muted text-xs">—</span>
-                                    }
-                                </TableCell>
-                                <TableCell className="text-text-body">
-                                    {group.year ?? '—'}
-                                </TableCell>
-                                <TableCell className="text-text-body font-medium">
+                                <TableCell className="text-text-body text-sm text-right">
                                     {group.studentsCount ?? 0}
                                 </TableCell>
                             </>
@@ -122,13 +108,15 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, 
                                     aria-label="Editar"
                                     onClick={() => onEdit?.(group.id)}
                                 />
-                                <Button
-                                    variant="icon-only"
-                                    icon={<Trash2 size={16} />}
-                                    className="text-state-error hover:bg-state-error-subtle/50"
-                                    aria-label="Eliminar"
-                                    onClick={() => onDelete?.(group.id)}
-                                />
+                                {isAdmin && (
+                                    <Button
+                                        variant="icon-only"
+                                        icon={<Trash2 size={16} />}
+                                        className="text-state-error hover:bg-state-error-subtle/50"
+                                        aria-label="Eliminar"
+                                        onClick={() => onDelete?.(group.id)}
+                                    />
+                                )}
                             </div>
                         </TableCell>
 
@@ -138,7 +126,7 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, 
                 {groups.length === 0 && (
                     <TableRow>
                         <TableCell
-                            colSpan={isAdmin ? 7 : 6}
+                            colSpan={isAdmin ? 5 : 6}
                             className="py-12 text-center text-text-muted text-sm italic"
                         >
                             No hay grupos

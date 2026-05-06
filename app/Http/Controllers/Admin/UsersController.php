@@ -162,17 +162,10 @@ class UsersController extends Controller
                 }
             }
 
-            // Grupos administrados (solo profesor — teacher_id FK en enso_groups)
+            // Grupos administrados (profesor — tabla pivot enso_group_teachers)
             if (isset($data['managedGroups'])) {
-                $managedIds = collect($data['managedGroups'])->pluck('id');
-                // Quitar responsabilidad de grupos que ya no están en la lista
-                \App\Models\EnsoGroup::where('teacher_id', $id)
-                    ->whereNotIn('id', $managedIds)
-                    ->update(['teacher_id' => null]);
-                // Asignar responsabilidad a los grupos de la lista
-                if ($managedIds->isNotEmpty()) {
-                    \App\Models\EnsoGroup::whereIn('id', $managedIds)->update(['teacher_id' => $id]);
-                }
+                $managedIds = collect($data['managedGroups'])->pluck('id')->map(fn($v) => (int) $v)->all();
+                $user->managedGroups()->sync($managedIds);
             }
 
             // Tutores (el usuario editado es alumno)

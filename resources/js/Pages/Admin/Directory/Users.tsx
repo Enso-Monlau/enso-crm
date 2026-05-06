@@ -12,6 +12,7 @@ import { SelectInput } from '@/Components/shared/SelectInput';
 import { Button } from '@/Components/ui/Button';
 import { AsyncOption } from '@/Components/shared/AsyncSelect';
 import { Head } from '@inertiajs/react';
+import { Card } from '@/Components/ui/Card';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -131,6 +132,7 @@ export default function Users({ users, pagination, filters, availableRoles, avai
                                     { value: 'sop',     label: 'SOP'       },
                                     { value: 'teacher', label: 'Profesor'  },
                                     { value: 'student', label: 'Alumno'    },
+                                    { value: 'tutor',   label: 'Tutor'    },
                                 ]}
                                 className="w-36"
                             />
@@ -167,7 +169,7 @@ export default function Users({ users, pagination, filters, availableRoles, avai
                     }
                 />
 
-                <div className="bg-bg-card rounded-xl outline-1 -outline-offset-1 outline-border-line shadow-sm overflow-hidden flex flex-col">
+                <Card className='py-1 px-0'>
                         <UsersTable
                         users={users}
                         role="admin"
@@ -180,7 +182,7 @@ export default function Users({ users, pagination, filters, availableRoles, avai
                         pageSize={pagination.pageSize}
                         onPageChange={(page) => applyFilter({ page: String(page) })}
                     />
-                </div>
+                </Card>
 
             </div>
 
