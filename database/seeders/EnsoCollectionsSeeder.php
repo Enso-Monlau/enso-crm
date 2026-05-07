@@ -14,10 +14,12 @@ class EnsoCollectionsSeeder extends Seeder
             [
                 'name' => 'Colección Abril 2026',
                 'description' => 'Colección para los alumnos de 1ESO',
+                'due_date' => '2026-04-30 23:59:59',
             ],
             [
                 'name' => 'Colección Evaluación Inicial',
                 'description' => 'Colección para los alumnos de la ESO',
+                'due_date' => '2026-04-30 23:59:59',
             ]
         ];
 
