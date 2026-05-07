@@ -1,13 +1,18 @@
 import { useState } from 'react';
 import { WordsBox } from '@/Components/games/language/WordsBox';
 import { KnownWords } from '@/Components/games/language/KnownWords';
+import { FonologiaGame } from '@/Components/games/language/Fonologiagame';
 import { LexicalDecision } from '@/Components/games/language/LexicalDecision';
+import {RANGame} from '@/Components/games/language/RAN'
 import { GoNoGo } from '@/Components/games/attention/Gonogo';
+import { StopSignal } from '@/Components/games/attention/StopSignal';
 import { SustainedAttention } from '@/Components/games/attention/SustainedAttention';
 import {TowerOfHanoi} from "@/Components/games/planning/TowerOfHanoi";
 import { LogicalSequences } from '@/Components/games/planning/LogicalSequences';
 import { TrailMaking } from '@/Components/games/planning/TrailMaking';
+import { HiddenRule } from '@/Components/games/planning/HiddenRule';
 import { ReverseSequence } from '@/Components/games/memory/ReverseSequence';
+import  { VisualMemory } from "@/Components/games/memory/VisualMemory";
 import { Ubongo } from '@/Components/games/visuospatial/Ubongo';
 import { Cube3D } from '@/Components/games/visuospatial/Cube3d';
 import { NBack } from '@/Components/games/memory/Nback';
@@ -17,10 +22,10 @@ import { ColorDiscrimination } from '@/Components/games/visuospatial/ColorDiscri
 
 
 const GAME_CATEGORIES = {
-    Lenguaje:     { WordsBox, KnownWords, LexicalDecision },
-    Atención:     { GoNoGo, SustainedAttention },
-    Planificacion:{ TowerOfHanoi, LogicalSequences, TrailMaking },
-    Memoria:      { ReverseSequence,
+    Lenguaje:     { WordsBox, KnownWords, LexicalDecision, FonologiaGame, RANGame},
+    Atención:     { GoNoGo, SustainedAttention, StopSignal },
+    Planificacion:{ TowerOfHanoi, LogicalSequences, TrailMaking, HiddenRule },
+    Memoria:      { ReverseSequence,VisualMemory,
         //NBack
         },
     Visuoespacial: { Ubongo, ColorDiscrimination, Cube3D},
