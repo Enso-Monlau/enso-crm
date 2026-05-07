@@ -169,11 +169,8 @@ Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher',
 
     Route::prefix('/collections')->name('collections.')->middleware('slug:collections.manage')->group(function () {
         Route::get('/', [TeacherCollectionsController::class, 'index'])->name('index');
-        Route::get('/create', [TeacherCollectionsController::class, 'create'])->name('create');
         Route::get('/{id}/edit', [TeacherCollectionsController::class, 'edit'])->name('edit');
-        Route::post('/', [TeacherCollectionsController::class, 'store'])->name('store');
         Route::put('/{id}', [TeacherCollectionsController::class, 'update'])->name('update');
-        Route::delete('/{id}', [TeacherCollectionsController::class, 'destroy'])->name('destroy');
     });
 });
 

@@ -139,13 +139,6 @@ export const GameListItem: React.FC<GameListItemProps> = ({
             >
               Delete
             </Button>
-            <Button 
-              variant="primary" 
-              icon={<Save size={16} />} 
-              onClick={() => onSave?.({ difficulty, initialRange, initialDuration, initialXP })}
-            >
-              Save Changes
-            </Button>
           </div>
 
         </div>
