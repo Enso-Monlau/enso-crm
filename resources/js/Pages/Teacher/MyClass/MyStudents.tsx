@@ -113,7 +113,6 @@ export default function MyStudents({ students, pagination, filters }: Props) {
                         users={students}
                         role="teacher"
                         onView={handleViewStudent}
-                        onEdit={(id) => router.get(`/teacher/students/${id}/edit`)}
                     />
                     <Pagination
                         currentPage={pagination.currentPage}

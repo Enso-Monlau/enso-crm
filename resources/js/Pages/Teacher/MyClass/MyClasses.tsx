@@ -60,13 +60,6 @@ export default function MyClasses({
             });
     };
 
-    const handleSaveGroup = (data: GroupSlideOverData) => {
-        router.put(`/teacher/classes/${data.id}`, data as any, {
-            preserveState: true,
-            onSuccess: () => setSlideOverOpen(false),
-        });
-    };
-
     const loadUsers = async (query: string): Promise<AsyncOption[]> => {
         const res = await fetch(
             `/api/users/search?q=${encodeURIComponent(query)}`,
@@ -120,7 +113,7 @@ export default function MyClasses({
                     availableTutors={availableTutors}
                     loadUsers={loadUsers}
                     loadAdGroups={loadAdGroups}
-                    onSave={handleSaveGroup}
+                    readOnly
                 />
             )}
         </MainLayout>

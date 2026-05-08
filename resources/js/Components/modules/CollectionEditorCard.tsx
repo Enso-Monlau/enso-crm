@@ -30,6 +30,7 @@ interface CollectionEditorCardProps {
   games: CollectionGame[];
   onChange: (data: CollectionMeta) => void;
   onDeleteGame?: (gameId: string) => void;
+  readOnly?: boolean;
   className?: string;
 }
 
@@ -38,6 +39,7 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
   games,
   onChange,
   onDeleteGame,
+  readOnly = false,
   className = ''
 }) => {
   const [isEditing, setIsEditing] = useState(false);
@@ -85,15 +87,17 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
         <div className="flex justify-between items-start">
           <Badge variant="blue" label="Colección" withDot={false} />
 
-          {!isEditing ? (
-            <Button variant="ghost" icon={<Pencil size={16} />} onClick={handleEdit}>
-              Editar Info
-            </Button>
-          ) : (
-            <div className="flex gap-2">
-              <Button variant="ghost" icon={<X size={16} />} onClick={handleCancel}>Cancelar</Button>
-              <Button variant="primary" icon={<Save size={16} />} onClick={handleConfirm}>Confirmar</Button>
-            </div>
+          {!readOnly && (
+            !isEditing ? (
+              <Button variant="ghost" icon={<Pencil size={16} />} onClick={handleEdit}>
+                Editar Info
+              </Button>
+            ) : (
+              <div className="flex gap-2">
+                <Button variant="ghost" icon={<X size={16} />} onClick={handleCancel}>Cancelar</Button>
+                <Button variant="primary" icon={<Save size={16} />} onClick={handleConfirm}>Confirmar</Button>
+              </div>
+            )
           )}
         </div>
 

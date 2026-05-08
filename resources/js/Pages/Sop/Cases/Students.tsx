@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { router, Head } from '@inertiajs/react';
+import { ClipboardList, BarChart2 } from 'lucide-react';
 import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { TableToolbar } from '@/Components/shared/TableToolbar';
@@ -15,6 +16,7 @@ import { Pagination } from '@/Components/shared/Pagination';
 import { SearchBar } from '@/Components/shared/SearchBar';
 import { SelectInput } from '@/Components/shared/SelectInput';
 import { Card } from '@/Components/ui/Card';
+import { Button } from '@/Components/ui/Button';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -103,7 +105,27 @@ export default function Students({ students, pagination, filters }: Props) {
 
             <PageHeader
                 title="Estudiantes"
-                description="Seguimiento individual del studentado"
+                description="Seguimiento individual del alumnado"
+                actions={
+                    <div className="flex gap-2">
+                        {/* TODO: implementar vista SOP Tracking */}
+                        <Button
+                            variant="ghost"
+                            icon={<ClipboardList size={16} />}
+                            onClick={() => alert('TODO: SOP Tracking — pendiente de implementar')}
+                        >
+                            SOP Tracking
+                        </Button>
+                        {/* TODO: implementar vista Game Sessions */}
+                        <Button
+                            variant="ghost"
+                            icon={<BarChart2 size={16} />}
+                            onClick={() => alert('TODO: Game Sessions — pendiente de implementar')}
+                        >
+                            Game Sessions
+                        </Button>
+                    </div>
+                }
             />
 
             <div className="flex flex-col gap-4">

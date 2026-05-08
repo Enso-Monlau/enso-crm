@@ -42,7 +42,8 @@ interface GroupSlideOverProps {
     availableTutors: TutorOption[];
     loadUsers: (query: string) => Promise<AsyncOption[]>;
     loadAdGroups: (query: string) => Promise<AsyncOption[]>;
-    onSave: (data: GroupSlideOverData) => void;
+    onSave?: (data: GroupSlideOverData) => void;
+    readOnly?: boolean;
 }
 
 // ─── Componente ───────────────────────────────────────────────────────────────
@@ -56,6 +57,7 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
     loadUsers,
     loadAdGroups,
     onSave,
+    readOnly = false,
 }) => {
     const [activeTab, setActiveTab] = useState<GroupTab>("general");
     const [draft, setDraft] = useState<GroupSlideOverData>(group);
@@ -153,7 +155,7 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
     // ── Guardar ───────────────────────────────────────────────────────────────
 
     const handleSave = () => {
-        onSave(draft);
+        onSave?.(draft);
         onClose();
     };
 
@@ -172,12 +174,14 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                 />
             }
             footer={
-                <>
-                    <Button variant="ghost" onClick={onClose}>
-                        Cancelar
-                    </Button>
-                    <Button onClick={handleSave}>Guardar cambios</Button>
-                </>
+                readOnly ? (
+                    <Button variant="ghost" onClick={onClose}>Cerrar</Button>
+                ) : (
+                    <>
+                        <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+                        <Button onClick={handleSave}>Guardar cambios</Button>
+                    </>
+                )
             }
         >
             {/* ── Tab General ── */}
@@ -189,6 +193,7 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                         onChange={(e) =>
                             setDraft({ ...draft, name: e.target.value })
                         }
+                        disabled={readOnly}
                     />
 
                     {/* Rol del Grupo */}
@@ -200,6 +205,7 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                         onChange={(e) =>
                             setDraft({ ...draft, roleId: e.target.value })
                         }
+                        disabled={readOnly}
                     />
 
                     {/* Tutores responsables */}
@@ -208,7 +214,7 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                             Tutores responsables ({draft.tutors.length})
                         </span>
 
-                        {unselectedTutors.length > 0 && (
+                        {!readOnly && unselectedTutors.length > 0 && (
                             <div className="mb-2 z-10 relative">
                                 <AsyncSelect
                                     placeholder="Buscar y añadir responsable..."
@@ -227,7 +233,7 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                                     <SelectedItem
                                         key={tutor.id}
                                         title={tutor.name}
-                                        onRemove={() => removeTutor(tutor.id)}
+                                        onRemove={() => !readOnly && removeTutor(tutor.id)}
                                     />
                                 ))
                             ) : (
@@ -253,13 +259,20 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                         </div>
 
                         <div className="flex flex-col gap-2">
-                            <AsyncSelect
-                                label={`Grupos AD vinculados (${draft.adGroups.length})`}
-                                placeholder="Buscar grupo AD por nombre..."
-                                loadOptions={loadAdGroups}
-                                value=""
-                                onChange={handleAdGroupSelect}
-                            />
+                            {!readOnly && (
+                                <AsyncSelect
+                                    label={`Grupos AD vinculados (${draft.adGroups.length})`}
+                                    placeholder="Buscar grupo AD por nombre..."
+                                    loadOptions={loadAdGroups}
+                                    value=""
+                                    onChange={handleAdGroupSelect}
+                                />
+                            )}
+                            {readOnly && (
+                                <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">
+                                    Grupos AD vinculados ({draft.adGroups.length})
+                                </span>
+                            )}
 
                             {draft.adGroups.length > 0 && (
                                 <div className="flex flex-col gap-1.5 mt-1">
@@ -268,7 +281,7 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                                             key={adGroup.id}
                                             title={adGroup.name}
                                             badge={<Badge label="Azure AD" variant="gray" withDot={false} />}
-                                            onRemove={() => removeAdGroup(adGroup.id)}
+                                            onRemove={() => !readOnly && removeAdGroup(adGroup.id)}
                                         />
                                     ))}
                                 </div>
@@ -280,13 +293,20 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
 
                     {/* Sección: Miembros Locales */}
                     <div className="flex flex-col gap-2">
-                        <AsyncSelect
-                            label={`Miembros directos (${draft.members.length})`}
-                            placeholder="Buscar usuario por nombre o email..."
-                            loadOptions={loadUsers}
-                            value=""
-                            onChange={handleUserSelect}
-                        />
+                        {!readOnly && (
+                            <AsyncSelect
+                                label={`Miembros directos (${draft.members.length})`}
+                                placeholder="Buscar usuario por nombre o email..."
+                                loadOptions={loadUsers}
+                                value=""
+                                onChange={handleUserSelect}
+                            />
+                        )}
+                        {readOnly && (
+                            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">
+                                Miembros directos ({draft.members.length})
+                            </span>
+                        )}
 
                         {draft.members.length > 0 ? (
                             <div className="flex flex-col gap-1.5 max-h-96 overflow-y-auto mt-1">
@@ -295,7 +315,7 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                                         key={member.id}
                                         title={member.name}
                                         subtitle={member.email}
-                                        onRemove={() => removeMember(member.id)}
+                                        onRemove={() => !readOnly && removeMember(member.id)}
                                     />
                                 ))}
                             </div>
