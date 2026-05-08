@@ -95,4 +95,82 @@ class CalendarController extends Controller
             'currentYear' => (int) $year,
         ]);
     }
+
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'title' => 'required|string|max:255',
+            'startDate' => 'required|date',
+            'startTime' => 'required',
+            'endDate' => 'required|date|after_or_equal:startDate',
+            'endTime' => 'required|after_or_equal:startTime',
+            'attendees' => 'nullable|array',
+        ]);
+
+        $start_time = Carbon::parse($data['startDate'] . ' ' . $data['startTime']);
+        $end_time = Carbon::parse($data['endDate'] . ' ' . $data['endTime']);
+
+        DB::transaction(function () use ($data, $start_time, $end_time) {
+            $appointment = EnsoAppointment::create([
+                'title' => $data['title'],
+                'start_time' => $start_time,
+                'end_time' => $end_time,
+            ]);
+
+            if (!empty($data['attendees'])) {
+                // Extraemos solo el ID ('value') de cada objeto de asistente
+                $attendeeIds = collect($data['attendees'])->map(function ($user) {
+                    return is_array($user) ? $user['id'] : $user;
+                })->filter()->values();
+
+                $appointment->attendees()->sync($attendeeIds);
+            }
+        });
+
+        return back();
+    }
+
+    public function update(Request $request, $id)
+    {
+        // $data = $request->validate([
+        //     'title' => 'required|string|max:255',
+        //     'startDate' => 'required|date',
+        //     'startTime' => 'required',
+        //     'endDate' => 'required|date|after_or_equal:startDate',
+        //     'endTime' => 'required',
+        //     'attendees' => 'nullable|array',
+        // ]);
+
+        // $start_time = Carbon::parse($data['startDate'] . ' ' . $data['startTime']);
+        // $end_time = Carbon::parse($data['endDate'] . ' ' . $data['endTime']);
+
+        // DB::transaction(function () use ($id, $data, $start_time, $end_time) {
+        //     $appointment = EnsoAppointment::findOrFail($id);
+        //     $appointment->update([
+        //         'title' => $data['title'],
+        //         'start_time' => $start_time,
+        //         'end_time' => $end_time,
+        //     ]);
+
+        //     if (isset($data['attendees'])) {
+        //         $attendeeIds = collect($data['attendees'])->map(function ($user) {
+        //             return is_array($user) ? $user['id'] : $user;
+        //         })->filter()->values();
+
+        //         $appointment->attendees()->sync($attendeeIds);
+        //     } else {
+        //         $appointment->attendees()->sync([]);
+        //     }
+        // });
+
+        // return back();
+    }
+
+    public function destroy($id)
+    {
+        $appointment = EnsoAppointment::findOrFail($id);
+        $appointment->delete();
+        return back();
+    }
 }

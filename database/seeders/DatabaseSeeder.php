@@ -21,5 +21,6 @@ class DatabaseSeeder extends Seeder
         $this->call(EnsoSopTrackingSeeder::class);
         $this->call(EnsoGamesSessionsSeeder::class);
         $this->call(EnsoAppointmentsSeeder::class);
+        $this->call(EnsoApptUserSeeder::class);
     }
 }
