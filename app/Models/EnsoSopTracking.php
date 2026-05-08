@@ -19,6 +19,10 @@ class EnsoSopTracking extends Model
         'notes',
     ];
 
+    protected $casts = [
+        'tracking_date' => 'datetime',
+    ];
+
     public $timestamps = true;
 
     public function ensoUser(): BelongsTo{

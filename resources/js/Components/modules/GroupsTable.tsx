@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pencil, Trash2, Sun, Cloud } from 'lucide-react';
+import { Eye, Pencil, Trash2, Sun, Cloud } from 'lucide-react';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../ui/Table';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
@@ -13,7 +13,6 @@ export interface GroupData {
     studentsCount?: number;
     risk?: { low: number; high: number; medium: number };
     climate?: 'sunny' | 'cloudy' | 'rainy';
-    intervention?: string;
 }
 
 interface GroupsTableProps {
@@ -24,7 +23,7 @@ interface GroupsTableProps {
     onView?: (id: string) => void;
 }
 
-export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, onDelete }) => {
+export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, onDelete, onView }) => {
     const isAdmin = role === 'admin';
 
     return (
@@ -44,7 +43,6 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, 
                             <TableHead sortable>Alumnos</TableHead>
                             <TableHead>Riesgo</TableHead>
                             <TableHead className="text-center">Clima</TableHead>
-                            <TableHead>Intervención</TableHead>
                         </>
                     )}
 
@@ -94,27 +92,33 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, 
                                         theme="info"
                                     />
                                 </TableCell>
-                                <TableCell>
-                                    <Badge label={group.intervention ?? 'Al día'} variant="green" withDot />
-                                </TableCell>
                             </>
                         )}
 
                         <TableCell>
                             <div className="flex items-center justify-end gap-2">
-                                <Button
-                                    variant="icon-only"
-                                    icon={<Pencil size={16} />}
-                                    aria-label="Editar"
-                                    onClick={() => onEdit?.(group.id)}
-                                />
-                                {isAdmin && (
+                                {isAdmin ? (
+                                    <>
+                                        <Button
+                                            variant="icon-only"
+                                            icon={<Pencil size={16} />}
+                                            aria-label="Editar"
+                                            onClick={() => onEdit?.(group.id)}
+                                        />
+                                        <Button
+                                            variant="icon-only"
+                                            icon={<Trash2 size={16} />}
+                                            className="text-state-error hover:bg-state-error-subtle/50"
+                                            aria-label="Eliminar"
+                                            onClick={() => onDelete?.(group.id)}
+                                        />
+                                    </>
+                                ) : (
                                     <Button
                                         variant="icon-only"
-                                        icon={<Trash2 size={16} />}
-                                        className="text-state-error hover:bg-state-error-subtle/50"
-                                        aria-label="Eliminar"
-                                        onClick={() => onDelete?.(group.id)}
+                                        icon={<Eye size={16} />}
+                                        aria-label="Ver grupo"
+                                        onClick={() => onView?.(group.id)}
                                     />
                                 )}
                             </div>
@@ -126,7 +130,7 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, 
                 {groups.length === 0 && (
                     <TableRow>
                         <TableCell
-                            colSpan={isAdmin ? 5 : 6}
+                            colSpan={isAdmin ? 5 : 5}
                             className="py-12 text-center text-text-muted text-sm italic"
                         >
                             No hay grupos

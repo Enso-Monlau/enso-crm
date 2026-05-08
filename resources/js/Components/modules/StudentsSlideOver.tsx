@@ -139,13 +139,9 @@ export const StudentSlideOver: React.FC<StudentSlideOverProps> = ({
             {activeTab === 'info' && (
                 <div className="flex flex-col gap-5">
                     <div className="grid grid-cols-2 gap-4">
-                        <div className="flex flex-col gap-1">
+                        <div className="flex flex-col gap-1 col-span-2">
                             <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">Grupo</span>
                             <span className="text-sm text-text-main font-medium">{student.group || '—'}</span>
-                        </div>
-                        <div className="flex flex-col gap-1">
-                            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">Etapa</span>
-                            <span className="text-sm text-text-main font-medium">{student.stage || '—'}</span>
                         </div>
                         <div className="flex flex-col gap-1">
                             <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">DNI</span>

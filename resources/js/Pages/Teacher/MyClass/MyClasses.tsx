@@ -1,58 +1,44 @@
-import React, { useState } from "react";
-import { router } from "@inertiajs/react";
-import MainLayout from "@/Layouts/MainLayout";
-import { PageHeader } from "@/Components/shared/PageHeader";
-import { TableToolbar } from "@/Components/shared/TableToolbar";
-import { GroupsTable, GroupData } from "@/Components/modules/GroupsTable";
-import {
-    GroupSlideOver,
-    GroupSlideOverData,
-} from "@/Components/modules/GroupsSlideOver";
-import { SearchBar } from "@/Components/shared/SearchBar";
-import { AsyncOption } from "@/Components/shared/AsyncSelect";
-import { Head } from "@inertiajs/react";
+import React, { useState } from 'react';
+import { router, Head } from '@inertiajs/react';
+import MainLayout from '@/Layouts/MainLayout';
+import { PageHeader } from '@/Components/shared/PageHeader';
+import { TableToolbar } from '@/Components/shared/TableToolbar';
+import { GroupsTable, GroupData } from '@/Components/modules/GroupsTable';
+import { GroupSlideOver, GroupSlideOverData } from '@/Components/modules/GroupsSlideOver';
+import { Pagination } from '@/Components/shared/Pagination';
+import { SearchBar } from '@/Components/shared/SearchBar';
+import { Card } from '@/Components/ui/Card';
+import { AsyncOption } from '@/Components/shared/AsyncSelect';
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
-
-interface RoleOption {
-    value: string;
-    label: string;
-}
-
-interface TutorOption {
-    value: string;
-    label: string;
+interface PaginationMeta {
+    currentPage: number;
+    totalItems: number;
+    pageSize: number;
 }
 
 interface Props {
     groups: GroupData[];
-    filters: {
-        search?: string;
-    };
-    availableRoles: RoleOption[];
-    availableTutors: TutorOption[];
+    pagination: PaginationMeta;
+    filters: { search?: string };
+    availableRoles: { value: string; label: string }[];
+    availableTutors: { value: string; label: string }[];
 }
 
-// ─── Página ───────────────────────────────────────────────────────────────────
-
-export default function MyClasses({
-    groups,
-    filters,
-    availableRoles,
-    availableTutors,
-}: Props) {
-    const [search, setSearch] = useState(filters.search ?? "");
-
+export default function MyClasses({ groups, pagination, filters, availableRoles, availableTutors }: Props) {
+    const [search, setSearch] = useState(filters.search ?? '');
     const [slideOverOpen, setSlideOverOpen] = useState(false);
-    const [selectedGroup, setSelectedGroup] =
-        useState<GroupSlideOverData | null>(null);
+    const [selectedGroup, setSelectedGroup] = useState<GroupSlideOverData | null>(null);
 
-    const filtered = groups.filter((g) =>
-        g.name.toLowerCase().includes(search.toLowerCase()),
-    );
+    const applyFilter = (params: Record<string, string>) => {
+        router.get('/teacher/my-class/classes', { ...filters, ...params, page: '1' }, {
+            preserveState: true,
+            replace: true,
+        });
+    };
 
     const handleViewGroup = (id: string) => {
-        fetch(`/api/groups/${id}`)
+        const numericId = id.startsWith('enso-') ? id.slice(5) : id;
+        fetch(`/api/groups/${numericId}`)
             .then((res) => res.json())
             .then((data: GroupSlideOverData) => {
                 setSelectedGroup(data);
@@ -61,26 +47,22 @@ export default function MyClasses({
     };
 
     const loadUsers = async (query: string): Promise<AsyncOption[]> => {
-        const res = await fetch(
-            `/api/users/search?q=${encodeURIComponent(query)}`,
-        );
+        const res = await fetch(`/api/users/search?q=${encodeURIComponent(query)}`);
         return res.json();
     };
 
     const loadAdGroups = async (query: string): Promise<AsyncOption[]> => {
-        const res = await fetch(
-            `/api/ad-groups/search?q=${encodeURIComponent(query)}`,
-        );
+        const res = await fetch(`/api/ad-groups/search?q=${encodeURIComponent(query)}`);
         return res.json();
     };
 
     return (
         <MainLayout>
-            <Head title="My Classes" />
+            <Head title="Mis clases" />
 
             <PageHeader
                 title="Mis clases"
-                description="Grupos asignados a ti como profesor"
+                description="Grupos asignados a ti como responsable"
             />
 
             <div className="flex flex-col gap-4">
@@ -89,19 +71,26 @@ export default function MyClasses({
                         <SearchBar
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && applyFilter({ search })}
                             placeholder="Buscar clase..."
                             variant="compact"
                         />
                     }
                 />
 
-                <div className="rounded-lg overflow-hidden border border-border-line">
+                <Card className="py-1 px-0">
                     <GroupsTable
-                        groups={filtered}
+                        groups={groups}
                         role="edu"
                         onView={handleViewGroup}
                     />
-                </div>
+                    <Pagination
+                        currentPage={pagination.currentPage}
+                        totalItems={pagination.totalItems}
+                        pageSize={pagination.pageSize}
+                        onPageChange={(page) => applyFilter({ page: String(page) })}
+                    />
+                </Card>
             </div>
 
             {selectedGroup && (
