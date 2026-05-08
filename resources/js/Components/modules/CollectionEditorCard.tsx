@@ -192,6 +192,7 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
         <div className="flex flex-col gap-2.5 max-h-125 overflow-y-auto pr-2">
           {filteredGames.length > 0 ? (
             filteredGames.map((game) => (
+              <div className='shrink-0'>
               <GameListItem
                 key={game.id}
                 variant="normal"
@@ -201,7 +202,7 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
                 initialDifficulty={game.difficulty}
                 onDelete={() => onDeleteGame?.(game.id)}
                 onSave={(gameData) => console.log('Guardar config del juego', gameData)}
-              />
+              /></div>
             ))
           ) : (
             <div className="w-full py-10 flex flex-col items-center justify-center text-text-muted bg-bg-app rounded-xl border border-dashed border-border-line">

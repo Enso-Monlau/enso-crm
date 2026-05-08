@@ -4,6 +4,8 @@ use App\Http\Controllers\Admin\CollectionsController as AdminCollectionsControll
 use App\Http\Controllers\Admin\GamesController as AdminGamesController;
 use App\Http\Controllers\Sop\CollectionsController as SopCollectionsController;
 use App\Http\Controllers\Sop\GamesController as SopGamesController;
+use App\Http\Controllers\Teacher\CollectionsController as TeacherCollectionsController;
+use App\Http\Controllers\Teacher\GamesController as TeacherGamesController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\MicrosoftAuthController;
 use App\Http\Controllers\Admin\GroupsController;
@@ -19,7 +21,6 @@ use App\Http\Controllers\Sop\StudentsController as SopStudentsController;
 use App\Http\Controllers\Teacher\ClassesController as TeacherClassesController;
 use App\Http\Controllers\Teacher\StudentsController as TeacherStudentsController;
 use App\Models\EnsoGame;
-use App\Models\EnsoGameCategory;
 use App\Models\EnsoUser;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -160,27 +161,14 @@ Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher',
         Route::get('/students', [TeacherStudentsController::class, 'index'])->name('students');
     });
 
-    Route::get('/exercises', fn() => Inertia::render('Teacher/Library/Exercises', [
-        'games' => [],
-        'categories' => [],
-        'filters' => [],
-    ]))->middleware('slug:exercises.view')->name('exercises.index');
+    Route::prefix('/exercises')->name('exercises.')->middleware('slug:exercises.view')->group(function () {
+        Route::get('/', [TeacherGamesController::class, 'index'])->name('index');
+    });
 
     Route::prefix('/collections')->name('collections.')->middleware('slug:collections.manage')->group(function () {
-        Route::get('/', fn() => Inertia::render('Teacher/Library/Collections', [
-            'collections' => [],
-            'filters' => [],
-        ]))->name('index');
-        Route::get('/create', fn() => Inertia::render('Teacher/Library/CollectionForm', [
-            'availableGames' => [],
-        ]))->name('create');
-        Route::get('/{id}/edit', fn(string $id) => Inertia::render('Teacher/Library/CollectionForm', [
-            'collection' => ['id' => $id, 'title' => '', 'description' => '', 'tags' => [], 'groups' => [], 'games' => []],
-            'availableGames' => [],
-        ]))->name('edit');
-        Route::post('/', fn() => response()->json([], 501))->name('store');
-        Route::put('/{id}', fn() => response()->json([], 501))->name('update');
-        Route::delete('/{id}', fn() => response()->json([], 501))->name('destroy');
+        Route::get('/', [TeacherCollectionsController::class, 'index'])->name('index');
+        Route::get('/{id}/edit', [TeacherCollectionsController::class, 'edit'])->name('edit');
+        Route::put('/{id}', [TeacherCollectionsController::class, 'update'])->name('update');
     });
 });
 
