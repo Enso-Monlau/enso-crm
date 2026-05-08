@@ -260,6 +260,38 @@ export const TrailMakingResultSchema = z.object({
 export type TrailMakingResult = z.infer<typeof TrailMakingResultSchema>;
 
 // ─────────────────────────────────────────────────────────────────────────────
+// 9. RHYTHM MEMORY
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const RhythmAttemptSchema = z.object({
+  id:           z.string(),
+  expectedTime: z.number().nonnegative(),
+  actualTime:   z.number().nonnegative(),
+  offset:       z.number().nonnegative(),
+});
+
+export const RhythmMemoryTrialSchema = z.object({
+  round:        z.number().int().nonnegative(),
+  success:      z.boolean(),
+  avgOffset:    z.number().nonnegative(),
+  attempts:     z.array(RhythmAttemptSchema),
+});
+
+export const RhythmMemorySummarySchema = BaseSummarySchema.extend({
+  totalRounds:     z.number().int().nonnegative(),
+  completedRounds: z.number().int().nonnegative(),
+  avgPrecision:    z.number().nonnegative(),
+});
+
+export const RhythmMemoryResultSchema = z.object({
+  gameType:        z.literal('rhythmMemory'),
+  summary:         RhythmMemorySummarySchema,
+  detailedResults: z.array(RhythmMemoryTrialSchema),
+});
+
+export type RhythmMemoryResult = z.infer<typeof RhythmMemoryResultSchema>;
+
+// ─────────────────────────────────────────────────────────────────────────────
 // UNION: cualquier resultado de juego
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -272,6 +304,7 @@ export const AnyGameResultSchema = z.discriminatedUnion('gameType', [
   LogicalSequencesResultSchema,
   TowerOfHanoiResultSchema,
   TrailMakingResultSchema,
+  RhythmMemoryResultSchema,
 ]);
 
 export type AnyGameResult = z.infer<typeof AnyGameResultSchema>;
