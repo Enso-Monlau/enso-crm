@@ -17,7 +17,7 @@ class EnsoAppointment extends Model
     ];
 
     //  Relación con los usuarios
-    public function users()
+    public function attendees()
     {
         /* * Muchos a Muchos
          * como la tabla no sigue el estándar de Laravel 
