@@ -22,7 +22,7 @@ class GroupsController extends Controller
             $query->where('name', 'ilike', "%{$search}%");
         }
 
-        $groups = $query->orderBy('name')->paginate(20);
+        $groups = $query->orderBy('name')->paginate(10);
 
         return Inertia::render('Sop/Cases/Groups', [
             'groups'         => $groups->map(fn($g) => [

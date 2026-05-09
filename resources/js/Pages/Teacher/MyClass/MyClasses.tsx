@@ -30,7 +30,7 @@ export default function MyClasses({ groups, pagination, filters, availableRoles,
     const [selectedGroup, setSelectedGroup] = useState<GroupSlideOverData | null>(null);
 
     const applyFilter = (params: Record<string, string>) => {
-        router.get('/teacher/my-class/classes', { ...filters, ...params, page: '1' }, {
+        router.get('/teacher/my-class/classes', { ...filters, page: '1', ...params }, {
             preserveState: true,
             replace: true,
         });

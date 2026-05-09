@@ -233,7 +233,7 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                                     <SelectedItem
                                         key={tutor.id}
                                         title={tutor.name}
-                                        onRemove={() => !readOnly && removeTutor(tutor.id)}
+                                        onRemove={readOnly ? undefined : () => removeTutor(tutor.id)}
                                     />
                                 ))
                             ) : (
@@ -274,17 +274,21 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                                 </span>
                             )}
 
-                            {draft.adGroups.length > 0 && (
+                            {draft.adGroups.length > 0 ? (
                                 <div className="flex flex-col gap-1.5 mt-1">
                                     {draft.adGroups.map((adGroup) => (
                                         <SelectedItem
                                             key={adGroup.id}
                                             title={adGroup.name}
                                             badge={<Badge label="Azure AD" variant="gray" withDot={false} />}
-                                            onRemove={() => !readOnly && removeAdGroup(adGroup.id)}
+                                            onRemove={readOnly ? undefined : () => removeAdGroup(adGroup.id)}
                                         />
                                     ))}
                                 </div>
+                            ) : (
+                                <p className="text-sm text-text-muted italic font-sans py-2">
+                                    Sin grupos AD vinculados
+                                </p>
                             )}
                         </div>
                     </div>
@@ -315,7 +319,7 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                                         key={member.id}
                                         title={member.name}
                                         subtitle={member.email}
-                                        onRemove={() => !readOnly && removeMember(member.id)}
+                                        onRemove={readOnly ? undefined : () => removeMember(member.id)}
                                     />
                                 ))}
                             </div>

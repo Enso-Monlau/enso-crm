@@ -51,7 +51,7 @@ export default function Students({ students, pagination, filters, availableGroup
     const [detail, setDetail] = useState<StudentDetail | null>(null);
 
     const applyFilter = (params: Record<string, string>) => {
-        router.get('/sop/cases/students', { ...filters, ...params, page: '1' }, {
+        router.get('/sop/cases/students', { ...filters, page: '1', ...params }, {
             preserveState: true,
             replace: true,
         });
@@ -143,6 +143,7 @@ export default function Students({ students, pagination, filters, availableGroup
                     files={detail.files}
                     familyRelations={detail.familyRelations}
                     canAddTracking
+                    showTrackingTab={false}
                     onAddTracking={handleAddTracking}
                 />
             )}

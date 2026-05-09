@@ -156,10 +156,15 @@ Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher',
         'todayStudents' => [],
     ]))->name('dashboard');
 
-    Route::prefix('/my-class')->name('my-class.')->middleware('slug:students.view')->group(function () {
-        Route::get('/classes',  [TeacherClassesController::class,  'index'])->name('classes');
-        Route::get('/students', [TeacherStudentsController::class, 'index'])->name('students');
+    Route::prefix('/classes')->name('classes')->middleware('slug:students.view')->group(function () {
+        Route::get('/',  [TeacherClassesController::class,  'index'])->name('classes');
     });
+
+    Route::prefix('/students')->name('students')->middleware('slug:students.view')->group(function () {
+            Route::get('/', [TeacherStudentsController::class, 'index'])->name('students');
+    });
+
+
 
     Route::prefix('/exercises')->name('exercises.')->middleware('slug:exercises.view')->group(function () {
         Route::get('/', [TeacherGamesController::class, 'index'])->name('index');

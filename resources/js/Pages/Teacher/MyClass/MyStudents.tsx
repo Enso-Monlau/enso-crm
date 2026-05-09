@@ -40,7 +40,7 @@ export default function MyStudents({ students, pagination, filters }: Props) {
     const [detail, setDetail] = useState<StudentDetail | null>(null);
 
     const applyFilter = (params: Record<string, string>) => {
-        router.get('/teacher/my-class/students', { ...filters, ...params, page: '1' }, {
+        router.get('/teacher/my-class/students', { ...filters, page: '1', ...params }, {
             preserveState: true,
             replace: true,
         });

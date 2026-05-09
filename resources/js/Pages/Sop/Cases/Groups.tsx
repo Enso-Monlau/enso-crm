@@ -30,7 +30,7 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
     const [selectedGroup, setSelectedGroup] = useState<GroupSlideOverData | null>(null);
 
     const applyFilter = (params: Record<string, string>) => {
-        router.get('/sop/cases/groups', { ...filters, ...params, page: '1' }, {
+        router.get('/sop/cases/groups', { ...filters, page: '1', ...params }, {
             preserveState: true,
             replace: true,
         });

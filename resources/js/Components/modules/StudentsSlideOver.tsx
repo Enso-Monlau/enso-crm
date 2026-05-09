@@ -55,6 +55,8 @@ interface StudentSlideOverProps {
     familyRelations: FamilyRelation[];
     /** Si true, muestra el botón de añadir seguimiento (solo SOP) */
     canAddTracking?: boolean;
+    /** Si false, oculta la pestaña de seguimiento */
+    showTrackingTab?: boolean;
     onAddTracking?: (notes: string) => void;
     onDeleteFile?: (fileId: string) => void;
 }
@@ -87,6 +89,7 @@ export const StudentSlideOver: React.FC<StudentSlideOverProps> = ({
     files,
     familyRelations,
     canAddTracking = false,
+    showTrackingTab = true,
     onAddTracking,
     onDeleteFile,
 }) => {
@@ -102,7 +105,7 @@ export const StudentSlideOver: React.FC<StudentSlideOverProps> = ({
 
     const tabs = [
         { label: 'Info',        value: 'info'     },
-        { label: 'Seguimiento', value: 'tracking' },
+        ...(showTrackingTab ? [{ label: 'Seguimiento', value: 'tracking' }] : []),
         { label: 'Archivos',    value: 'files'    },
         { label: 'Familia',     value: 'family'   },
     ];
@@ -137,24 +140,28 @@ export const StudentSlideOver: React.FC<StudentSlideOverProps> = ({
 
             {/* ── Tab Info ── */}
             {activeTab === 'info' && (
-                <div className="flex flex-col gap-5">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="flex flex-col gap-1 col-span-2">
-                            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">Grupo</span>
-                            <span className="text-sm text-text-main font-medium">{student.group || '—'}</span>
+                <div className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line">
+                        <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">Grupo</span>
+                        <span className="text-sm font-semibold text-text-main font-sans">{student.group || '—'}</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                        <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line">
+                            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">DNI</span>
+                            <span className="text-sm font-semibold text-text-main font-sans">{student.dni || '—'}</span>
                         </div>
-                        <div className="flex flex-col gap-1">
-                            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">DNI</span>
-                            <span className="text-sm text-text-main font-medium">{student.dni || '—'}</span>
+                        <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line">
+                            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">Fecha de nacimiento</span>
+                            <span className="text-sm font-semibold text-text-main font-sans">{student.birthdate || '—'}</span>
                         </div>
-                        <div className="flex flex-col gap-1">
-                            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">Fecha de nacimiento</span>
-                            <span className="text-sm text-text-main font-medium">{student.birthdate || '—'}</span>
-                        </div>
-                        <div className="flex flex-col gap-1 col-span-2">
-                            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">Nivel de riesgo</span>
-                            <Badge label={risk.label} variant={risk.variant} withDot />
-                        </div>
+                    </div>
+                    <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line">
+                        <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">Etapa</span>
+                        <span className="text-sm font-semibold text-text-main font-sans">{student.stage || '—'}</span>
+                    </div>
+                    <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line">
+                        <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">Nivel de riesgo</span>
+                        <Badge label={risk.label} variant={risk.variant} withDot />
                     </div>
                 </div>
             )}
