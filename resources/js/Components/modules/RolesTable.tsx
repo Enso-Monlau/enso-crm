@@ -72,7 +72,7 @@ export const RolesTable: React.FC<RolesTableProps> = ({ roles }) => {
                         <div className="h-px w-full bg-border-line" />
 
                         {/* Permisos */}
-                        <div className="px-6 py-4 bg-bg-app/50">
+                        <div className="px-6 py-4 bg-bg-app/50 w-full">
                             <h4 className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-3 font-sans">
                                 Permisos asignados ({role.slugs.length})
                             </h4>

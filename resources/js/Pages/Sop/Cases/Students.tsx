@@ -16,12 +16,15 @@ import { SearchBar } from '@/Components/shared/SearchBar';
 import { SelectInput } from '@/Components/shared/SelectInput';
 import { Card } from '@/Components/ui/Card';
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
-
 interface PaginationMeta {
     currentPage: number;
     totalItems: number;
     pageSize: number;
+}
+
+interface GroupOption {
+    value: string;
+    label: string;
 }
 
 interface Props {
@@ -30,12 +33,10 @@ interface Props {
     filters: {
         search?: string;
         group?: string;
-        stage?: string;
         risk?: string;
     };
+    availableGroups: GroupOption[];
 }
-
-// ─── Tipos internos para el SlideOver ─────────────────────────────────────────
 
 interface StudentDetail {
     student: StudentSlideOverData;
@@ -44,28 +45,16 @@ interface StudentDetail {
     familyRelations: FamilyRelation[];
 }
 
-// ─── Página ───────────────────────────────────────────────────────────────────
-
-export default function Students({ students, pagination, filters }: Props) {
+export default function Students({ students, pagination, filters, availableGroups }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
-
-    // SlideOver state
     const [slideOverOpen, setSlideOverOpen] = useState(false);
     const [detail, setDetail] = useState<StudentDetail | null>(null);
 
     const applyFilter = (params: Record<string, string>) => {
-        router.get('/sop/students', { ...filters, ...params, page: '1' }, {
+        router.get('/sop/cases/students', { ...filters, page: '1', ...params }, {
             preserveState: true,
             replace: true,
         });
-    };
-
-    const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setSearch(e.target.value);
-    };
-
-    const handleSearchSubmit = (e: React.KeyboardEvent) => {
-        if (e.key === 'Enter') applyFilter({ search });
     };
 
     const handleViewStudent = (id: string) => {
@@ -79,42 +68,30 @@ export default function Students({ students, pagination, filters }: Props) {
 
     const handleAddTracking = (notes: string) => {
         if (!detail) return;
-        router.post(`/api/students/${detail.student.id}/tracking`, { notes }, {
-            preserveState: true,
-            onSuccess: () => {
-                // Refrescar detalle
-                handleViewStudent(detail.student.id);
-            },
-        });
-    };
-
-    const handleDeleteFile = (fileId: string) => {
-        router.delete(`/api/files/${fileId}`, {
-            preserveState: true,
-            onSuccess: () => {
-                if (detail) handleViewStudent(detail.student.id);
-            },
-        });
+        fetch(`/api/students/${detail.student.id}/tracking`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ?? '' },
+            body: JSON.stringify({ notes }),
+        }).then(() => handleViewStudent(detail.student.id));
     };
 
     return (
         <MainLayout>
-            <Head title="Students" />
+            <Head title="Estudiantes" />
 
             <PageHeader
                 title="Estudiantes"
-                description="Seguimiento individual del studentado"
+                description="Seguimiento individual del alumnado"
             />
 
             <div className="flex flex-col gap-4">
-
                 <TableToolbar
                     search={
                         <SearchBar
                             value={search}
-                            onChange={handleSearch}
-                            onKeyDown={handleSearchSubmit}
-                            placeholder="Buscar studento..."
+                            onChange={(e) => setSearch(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && applyFilter({ search })}
+                            placeholder="Buscar alumno..."
                         />
                     }
                     filters={
@@ -123,27 +100,17 @@ export default function Students({ students, pagination, filters }: Props) {
                                 placeholder="Grupo"
                                 value={filters.group ?? ''}
                                 onChange={(e) => applyFilter({ group: e.target.value })}
-                                options={[]}
-                                className="w-36"
-                            />
-                            <SelectInput
-                                placeholder="Etapa"
-                                value={filters.stage ?? ''}
-                                onChange={(e) => applyFilter({ stage: e.target.value })}
-                                options={[
-                                    { value: 'eso', label: 'ESO' },
-                                    { value: 'fp',  label: 'FP'  },
-                                ]}
-                                className="w-36"
+                                options={availableGroups}
+                                className="w-40"
                             />
                             <SelectInput
                                 placeholder="Riesgo"
                                 value={filters.risk ?? ''}
                                 onChange={(e) => applyFilter({ risk: e.target.value })}
                                 options={[
-                                    { value: 'low',    label: 'Bajo'   },
-                                    { value: 'medium', label: 'Medio'  },
-                                    { value: 'high',   label: 'Alto'   },
+                                    { value: 'low',    label: 'Bajo'  },
+                                    { value: 'medium', label: 'Medio' },
+                                    { value: 'high',   label: 'Alto'  },
                                 ]}
                                 className="w-36"
                             />
@@ -165,10 +132,8 @@ export default function Students({ students, pagination, filters }: Props) {
                         onPageChange={(page) => applyFilter({ page: String(page) })}
                     />
                 </Card>
-
             </div>
 
-            {/* StudentSlideOver — SOP tiene canAddTracking */}
             {detail && (
                 <StudentSlideOver
                     isOpen={slideOverOpen}
@@ -177,9 +142,9 @@ export default function Students({ students, pagination, filters }: Props) {
                     trackingEntries={detail.trackingEntries}
                     files={detail.files}
                     familyRelations={detail.familyRelations}
-                    canAddTracking={true}
+                    canAddTracking
+                    showTrackingTab={false}
                     onAddTracking={handleAddTracking}
-                    onDeleteFile={handleDeleteFile}
                 />
             )}
         </MainLayout>

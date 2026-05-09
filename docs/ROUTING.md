@@ -622,11 +622,14 @@ return Inertia::render('Sop/Calendar', [
 
 **Query params:** `search`, `group`, `stage`, `risk`, `page`
 
+> **Filtro de visibilidad:** solo alumnos que pertenecen a grupos donde el SOP está asignado como teacher (`enso_group_teachers`).
+
 ```php
+$myGroupIds = Auth::user()->managedGroups()->pluck('enso_groups.id');
 $query = EnsoUser::query()
-    ->whereHas('activeRoleAssignation.role', fn($q) => $q->where('name', 'student'))
-    ->whereNull('deleted_at')
-    ->with(['groups', 'lastTracking']);
+    ->whereHas('ensoRoleAssignations.role', fn($q) => $q->where('name', 'student'))
+    ->whereHas('ensoGroups', fn($q) => $q->whereIn('enso_groups.id', $myGroupIds))
+    ->whereNull('deleted_at');
 
 if ($search = $request->search) {
     $query->where(fn($q) => $q
@@ -663,11 +666,13 @@ return Inertia::render('Sop/Cases/Students', [
 
 ### `GET /sop/groups` → `Sop\GroupsController@index()`
 
-Mismo shape que `Admin\GroupsController@index()` con mismos props. Reutilizar lógica.
+> **Filtro de visibilidad:** solo grupos donde el SOP está asignado como teacher (`enso_group_teachers`). Read-only — sin PUT/DELETE.
 
 ```php
-// Idéntico a Admin\GroupsController@index()
-// Diferencia: ruta de guardado → '/sop/groups/{id}'
+$myGroupIds = Auth::user()->managedGroups()->pluck('enso_groups.id');
+$query = EnsoGroup::whereIn('id', $myGroupIds)->whereNull('deleted_at');
+// Mismo shape de props que Admin\GroupsController@index()
+// availableRoles y availableTutors se pasan vacíos (no puede editar)
 ```
 
 ---
@@ -764,8 +769,10 @@ return Inertia::render('Teacher/Dashboard', [
 
 **Query params:** `search`, `intervention`, `page`
 
+> **Filtro de visibilidad:** solo alumnos de grupos donde el teacher está en `enso_group_teachers`. Read-only.
+
 ```php
-$teacherGroups = EnsoGroup::whereHas('members', fn($q) => $q->where('user_id', Auth::id()))->pluck('id');
+$teacherGroups = Auth::user()->managedGroups()->pluck('enso_groups.id');
 
 $query = EnsoUser::query()
     ->whereHas('groups', fn($q) => $q->whereIn('enso_group_id', $teacherGroups))
@@ -799,10 +806,12 @@ return Inertia::render('Teacher/MyClass/MyStudents', [
 ---
 
 ### `GET /teacher/classes` → `Teacher\ClassesController@index()`
+
+> **Filtro:** solo grupos donde el teacher está en `enso_group_teachers`. Read-only.
+
 ```php
-$teacherGroups = EnsoGroup::query()
-    ->whereHas('members', fn($q) => $q->where('user_id', Auth::id()))
-    ->withCount('members')
+$teacherGroups = Auth::user()->managedGroups()
+    ->withCount('ensoUsers')
     ->whereNull('deleted_at')
     ->get();
 
@@ -1703,26 +1712,26 @@ app/Http/Controllers/
 ├── AuthController.php
 ├── Admin/
 │   ├── DashboardController.php
-│   ├── UsersController.php
-│   ├── GroupsController.php
-│   ├── RolesController.php
-│   ├── ExercisesController.php
-│   ├── CollectionsController.php
+│   ├── UsersController.php            ✅ implementado
+│   ├── GroupsController.php           ✅ implementado
+│   ├── RolesController.php            ✅ implementado
+│   ├── ExercisesController.php        ✅ implementado (GamesController)
+│   ├── CollectionsController.php      ✅ implementado
 │   ├── FilesController.php
 │   └── SettingsController.php
 ├── Sop/
 │   ├── DashboardController.php
 │   ├── CalendarController.php
-│   ├── StudentsController.php
-│   ├── GroupsController.php
-│   ├── ExercisesController.php
-│   ├── CollectionsController.php
+│   ├── StudentsController.php         ✅ implementado (GET, filtrado por managedGroups)
+│   ├── GroupsController.php           ✅ implementado (GET, filtrado por managedGroups)
+│   ├── ExercisesController.php        ✅ implementado (GamesController)
+│   ├── CollectionsController.php      ✅ implementado
 │   ├── ChatController.php
 │   └── ReportsController.php          ← pendiente
 ├── Teacher/
 │   ├── DashboardController.php
-│   ├── StudentsController.php
-│   ├── ClassesController.php
+│   ├── StudentsController.php         ✅ implementado (GET, filtrado por managedGroups)
+│   ├── ClassesController.php          ✅ implementado (GET, filtrado por managedGroups)
 │   ├── ExercisesController.php
 │   └── CollectionsController.php
 ├── Student/
@@ -1737,12 +1746,12 @@ app/Http/Controllers/
 ├── Shared/
 │   └── InboxController.php
 └── Api/
-    ├── SearchController.php
-    ├── UsersController.php
-    ├── GroupsController.php
-    ├── RolesController.php
-    ├── StudentsController.php
-    ├── TrackingController.php
+    ├── SearchController.php           ✅ implementado
+    ├── UsersController.php            ✅ implementado
+    ├── GroupsController.php           ✅ implementado
+    ├── RolesController.php            ✅ implementado
+    ├── StudentsController.php         ✅ implementado (show + storeTracking)
+    ├── TrackingController.php         → fusionado en StudentsController
     ├── AppointmentsController.php
     └── GamesController.php
 ```

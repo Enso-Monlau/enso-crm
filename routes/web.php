@@ -4,7 +4,6 @@ use App\Http\Controllers\Admin\CollectionsController as AdminCollectionsControll
 use App\Http\Controllers\Admin\GamesController as AdminGamesController;
 use App\Http\Controllers\Sop\CollectionsController as SopCollectionsController;
 use App\Http\Controllers\Sop\GamesController as SopGamesController;
-use App\Http\Controllers\Sop\StudentsController as SopStudentsController;
 use App\Http\Controllers\Teacher\CollectionsController as TeacherCollectionsController;
 use App\Http\Controllers\Teacher\GamesController as TeacherGamesController;
 use App\Http\Controllers\Auth\AuthController;
@@ -15,7 +14,12 @@ use App\Http\Controllers\Admin\UsersController as UsersController;
 use App\Http\Controllers\Api\GroupsController as ApiGroupsController;
 use App\Http\Controllers\Api\RolesController as ApiRolesController;
 use App\Http\Controllers\Api\SearchController;
+use App\Http\Controllers\Api\StudentsController as ApiStudentsController;
 use App\Http\Controllers\Api\UsersController as ApiUsersController;
+use App\Http\Controllers\Sop\GroupsController as SopGroupsController;
+use App\Http\Controllers\Sop\StudentsController as SopStudentsController;
+use App\Http\Controllers\Teacher\ClassesController as TeacherClassesController;
+use App\Http\Controllers\Teacher\StudentsController as TeacherStudentsController;
 use App\Models\EnsoGame;
 use App\Models\EnsoUser;
 use Illuminate\Support\Facades\Route;
@@ -122,9 +126,7 @@ Route::prefix('/sop')->name('sop.')->middleware(['auth', 'role:sop', 'slug:dashb
 
     Route::prefix('/cases')->name('cases.')->middleware('slug:support.manage')->group(function () {
         Route::get('/students', [SopStudentsController::class, 'index'])->name('students');
-        Route::get('/groups', fn() => Inertia::render('Sop/Cases/Groups', [
-            'groups' => [],
-        ]))->name('groups');
+        Route::get('/groups',   [SopGroupsController::class,   'index'])->name('groups');
     });
 
     Route::get('/chat/{caseId?}', fn(string $caseId = null) => Inertia::render('Sop/Chat', [
@@ -154,14 +156,15 @@ Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher',
         'todayStudents' => [],
     ]))->name('dashboard');
 
-    Route::prefix('/my-class')->name('my-class.')->middleware('slug:students.view')->group(function () {
-        Route::get('/classes', fn() => Inertia::render('Teacher/MyClass/MyClasses', [
-            'classes' => [],
-        ]))->name('classes');
-        Route::get('/students', fn() => Inertia::render('Teacher/MyClass/MyStudents', [
-            'students' => [],
-        ]))->name('students');
+    Route::prefix('/classes')->name('classes')->middleware('slug:students.view')->group(function () {
+        Route::get('/',  [TeacherClassesController::class,  'index'])->name('classes');
     });
+
+    Route::prefix('/students')->name('students')->middleware('slug:students.view')->group(function () {
+            Route::get('/', [TeacherStudentsController::class, 'index'])->name('students');
+    });
+
+
 
     Route::prefix('/exercises')->name('exercises.')->middleware('slug:exercises.view')->group(function () {
         Route::get('/', [TeacherGamesController::class, 'index'])->name('index');
@@ -219,7 +222,9 @@ Route::prefix('/api')->name('api.')->middleware(['auth'])->group(function () {
     Route::get('/ad-groups/search', [SearchController::class, 'adGroups'])->name('ad-groups.search');
     Route::get('/slugs/search',     [SearchController::class, 'slugs'])->name('slugs.search');
 
-    Route::get('/users/{id}', [ApiUsersController::class, 'show'])->name('users.show');
-    Route::get('/groups/{id}', [ApiGroupsController::class, 'show'])->name('groups.show');
-    Route::get('/roles/{id}', [ApiRolesController::class, 'show'])->name('roles.show');
+    Route::get('/users/{id}',                  [ApiUsersController::class,    'show'])->name('users.show');
+    Route::get('/groups/{id}',                 [ApiGroupsController::class,   'show'])->name('groups.show');
+    Route::get('/roles/{id}',                  [ApiRolesController::class,    'show'])->name('roles.show');
+    Route::get('/students/{id}',               [ApiStudentsController::class, 'show'])->name('students.show');
+    Route::post('/students/{id}/tracking',     [ApiStudentsController::class, 'storeTracking'])->name('students.tracking.store');
 });

@@ -53,7 +53,7 @@ export default function Files({ files, pagination, filters }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
 
     const applyFilter = (params: Record<string, string>) => {
-        router.get('/admin/files', { ...filters, ...params, page: '1' }, {
+        router.get('/admin/files', { ...filters, page: '1', ...params }, {
             preserveState: true,
             replace: true,
         });

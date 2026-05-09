@@ -246,7 +246,7 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
                 <div className="flex flex-col gap-8">
 
                     {/* 1. Grupos que administra (Solo profesores/admins) */}
-                    {activeRoleSlug === 'teacher' && (
+                    {(activeRoleSlug === 'teacher' || activeRoleSlug === 'sop') && (
                         <div className="flex flex-col gap-4">
                             <div>
                                 <h4 className="text-sm font-semibold text-text-main font-sans">Grupos que administra</h4>
@@ -278,7 +278,7 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
                         </div>
                     )}
 
-                    {activeRoleSlug === 'teacher' && <div className="h-px w-full bg-border-line" />}
+                    {(activeRoleSlug === 'teacher' || activeRoleSlug === 'sop') && <div className="h-px w-full bg-border-line" />}
 
                     {/* 2. Grupos a los que pertenece */}
                     <div className="flex flex-col gap-4">

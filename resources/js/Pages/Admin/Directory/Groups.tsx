@@ -44,7 +44,7 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
     const ensoGroups = groups.filter((g) => g.source !== 'ad');
 
     const applyFilter = (params: Record<string, string>) => {
-        router.get('/admin/groups', { ...filters, ...params, page: '1' }, {
+        router.get('/admin/groups', { ...filters, page: '1', ...params }, {
             preserveState: true,
             replace: true,
         });

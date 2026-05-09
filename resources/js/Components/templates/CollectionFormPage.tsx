@@ -20,11 +20,12 @@ export interface CollectionFormPageProps {
     };
     availableGames: GameOption[];
     baseUrl: string;
+    readOnly?: boolean;
 }
 
 // ─── Template ─────────────────────────────────────────────────────────────────
 
-export default function CollectionFormPage({ collection, availableGames: initialAvailable, baseUrl }: CollectionFormPageProps) {
+export default function CollectionFormPage({ collection, availableGames: initialAvailable, baseUrl, readOnly = false }: CollectionFormPageProps) {
     const isEditing = !!collection?.id;
 
     const [editorData, setEditorData] = useState<CollectionMeta>({
@@ -84,29 +85,34 @@ export default function CollectionFormPage({ collection, availableGames: initial
                             {isEditing ? collection!.name : 'Nueva Colección'}
                         </span>
                     </div>
-                    <Button
-                        variant="primary"
-                        icon={<Save size={16} />}
-                        onClick={handleSave}
-                    >
-                        Guardar Colección
-                    </Button>
+                    {!readOnly && (
+                        <Button
+                            variant="primary"
+                            icon={<Save size={16} />}
+                            onClick={handleSave}
+                        >
+                            Guardar Colección
+                        </Button>
+                    )}
                 </div>
 
                 <div className="grid grid-cols-[1fr_380px] gap-6 items-start">
                     <CollectionEditorCard
                         data={editorData}
                         games={games}
-                        onChange={setEditorData}
-                        onDeleteGame={deleteGame}
+                        onChange={readOnly ? () => {} : setEditorData}
+                        onDeleteGame={readOnly ? () => {} : deleteGame}
+                        readOnly={readOnly}
                     />
 
-                    <div className="sticky top-6">
-                        <GameSelectorPanel
-                            availableGames={available}
-                            onAddGame={addGame}
-                        />
-                    </div>
+                    {!readOnly && (
+                        <div className="sticky top-6">
+                            <GameSelectorPanel
+                                availableGames={available}
+                                onAddGame={addGame}
+                            />
+                        </div>
+                    )}
                 </div>
 
             </div>

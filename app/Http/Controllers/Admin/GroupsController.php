@@ -27,7 +27,7 @@ class GroupsController extends Controller
             $query->where('stage', $stage);
         }
 
-        $groups = $query->orderBy('name')->paginate(20);
+        $groups = $query->orderBy('name')->paginate(10);
 
         return Inertia::render('Admin/Directory/Groups', [
             'groups'          => $groups->map(fn($g) => [

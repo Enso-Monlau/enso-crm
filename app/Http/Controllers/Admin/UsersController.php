@@ -35,7 +35,7 @@ class UsersController extends Controller
             $query->withTrashed()->whereNotNull('deleted_at');
         }
 
-        $users = $query->paginate(20);
+        $users = $query->paginate(10);
 
         return Inertia::render('Admin/Directory/Users', [
             'users'          => $users->map(fn ($u) => [
