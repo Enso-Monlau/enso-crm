@@ -50,7 +50,7 @@ export default function GroupsCreate({ availableTutors }: Props) {
 
     const handleSubmit = () => {
         if (!validate()) return;
-        router.post('/admin/groups', form as unknown as Record<string, unknown>);
+        router.post('/admin/groups', form as any);
     };
 
     return (

@@ -3,12 +3,9 @@ import { Play, Pencil, Trash2, Library, Eye } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 
-export type Stage = 'eso' | 'fp' | 'brand';
-
 interface CollectionCardProps {
   title: string;
   description: string;
-  stages: Stage[]; 
   icon?: React.ReactNode;
   
   onPlay?: () => void;
@@ -22,7 +19,6 @@ interface CollectionCardProps {
 export const CollectionCard: React.FC<CollectionCardProps> = ({
   title,
   description,
-  stages = [],
   icon = <Library size={48} />,
   onPlay,
   onEdit,
@@ -31,14 +27,6 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
   className = ''
 }) => {
   
-  const getBadgeVariant = (stage: Stage) => {
-    switch (stage) {
-      case 'eso': return 'green'; 
-      case 'fp': return 'blue';   
-      default: return 'blue';    
-    }
-  };
-
   return (
     <div 
       className={`
@@ -50,18 +38,6 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
     >
       <div className="w-full flex justify-center py-2 text-brand-primary">
         <div className="[&>svg]:w-20 [&>svg]:h-20">{icon}</div>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {stages.map((stage) => (
-          <Badge 
-            key={stage}
-            variant={getBadgeVariant(stage)} 
-            label={stage.toUpperCase()} 
-            withDot 
-          />
-        ))}
-        {stages.length === 0 && <div className="h-5" />}
       </div>
 
       <div className="flex flex-col gap-1.5 min-h-22.5">
