@@ -14,6 +14,7 @@ export interface CollectionFormPageProps {
         id: string;
         name: string;
         description: string;
+        dueDate?: string;
         tags: string[];
         groups: string[];
         games: CollectionGame[];
@@ -31,6 +32,7 @@ export default function CollectionFormPage({ collection, availableGames: initial
     const [editorData, setEditorData] = useState<CollectionMeta>({
         name: collection?.name ?? '',
         description: collection?.description ?? '',
+        dueDate: collection?.dueDate,
         tags: collection?.tags ?? [],
         groups: collection?.groups ?? [],
     });
