@@ -12,12 +12,16 @@ use App\Http\Controllers\Admin\GroupsController;
 use App\Http\Controllers\Admin\RolesController;
 use App\Http\Controllers\Admin\UsersController as UsersController;
 use App\Http\Controllers\Api\GroupsController as ApiGroupsController;
+use App\Http\Controllers\Api\GamesController as ApiGamesController;
 use App\Http\Controllers\Api\RolesController as ApiRolesController;
 use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\StudentsController as ApiStudentsController;
 use App\Http\Controllers\Api\UsersController as ApiUsersController;
 use App\Http\Controllers\Sop\GroupsController as SopGroupsController;
 use App\Http\Controllers\Sop\StudentsController as SopStudentsController;
+use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
+use App\Http\Controllers\Student\GamesController as StudentGamesController;
+use App\Http\Controllers\Student\MoodController as StudentMoodController;
 use App\Http\Controllers\Teacher\ClassesController as TeacherClassesController;
 use App\Http\Controllers\Teacher\StudentsController as TeacherStudentsController;
 use App\Models\EnsoGame;
@@ -181,13 +185,9 @@ Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher',
 
 Route::prefix('/student')->name('student.')->middleware(['auth', 'role:student', 'slug:dashboard.student'])->group(function () {
 
-    Route::get('/dashboard', fn() => Inertia::render('Student/Dashboard', [
-        'studentName' => auth()->user()->name ?? auth()->user()->email,
-        'todayMood' => null,
-        'pendingGames' => [],
-        'weekActivity' => [],
-        'monthActivity' => [],
-    ]))->name('dashboard');
+    Route::get('/dashboard', [StudentDashboardController::class, 'index'])->name('dashboard');
+    Route::post('/mood',     [StudentMoodController::class,    'store'])->name('mood.store');
+    Route::post('/game/{collectionGameId}/result', [StudentGamesController::class, 'result'])->name('game.result');
 
     Route::get('/my-space', fn() => Inertia::render('Student/MySpace', [
         'supportRequest' => null,
@@ -227,4 +227,7 @@ Route::prefix('/api')->name('api.')->middleware(['auth'])->group(function () {
     Route::get('/roles/{id}',                  [ApiRolesController::class,    'show'])->name('roles.show');
     Route::get('/students/{id}',               [ApiStudentsController::class, 'show'])->name('students.show');
     Route::post('/students/{id}/tracking',     [ApiStudentsController::class, 'storeTracking'])->name('students.tracking.store');
+
+    // Resultado de juego (JSON — usado por Play.tsx en modo componente React)
+    Route::post('/games/{collectionGameId}/result', [ApiGamesController::class, 'result'])->name('games.result');
 });

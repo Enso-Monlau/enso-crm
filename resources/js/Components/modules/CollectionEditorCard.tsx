@@ -6,9 +6,7 @@ import { Badge } from '../ui/Badge';
 import { TextInput } from '../ui/TextInput';
 import { TextArea } from '../ui/TextArea';
 import { SearchBar } from '../shared/SearchBar';
-import { GameListItem } from '../shared/GameListItem';
-
-import { Tag } from '../ui/Tag';
+import { GameListItem, GameParams } from '../shared/GameListItem';
 
 export interface CollectionMeta {
   name: string;
@@ -22,8 +20,12 @@ export interface CollectionGame {
   id: string;
   name: string;
   iconType?: 'box' | 'brain' | 'puzzle';
-  xp?: number;
-  difficulty?: 'Baja' | 'Media' | 'Alta';
+  // Parámetros de configuración del juego en esta colección
+  minErrors?: number | null;
+  maxErrors?: number | null;
+  minTime?:   number | null;  // segundos
+  maxTime?:   number | null;  // segundos
+  xp?:        number | null;
 }
 
 interface CollectionEditorCardProps {
@@ -31,6 +33,7 @@ interface CollectionEditorCardProps {
   games: CollectionGame[];
   onChange: (data: CollectionMeta) => void;
   onDeleteGame?: (gameId: string) => void;
+  onUpdateGame?: (gameId: string, params: GameParams) => void;
   readOnly?: boolean;
   initialEditing?: boolean;
   onConfirm?: () => void;
@@ -41,6 +44,7 @@ interface CollectionEditorCardProps {
 export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
   data,
   games,
+  onUpdateGame,
   onChange,
   onDeleteGame,
   readOnly = false,
@@ -229,11 +233,16 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
                 variant="normal"
                 title={game.name}
                 icon={game.iconType === 'brain' ? <Brain size={32} /> : <Package size={32} />}
-                initialXP={game.xp}
-                initialDifficulty={game.difficulty}
+                params={{
+                  minErrors: game.minErrors ?? null,
+                  maxErrors: game.maxErrors ?? null,
+                  minTime:   game.minTime   ?? null,
+                  maxTime:   game.maxTime   ?? null,
+                  xp:        game.xp        ?? null,
+                }}
                 readOnly={readOnly}
                 onDelete={readOnly ? undefined : () => onDeleteGame?.(game.id)}
-                onSave={readOnly ? undefined : (gameData) => console.log('Guardar config del juego', gameData)}
+                onSave={readOnly ? undefined : (params) => onUpdateGame?.(game.id, params)}
               /></div>
             ))
           ) : (
