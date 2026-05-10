@@ -85,25 +85,23 @@ export const GameCard: React.FC<GameCardProps> = ({
           </p>
         </div>
 
-        <div className="w-full flex justify-between items-center pt-2 mt-auto">
+        <div className="w-full flex items-center justify-end gap-2 pt-2 mt-auto">
           {onEdit && (
             <Button
-              variant="ghost"
+              variant="secondary"
               icon={viewOnly ? <Eye size={14} /> : <Pencil size={14} />}
               onClick={onEdit}
-              aria-label={viewOnly ? `Ver ${title}` : `Editar ${title}`}
-            />
-          )}
-          <div className={onEdit ? '' : 'ml-auto'}>
-            <Button
-              variant="secondary"
-              icon={<Play size={14} className="fill-current" />}
-              iconPosition="right"
-              onClick={onPlay}
             >
-              Play Demo
+              {viewOnly ? 'Ver' : 'Editar'}
             </Button>
-          </div>
+          )}
+          <Button
+            variant="secondary"
+            icon={<Play size={14} className="fill-current" />}
+            onClick={onPlay}
+            aria-label={`Jugar ${title}`}
+            className="w-10 h-10 px-0 justify-center shrink-0"
+          />
         </div>
       </div>
     );

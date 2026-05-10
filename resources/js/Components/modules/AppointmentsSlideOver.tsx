@@ -96,9 +96,8 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
                 <div className="flex items-center justify-between w-full">
                     {isEditing && onDelete ? (
                         <Button
-                            variant="ghost"
+                            variant="danger"
                             onClick={handleDelete}
-                            className="text-state-error hover:bg-state-error-subtle/50"
                         >
                             Eliminar cita
                         </Button>

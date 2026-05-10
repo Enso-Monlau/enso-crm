@@ -106,9 +106,8 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, 
                                             onClick={() => onEdit?.(group.id)}
                                         />
                                         <Button
-                                            variant="icon-only"
+                                            variant="danger-icon"
                                             icon={<Trash2 size={16} />}
-                                            className="text-state-error hover:bg-state-error-subtle/50"
                                             aria-label="Eliminar"
                                             onClick={() => onDelete?.(group.id)}
                                         />

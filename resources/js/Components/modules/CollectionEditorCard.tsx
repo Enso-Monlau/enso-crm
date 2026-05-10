@@ -31,6 +31,9 @@ interface CollectionEditorCardProps {
   onChange: (data: CollectionMeta) => void;
   onDeleteGame?: (gameId: string) => void;
   readOnly?: boolean;
+  initialEditing?: boolean;
+  onConfirm?: () => void;
+  onCancel?: () => void;
   className?: string;
 }
 
@@ -40,9 +43,12 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
   onChange,
   onDeleteGame,
   readOnly = false,
+  initialEditing = false,
+  onConfirm,
+  onCancel,
   className = ''
 }) => {
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditing, setIsEditing] = useState(initialEditing);
   const [localData, setLocalData] = useState<CollectionMeta>(data);
   const beforeEditRef = useRef<CollectionMeta>(data);
   const [searchTerm, setSearchTerm] = useState('');
@@ -62,14 +68,22 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
   };
 
   const handleConfirm = () => {
-    setIsEditing(false);
+    if (onConfirm) {
+      onConfirm();
+    } else {
+      setIsEditing(false);
+    }
   };
 
   const handleCancel = () => {
-    const prev = beforeEditRef.current;
-    setLocalData(prev);
-    onChange(prev);
-    setIsEditing(false);
+    if (onCancel) {
+      onCancel();
+    } else {
+      const prev = beforeEditRef.current;
+      setLocalData(prev);
+      onChange(prev);
+      setIsEditing(false);
+    }
   };
 
   const removeTag = (tagToRemove: string) => {
@@ -81,7 +95,7 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
   };
 
   return (
-    <Card className={`w-full max-w-2xl flex flex-col gap-8 ${className}`}>
+    <Card className={`w-full flex flex-col gap-8 ${className}`}>
 
       <div className="w-full flex flex-col gap-4">
         <div className="flex justify-between items-start">
@@ -133,7 +147,7 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
 
         <div className="flex-1 flex flex-col gap-3">
           <div className="flex justify-between items-center">
-            <h3 className="text-sm font-medium font-sans text-text-main">Asignar a Clases</h3>
+            <h3 className="text-sm font-medium font-sans text-text-main">{readOnly ? 'Clases asignadas' : 'Asignar a Clases'}</h3>
             {isEditing && <Button variant="ghost" icon={<Plus size={14} />} className="h-6 px-2 text-xs">Añadir</Button>}
           </div>
           <div className="flex flex-wrap gap-2 bg-bg-card p-3 rounded-lg border border-border-line min-h-15">
@@ -200,8 +214,9 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
                 icon={game.iconType === 'brain' ? <Brain size={32} /> : <Package size={32} />}
                 initialXP={game.xp}
                 initialDifficulty={game.difficulty}
-                onDelete={() => onDeleteGame?.(game.id)}
-                onSave={(gameData) => console.log('Guardar config del juego', gameData)}
+                readOnly={readOnly}
+                onDelete={readOnly ? undefined : () => onDeleteGame?.(game.id)}
+                onSave={readOnly ? undefined : (gameData) => console.log('Guardar config del juego', gameData)}
               /></div>
             ))
           ) : (

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Pencil, Trash2, Library } from 'lucide-react';
+import { Play, Pencil, Trash2, Library, Eye } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 
@@ -14,7 +14,8 @@ interface CollectionCardProps {
   onPlay?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
-  
+  viewOnly?: boolean;
+
   className?: string;
 }
 
@@ -22,10 +23,11 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
   title,
   description,
   stages = [],
-  icon = <Library size={48} />, 
+  icon = <Library size={48} />,
   onPlay,
   onEdit,
   onDelete,
+  viewOnly = false,
   className = ''
 }) => {
   
@@ -73,21 +75,20 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
 
       <div className="w-full flex justify-end gap-2 pt-2 mt-auto">
         {onDelete && (
-          <Button 
-            variant="secondary" 
-            icon={<Trash2 size={16} />} 
+          <Button
+            variant="danger-icon"
+            icon={<Trash2 size={16} />}
             onClick={onDelete}
             aria-label="Borrar colección"
-            className="w-10 h-10 px-0 justify-center text-state-error hover:bg-state-error-subtle hover:text-state-error border-state-error/30"
           />
         )}
         
         {onEdit && (
-          <Button 
-            variant="secondary" 
-            icon={<Pencil size={16} />} 
+          <Button
+            variant="secondary"
+            icon={viewOnly ? <Eye size={16} /> : <Pencil size={16} />}
             onClick={onEdit}
-            aria-label="Editar colección"
+            aria-label={viewOnly ? 'Ver colección' : 'Editar colección'}
             className="w-10 h-10 px-0 justify-center"
           />
         )}
