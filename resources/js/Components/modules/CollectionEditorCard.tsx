@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Pencil, Save, X, Search, Package, Brain, Plus } from 'lucide-react';
+import { Pencil, Save, X, Search, Package, Brain, Plus, CalendarClock } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
@@ -13,6 +13,7 @@ import { Tag } from '../ui/Tag';
 export interface CollectionMeta {
   name: string;
   description: string;
+  dueDate?: string;
   tags: string[];
   groups: string[];
 }
@@ -128,6 +129,12 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
               rows={4}
               onChange={(e) => update({ ...localData, description: e.target.value })}
             />
+            <TextInput
+              label="Fecha límite"
+              type="date"
+              value={localData.dueDate ?? ''}
+              onChange={(e) => update({ ...localData, dueDate: e.target.value || undefined })}
+            />
           </div>
         ) : (
           <div className="flex flex-col gap-2">
@@ -137,6 +144,17 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
             <p className="text-sm font-sans text-text-body leading-relaxed">
               {localData.description}
             </p>
+            {localData.dueDate && (
+              <div className="flex items-center gap-1.5 text-sm text-text-muted font-sans mt-1">
+                <CalendarClock size={14} className="shrink-0" />
+                <span>
+                  Fecha límite:{' '}
+                  <span className="font-medium text-text-main">
+                    {new Date(localData.dueDate + 'T00:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  </span>
+                </span>
+              </div>
+            )}
           </div>
         )}
       </div>
