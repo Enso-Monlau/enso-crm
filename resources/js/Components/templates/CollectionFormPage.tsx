@@ -5,6 +5,7 @@ import MainLayout from '@/Layouts/MainLayout';
 import { Button } from '@/Components/ui/Button';
 import { CollectionEditorCard, CollectionMeta, CollectionGame } from '@/Components/modules/CollectionEditorCard';
 import { GameSelectorPanel, GameOption } from '@/Components/modules/GameSelectorPanel';
+import { GameParams } from '@/Components/shared/GameListItem';
 import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -66,11 +67,26 @@ export default function CollectionFormPage({ collection, availableGames: initial
         setHasUnsavedChanges(true);
     };
 
+    const handleUpdateGame = (gameId: string, params: GameParams) => {
+        setGames((prev) => prev.map((g) =>
+            g.id === gameId ? { ...g, ...params } : g
+        ));
+        setHasUnsavedChanges(true);
+    };
+
     const handleSave = () => {
         const payload = {
             ...editorData,
             due_date: editorData.dueDate || null,
-            games,
+            // Incluir parámetros de configuración de cada juego
+            games: games.map((g) => ({
+                id:        g.id,
+                minErrors: g.minErrors ?? null,
+                maxErrors: g.maxErrors ?? null,
+                minTime:   g.minTime   ?? null,
+                maxTime:   g.maxTime   ?? null,
+                xp:        g.xp        ?? null,
+            })),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } as any;
         if (isEditing) {
@@ -131,6 +147,7 @@ export default function CollectionFormPage({ collection, availableGames: initial
                         games={games}
                         onChange={readOnly ? () => {} : handleEditorChange}
                         onDeleteGame={readOnly ? () => {} : deleteGame}
+                        onUpdateGame={readOnly ? undefined : handleUpdateGame}
                         readOnly={readOnly}
                         initialEditing={!readOnly}
                     />

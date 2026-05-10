@@ -15,13 +15,11 @@ class EnsoGameSession extends Model
         'collection_game_id',
         'student_id',
         'data',
-        'is_valid',
         'played_at',
     ];
 
     protected $casts = [
-        'data' => 'array',
-        'is_valid' => 'boolean',
+        'data'      => 'array',
         'played_at' => 'datetime',
     ];
 

@@ -19,6 +19,7 @@ export interface Game {
     description: string;
     category: { id: string; name: string } | null;
     path: string;
+    slug?: string;
 }
 
 export interface ExercisesPageProps {
@@ -45,7 +46,13 @@ export default function ExercisesPage({ games, categories, filters, baseUrl, can
     };
 
     const handlePlay = (game: Game) => {
-        setActiveGame({ id: game.id, name: game.name, subtitle: game.category?.name, gamePath: game.path });
+        setActiveGame({
+            id:       game.id,
+            slug:     game.slug,
+            name:     game.name,
+            subtitle: game.category?.name,
+            gamePath: game.path,
+        });
     };
 
     const handleEdit = (game: Game) => {
@@ -123,6 +130,7 @@ export default function ExercisesPage({ games, categories, filters, baseUrl, can
                 <Play
                     game={activeGame}
                     onClose={() => setActiveGame(null)}
+                    onResult={() => setActiveGame(null)}
                 />
             )}
 
