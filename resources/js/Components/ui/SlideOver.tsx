@@ -41,7 +41,7 @@ export const SlideOver: React.FC<SlideOverProps> = ({
     }[width];
 
     return (
-        <div className="w-screen pointer-events-auto relative z-[9999]">
+        <div className="w-screen pointer-events-auto relative z-9999">
 
             {/* Overlay */}
             <div

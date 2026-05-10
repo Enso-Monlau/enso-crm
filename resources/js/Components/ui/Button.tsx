@@ -1,7 +1,7 @@
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'icon-only' | 'danger' | 'danger-icon';
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'icon-only' | 'danger' | 'danger-icon' | 'danger-icon-rounded';
 type IconPosition = 'left' | 'right';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -38,6 +38,8 @@ export const Button: React.FC<ButtonProps> = ({
 
     danger: "h-10 bg-state-error-subtle text-state-error outline outline-1 -outline-offset-1 outline-state-error shadow-sm hover:bg-state-error/20 px-4 gap-2.5 rounded-md",
     'danger-icon': "w-10 h-10 bg-state-error-subtle text-state-error outline outline-1 -outline-offset-1 outline-state-error shadow-sm hover:bg-state-error/20 rounded-md gap-0",
+    'danger-icon-rounded': "w-9 h-9 bg-state-error-subtle text-state-error rounded-full hover:bg-brand-primary/10 gap-0",
+
   };
 
   return (

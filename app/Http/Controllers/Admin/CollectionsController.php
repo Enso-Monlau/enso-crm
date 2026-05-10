@@ -22,17 +22,29 @@ class CollectionsController extends Controller
 
     public function edit($id)
     {
-        $collection = EnsoCollection::with(['games', 'groups'])->findOrFail($id); //más adelante añadir tags
+        $collection = EnsoCollection::with(['games', 'groups'])->findOrFail($id);
         $availableGames = EnsoGame::whereNotIn('id', $collection->games->pluck('id'))
             ->get()
             ->map(fn($game) => [
-                'id' => $game->id,
-                'name' => $game->name,
+                'id'       => $game->id,
+                'name'     => $game->name,
                 'iconType' => $game->category ?? 'box',
             ]);
 
         return Inertia::render('Admin/Library/CollectionForm', [
-            'collection' => $collection,
+            'collection' => [
+                'id'          => $collection->id,
+                'name'        => $collection->name,
+                'description' => $collection->description,
+                'dueDate'     => $collection->due_date?->format('Y-m-d'),
+                'groups'      => $collection->groups->pluck('name')->toArray(),
+                'tags'        => [],
+                'games'       => $collection->games->map(fn($g) => [
+                    'id'       => (string) $g->id,
+                    'name'     => $g->name,
+                    'iconType' => $g->category ?? 'box',
+                ]),
+            ],
             'availableGames' => $availableGames,
         ]);
     }
@@ -41,21 +53,23 @@ class CollectionsController extends Controller
     {
         $collection = EnsoCollection::with(['games', 'groups'])->findOrFail($id);
         $validate = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'groups' => 'array',
-            'games' => 'array',
-            'games.*.id' => 'required|exists:enso_games,id',
+            'name'            => 'required|string|max:255',
+            'description'     => 'nullable|string',
+            'dueDate'         => 'nullable|date',
+            'groups'          => 'array',
+            'games'           => 'array',
+            'games.*.id'      => 'required|exists:enso_games,id',
             'games.*.min_errors' => 'nullable|integer',
             'games.*.max_errors' => 'nullable|integer',
-            'games.*.min_time' => 'nullable|integer',
-            'games.*.max_time' => 'nullable|integer',
+            'games.*.min_time'   => 'nullable|integer',
+            'games.*.max_time'   => 'nullable|integer',
         ]);
 
         DB::transaction(function () use ($collection, $validate) {
             $collection->update([
-                'name' => $validate['name'],
+                'name'        => $validate['name'],
                 'description' => $validate['description'],
+                'due_date'    => $validate['dueDate'] ?? null,
             ]);
 
             if (isset($validate['groups'])) {
@@ -94,21 +108,23 @@ class CollectionsController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'groups' => 'array',
-            'games' => 'array',
-            'games.*.id' => 'required|exists:enso_games,id',
+            'name'            => 'required|string|max:255',
+            'description'     => 'nullable|string',
+            'dueDate'         => 'nullable|date',
+            'groups'          => 'array',
+            'games'           => 'array',
+            'games.*.id'      => 'required|exists:enso_games,id',
             'games.*.min_errors' => 'nullable|integer',
             'games.*.max_errors' => 'nullable|integer',
-            'games.*.min_time' => 'nullable|integer',
-            'games.*.max_time' => 'nullable|integer',
+            'games.*.min_time'   => 'nullable|integer',
+            'games.*.max_time'   => 'nullable|integer',
         ]);
 
         DB::transaction(function () use ($data) {
             $collection = EnsoCollection::create([
-                'name' => $data['name'],
+                'name'        => $data['name'],
                 'description' => $data['description'],
+                'due_date'    => $data['dueDate'] ?? null,
             ]);
 
             if (!empty($data['groups'])) {

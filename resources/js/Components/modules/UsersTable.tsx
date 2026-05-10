@@ -75,37 +75,37 @@ export const UsersTable: React.FC<UsersTableProps> = ({
         <Table>
             <TableHeader>
                 <TableRow>
-                    {isAdmin && <TableHead className="w-24">ID / Ref</TableHead>}
+                    {isAdmin && <TableHead className="w-[8%]">ID / Ref</TableHead>}
 
-                    <TableHead sortable className={isAdmin ? 'w-48' : 'w-56'}>
+                    <TableHead sortable className={isAdmin ? 'w-[22%]' : isSop ? 'w-[25%]' : 'w-[40%]'}>
                         {isAdmin ? 'Identidad' : 'Alumno'}
                     </TableHead>
 
                     {isAdmin && (
                         <>
-                            <TableHead>Rol</TableHead>
-                            <TableHead>Contacto</TableHead>
-                            <TableHead>Estado</TableHead>
+                            <TableHead className="w-[18%]">Rol</TableHead>
+                            <TableHead className="w-[25%]">Contacto</TableHead>
+                            <TableHead className="w-[14%]">Estado</TableHead>
                         </>
                     )}
 
                     {isSop && (
                         <>
-                            <TableHead sortable>Grupo</TableHead>
-                            <TableHead className="text-center">Riesgo</TableHead>
-                            <TableHead className="text-center">Ánimo</TableHead>
-                            <TableHead>Último seguimiento</TableHead>
+                            <TableHead sortable className="w-[18%]">Grupo</TableHead>
+                            <TableHead className="w-[12%] text-center">Riesgo</TableHead>
+                            <TableHead className="w-[10%] text-center">Ánimo</TableHead>
+                            <TableHead className="w-[22%]">Último seguimiento</TableHead>
                         </>
                     )}
 
                     {isTeacher && (
                         <>
-                            <TableHead sortable>Grupo</TableHead>
-                            <TableHead className="text-center">Riesgo</TableHead>
+                            <TableHead sortable className="w-[30%]">Grupo</TableHead>
+                            <TableHead className="w-[17%] text-center">Riesgo</TableHead>
                         </>
                     )}
 
-                    <TableHead className="text-right">Acciones</TableHead>
+                    <TableHead className="w-[13%] text-right">Acciones</TableHead>
                 </TableRow>
             </TableHeader>
 
@@ -132,7 +132,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                                     <div className="flex gap-1">
                                         <RoleBadge role={user.role || 'User'} />
                                         {user.source === 'ad' && (
-                                            <Badge label="Azure AD" variant="blue" withDot={false} />
+                                            <Badge label="Azure AD" withDot={false} />
                                         )}
                                     </div>
                                 </TableCell>
@@ -208,7 +208,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                                             onClick={() => onEdit?.(user.id)}
                                         />
                                         <Button
-                                            variant="danger-icon"
+                                            variant="danger-icon-rounded"
                                             icon={<Trash2 size={16} />}
                                             aria-label="Eliminar"
                                             onClick={() => onDelete?.(user.id)}

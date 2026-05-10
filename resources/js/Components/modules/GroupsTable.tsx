@@ -30,23 +30,23 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, 
         <Table>
             <TableHeader>
                 <TableRow>
-                    {isAdmin && <TableHead className="w-20">ID</TableHead>}
-                    <TableHead sortable>Grupo</TableHead>
+                    {isAdmin && <TableHead className="w-[8%]">ID</TableHead>}
+                    <TableHead sortable className={isAdmin ? 'w-[28%]' : 'w-[35%]'}>Grupo</TableHead>
 
                     {isAdmin ? (
                         <>
-                            <TableHead sortable>Responsables</TableHead>
-                            <TableHead sortable className="w-24 text-right">Alumnos</TableHead>
+                            <TableHead sortable className="w-[37%]">Responsables</TableHead>
+                            <TableHead sortable className="w-[12%] text-right">Alumnos</TableHead>
                         </>
                     ) : (
                         <>
-                            <TableHead sortable>Alumnos</TableHead>
-                            <TableHead>Riesgo</TableHead>
-                            <TableHead className="text-center">Clima</TableHead>
+                            <TableHead sortable className="w-[15%]">Alumnos</TableHead>
+                            <TableHead className="w-[25%]">Riesgo</TableHead>
+                            <TableHead className="w-[12%] text-center">Clima</TableHead>
                         </>
                     )}
 
-                    <TableHead className="text-right">Acciones</TableHead>
+                    <TableHead className="w-[15%] text-center">Acciones</TableHead>
                 </TableRow>
             </TableHeader>
 
@@ -106,7 +106,7 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, 
                                             onClick={() => onEdit?.(group.id)}
                                         />
                                         <Button
-                                            variant="danger-icon"
+                                            variant="danger-icon-rounded"
                                             icon={<Trash2 size={16} />}
                                             aria-label="Eliminar"
                                             onClick={() => onDelete?.(group.id)}

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { router } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Check, Save } from 'lucide-react';
 import MainLayout from '@/Layouts/MainLayout';
 import { Button } from '@/Components/ui/Button';
 import { CollectionEditorCard, CollectionMeta, CollectionGame } from '@/Components/modules/CollectionEditorCard';
@@ -36,18 +36,25 @@ export default function CollectionFormPage({ collection, availableGames: initial
         tags: collection?.tags ?? [],
         groups: collection?.groups ?? [],
     });
-    const [games, setGames]       = useState<CollectionGame[]>(collection?.games ?? []);
-    const [available, setAvailable] = useState<GameOption[]>(initialAvailable);
+    const [games, setGames]               = useState<CollectionGame[]>(collection?.games ?? []);
+    const [available, setAvailable]       = useState<GameOption[]>(initialAvailable);
+    const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
     useEffect(() => {
         setAvailable(initialAvailable);
     }, [initialAvailable]);
+
+    const handleEditorChange = (data: CollectionMeta) => {
+        setEditorData(data);
+        setHasUnsavedChanges(true);
+    };
 
     const addGame = (gameId: string | number) => {
         const game = available.find((g) => g.id === gameId);
         if (!game) return;
         setGames((prev) => [...prev, { id: String(game.id), name: game.name, iconType: game.iconType }]);
         setAvailable((prev) => prev.filter((g) => g.id !== gameId));
+        setHasUnsavedChanges(true);
     };
 
     const deleteGame = (gameId: string) => {
@@ -56,14 +63,25 @@ export default function CollectionFormPage({ collection, availableGames: initial
         if (game) {
             setAvailable((prev) => [...prev, { id: game.id, name: game.name, iconType: game.iconType }]);
         }
+        setHasUnsavedChanges(true);
     };
 
     const handleSave = () => {
-        const payload = { ...editorData, games };
+        const payload = {
+            ...editorData,
+            due_date: editorData.dueDate || null,
+            games,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        } as any;
         if (isEditing) {
-            router.put(`${baseUrl}/collections/${collection!.id}`, payload, { preserveScroll: true });
+            router.put(`${baseUrl}/collections/${collection!.id}`, payload, {
+                preserveScroll: true,
+                onSuccess: () => setHasUnsavedChanges(false),
+            });
         } else {
-            router.post(`${baseUrl}/collections`, payload);
+            router.post(`${baseUrl}/collections`, payload, {
+                onSuccess: () => setHasUnsavedChanges(false),
+            });
         }
     };
 
@@ -73,8 +91,8 @@ export default function CollectionFormPage({ collection, availableGames: initial
 
             <div className="flex flex-col gap-6 p-6">
 
-                {/* Cabecera: solo visible en modo lectura (Teacher) */}
-                {readOnly && (
+                {/* Cabecera siempre visible */}
+                <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-2">
                         <Button
                             variant="ghost"
@@ -88,18 +106,33 @@ export default function CollectionFormPage({ collection, availableGames: initial
                             {isEditing ? collection!.name : 'Nueva Colección'}
                         </span>
                     </div>
-                )}
+
+                    {!readOnly && (
+                        hasUnsavedChanges ? (
+                            <Button
+                                variant="primary"
+                                icon={<Save size={16} />}
+                                onClick={handleSave}
+                            >
+                                Confirmar cambios
+                            </Button>
+                        ) : (
+                            <div className="flex items-center gap-1.5 text-sm text-state-success font-medium font-sans px-3 py-2 bg-state-success-subtle rounded-md">
+                                <Check size={15} strokeWidth={2.5} />
+                                Cambios guardados
+                            </div>
+                        )
+                    )}
+                </div>
 
                 <div className={readOnly ? 'w-full' : 'grid grid-cols-[1fr_380px] gap-6 items-start'}>
                     <CollectionEditorCard
                         data={editorData}
                         games={games}
-                        onChange={readOnly ? () => {} : setEditorData}
+                        onChange={readOnly ? () => {} : handleEditorChange}
                         onDeleteGame={readOnly ? () => {} : deleteGame}
                         readOnly={readOnly}
                         initialEditing={!readOnly}
-                        onConfirm={readOnly ? undefined : handleSave}
-                        onCancel={readOnly ? undefined : () => router.visit(`${baseUrl}/collections`)}
                     />
 
                     {!readOnly && (
