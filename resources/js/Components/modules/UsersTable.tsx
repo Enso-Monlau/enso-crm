@@ -208,7 +208,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                                             onClick={() => onEdit?.(user.id)}
                                         />
                                         <Button
-                                            variant="icon-only"
+                                            variant="danger-icon"
                                             icon={<Trash2 size={16} />}
                                             aria-label="Eliminar"
                                             onClick={() => onDelete?.(user.id)}
