@@ -21,6 +21,7 @@ use App\Http\Controllers\Sop\GroupsController as SopGroupsController;
 use App\Http\Controllers\Sop\StudentsController as SopStudentsController;
 use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
 use App\Http\Controllers\Student\GamesController as StudentGamesController;
+use App\Http\Controllers\Student\MoodController as StudentMoodController;
 use App\Http\Controllers\Teacher\ClassesController as TeacherClassesController;
 use App\Http\Controllers\Teacher\StudentsController as TeacherStudentsController;
 use App\Models\EnsoGame;
@@ -185,7 +186,7 @@ Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher',
 Route::prefix('/student')->name('student.')->middleware(['auth', 'role:student', 'slug:dashboard.student'])->group(function () {
 
     Route::get('/dashboard', [StudentDashboardController::class, 'index'])->name('dashboard');
-
+    Route::post('/mood',     [StudentMoodController::class,    'store'])->name('mood.store');
     Route::post('/game/{collectionGameId}/result', [StudentGamesController::class, 'result'])->name('game.result');
 
     Route::get('/my-space', fn() => Inertia::render('Student/MySpace', [

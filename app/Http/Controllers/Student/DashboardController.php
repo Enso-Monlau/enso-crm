@@ -88,7 +88,7 @@ class DashboardController extends Controller
 
         return Inertia::render('Student/Dashboard', [
             'studentName'   => $student->fullName(),
-            'todayMood'     => null, // TODO: desde enso_student_moods cuando exista
+            'todayMood'     => $student->todayMood()->value('mood'),
             'pendingGames'  => $pending,
             'weekActivity'  => $weekActivity,
             'monthActivity' => $monthActivity,
