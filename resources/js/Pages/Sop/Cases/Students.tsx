@@ -143,6 +143,7 @@ export default function Students({ students, pagination, filters, availableGroup
                     files={detail.files}
                     familyRelations={detail.familyRelations}
                     canAddTracking
+                    canManageCollections
                     showTrackingTab={false}
                     onAddTracking={handleAddTracking}
                 />

@@ -3,7 +3,7 @@ import { router } from '@inertiajs/react';
 import { ArrowLeft, Check, Save } from 'lucide-react';
 import MainLayout from '@/Layouts/MainLayout';
 import { Button } from '@/Components/ui/Button';
-import { CollectionEditorCard, CollectionMeta, CollectionGame } from '@/Components/modules/CollectionEditorCard';
+import { CollectionEditorCard, CollectionMeta, CollectionGame, CollectionGroup } from '@/Components/modules/CollectionEditorCard';
 import { GameSelectorPanel, GameOption } from '@/Components/modules/GameSelectorPanel';
 import type { GameParams } from '@/Components/games/registry';
 import { Head } from '@inertiajs/react';
@@ -15,9 +15,9 @@ export interface CollectionFormPageProps {
         id: string;
         name: string;
         description: string;
-        dueDate?: string;
+        dueDate?: string;           // 'YYYY-MM-DDTHH:mm'
         tags: string[];
-        groups: string[];
+        groups: CollectionGroup[];  // [{ id, name }]
         games: CollectionGame[];
     };
     availableGames: GameOption[];
@@ -31,11 +31,11 @@ export default function CollectionFormPage({ collection, availableGames: initial
     const isEditing = !!collection?.id;
 
     const [editorData, setEditorData] = useState<CollectionMeta>({
-        name: collection?.name ?? '',
+        name:        collection?.name        ?? '',
         description: collection?.description ?? '',
-        dueDate: collection?.dueDate,
-        tags: collection?.tags ?? [],
-        groups: collection?.groups ?? [],
+        dueDate:     collection?.dueDate,
+        tags:        collection?.tags        ?? [],
+        groups:      collection?.groups      ?? [],
     });
     const [games, setGames]               = useState<CollectionGame[]>(collection?.games ?? []);
     const [available, setAvailable]       = useState<GameOption[]>(initialAvailable);
@@ -75,16 +75,19 @@ export default function CollectionFormPage({ collection, availableGames: initial
     };
 
     const handleSave = () => {
-        const payload = {
-            ...editorData,
-            due_date: editorData.dueDate || null,
-                games: games.map((g) => ({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const payload: any = {
+            name:        editorData.name,
+            description: editorData.description,
+            dueDate:     editorData.dueDate || null,
+            groups:      editorData.groups,
+            games: games.map((g) => ({
                 id:        g.id,
                 riskRules: g.riskRules ?? [],
                 xp:        g.xp        ?? null,
             })),
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        } as any;
+        };
+
         if (isEditing) {
             router.put(`${baseUrl}/collections/${collection!.id}`, payload, {
                 preserveScroll: true,
@@ -103,7 +106,7 @@ export default function CollectionFormPage({ collection, availableGames: initial
 
             <div className="flex flex-col gap-6 p-6">
 
-                {/* Cabecera siempre visible */}
+                {/* Cabecera */}
                 <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-2">
                         <Button

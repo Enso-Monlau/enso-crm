@@ -60,4 +60,10 @@ class EnsoCollection extends Model
         return $this->hasMany(EnsoTagRelations::class, 'fk_id', 'id')
             ->where('table_name', 'collections');
     }
+
+    public function students(): BelongsToMany
+    {
+        return $this->belongsToMany(EnsoUser::class, 'enso_users_collections', 'collection_id', 'user_id')
+            ->withTimestamps();
+    }
 }

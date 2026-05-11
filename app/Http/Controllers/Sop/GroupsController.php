@@ -4,18 +4,19 @@ namespace App\Http\Controllers\Sop;
 
 use App\Http\Controllers\Controller;
 use App\Models\EnsoGroup;
+use App\Models\EnsoRole;
+use App\Models\EnsoRoleGroupAssignation;
+use App\Models\EnsoUser;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class GroupsController extends Controller
 {
     public function index(Request $request)
     {
-        $myGroupIds = $this->myManagedGroupIds();
-
         $query = EnsoGroup::withCount('ensoUsers')
             ->with('teachers')
-            ->whereIn('id', $myGroupIds)
             ->whereNull('deleted_at');
 
         if ($search = $request->input('search')) {
@@ -25,7 +26,7 @@ class GroupsController extends Controller
         $groups = $query->orderBy('name')->paginate(10);
 
         return Inertia::render('Sop/Cases/Groups', [
-            'groups'         => $groups->map(fn($g) => [
+            'groups'          => $groups->map(fn($g) => [
                 'id'            => "enso-{$g->id}",
                 'name'          => $g->name,
                 'source'        => 'local',
@@ -34,14 +35,122 @@ class GroupsController extends Controller
                 'year'          => $g->year  ?? null,
                 'studentsCount' => $g->enso_users_count,
             ]),
-            'pagination'     => [
+            'pagination'      => [
                 'currentPage' => $groups->currentPage(),
                 'totalItems'  => $groups->total(),
                 'pageSize'    => $groups->perPage(),
             ],
-            'filters'        => $request->only(['search', 'stage']),
-            'availableRoles' => [],
-            'availableTutors' => [],
+            'filters'         => $request->only(['search', 'stage']),
+            'availableRoles'  => EnsoRole::orderBy('name')->get()->map(fn($r) => [
+                'value' => (string) $r->id,
+                'label' => $r->name,
+            ]),
+            'availableTutors' => $this->getTeachers(),
         ]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'name'        => 'required|string|max:100',
+            'description' => 'nullable|string|max:255',
+            'tutorIds'    => 'nullable|array',
+            'tutorIds.*'  => 'exists:enso_users,id',
+            'roleId'      => 'nullable|exists:enso_roles,id',
+        ]);
+
+        DB::transaction(function () use ($data) {
+            $group = EnsoGroup::create([
+                'name'        => $data['name'],
+                'description' => $data['description'] ?? null,
+            ]);
+
+            if (!empty($data['tutorIds'])) {
+                $group->teachers()->sync($data['tutorIds']);
+            }
+
+            if (!empty($data['roleId'])) {
+                EnsoRoleGroupAssignation::create([
+                    'enso_group_id' => $group->id,
+                    'role_id'       => $data['roleId'],
+                ]);
+            }
+        });
+
+        return back();
+    }
+
+    public function update(Request $request, string $id)
+    {
+        $numericId = str_starts_with($id, 'enso-') ? substr($id, 5) : $id;
+
+        $data = $request->validate([
+            'name'           => 'sometimes|string|max:100',
+            'tutorIds'       => 'sometimes|nullable|array',
+            'tutorIds.*'     => 'exists:enso_users,id',
+            'adGroupIds'     => 'sometimes|nullable|array',
+            'adGroupIds.*'   => 'exists:ad_groups,id',
+            'roleId'         => 'sometimes|nullable|exists:enso_roles,id',
+            'members'        => 'sometimes|array',
+            'members.*.id'   => 'exists:enso_users,id',
+        ]);
+
+        DB::transaction(function () use ($numericId, $data) {
+            $group = EnsoGroup::findOrFail($numericId);
+
+            if (isset($data['name'])) {
+                $group->update(['name' => $data['name']]);
+            }
+
+            if (array_key_exists('tutorIds', $data)) {
+                $group->teachers()->sync($data['tutorIds'] ?? []);
+            }
+
+            if (array_key_exists('adGroupIds', $data)) {
+                $group->adGroups()->sync($data['adGroupIds'] ?? []);
+            }
+
+            if (isset($data['roleId'])) {
+                EnsoRoleGroupAssignation::updateOrCreate(
+                    ['enso_group_id' => $numericId],
+                    ['role_id'       => $data['roleId']]
+                );
+            }
+
+            if (isset($data['members'])) {
+                $memberIds = collect($data['members'])->pluck('id');
+                DB::table('enso_users_groups')->where('group_id', $numericId)->delete();
+                foreach ($memberIds as $uid) {
+                    DB::table('enso_users_groups')->insert([
+                        'user_id'    => $uid,
+                        'group_id'   => $numericId,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
+        });
+
+        return back();
+    }
+
+    public function destroy(string $id)
+    {
+        $numericId = str_starts_with($id, 'enso-') ? substr($id, 5) : $id;
+        EnsoGroup::findOrFail($numericId)->delete();
+        return back();
+    }
+
+    private function getTeachers(): array
+    {
+        return EnsoUser::whereHas('ensoRoleAssignations.role', fn($q) => $q->whereIn('name', ['teacher', 'sop']))
+            ->whereNull('deleted_at')
+            ->orderBy('name')
+            ->get()
+            ->map(fn($u) => [
+                'value' => (string) $u->id,
+                'label' => $u->fullName(),
+            ])
+            ->toArray();
     }
 }

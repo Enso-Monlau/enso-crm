@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react';
-import { Pencil, Save, X, Search, Package, Brain, Plus, CalendarClock } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Pencil, Save, X, Search, Package, Brain, Plus, CalendarClock, Users } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
@@ -9,12 +9,19 @@ import { SearchBar } from '../shared/SearchBar';
 import { GameListItem } from '../shared/GameListItem';
 import type { GameParams, RiskRule } from '@/Components/games/registry';
 
+// ─── Tipos ────────────────────────────────────────────────────────────────────
+
+export interface CollectionGroup {
+  id: string;
+  name: string;
+}
+
 export interface CollectionMeta {
   name: string;
   description: string;
-  dueDate?: string;
+  dueDate?: string;    // formato 'YYYY-MM-DDTHH:mm' (datetime-local)
   tags: string[];
-  groups: string[];
+  groups: CollectionGroup[];
 }
 
 export interface CollectionGame {
@@ -22,7 +29,7 @@ export interface CollectionGame {
   name: string;
   iconType?: 'box' | 'brain' | 'puzzle';
   riskRules?: RiskRule[];
-  xp?:        number | null;
+  xp?: number | null;
 }
 
 interface CollectionEditorCardProps {
@@ -37,6 +44,109 @@ interface CollectionEditorCardProps {
   onCancel?: () => void;
   className?: string;
 }
+
+// ─── Buscador de grupos (inline) ──────────────────────────────────────────────
+
+interface GroupSearchResult { id: string; name: string; }
+
+function GroupSearch({ selected, onAdd }: {
+  selected: CollectionGroup[];
+  onAdd: (g: CollectionGroup) => void;
+}) {
+  const [query, setQuery]     = useState('');
+  const [results, setResults] = useState<GroupSearchResult[]>([]);
+  const [open, setOpen]       = useState(false);
+  const timeout               = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const wrapRef               = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    clearTimeout(timeout.current);
+    if (!query.trim()) { setResults([]); setOpen(false); return; }
+    timeout.current = setTimeout(async () => {
+      const res  = await fetch(`/api/groups/search?role=student&q=${encodeURIComponent(query)}`);
+      const data: { value: string; label: string }[] = await res.json();
+      setResults(data.map(d => ({ id: d.value, name: d.label })));
+      setOpen(true);
+    }, 300);
+    return () => clearTimeout(timeout.current);
+  }, [query]);
+
+  // Cerrar al hacer clic fuera
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const pick = (g: GroupSearchResult) => {
+    onAdd(g);
+    setQuery('');
+    setResults([]);
+    setOpen(false);
+  };
+
+  const available = results.filter(r => !selected.some(s => s.id === r.id));
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <div className="flex items-center gap-2 bg-bg-card border border-border-line rounded-lg px-3 h-9 focus-within:ring-2 focus-within:ring-brand-primary/30">
+        <Search size={13} className="text-text-muted shrink-0" />
+        <input
+          type="text"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          onFocus={async () => {
+          if (results.length > 0) { setOpen(true); return; }
+          const res  = await fetch('/api/groups/search?role=student&q=');
+          const data: { value: string; label: string }[] = await res.json();
+          const mapped = data.map(d => ({ id: d.value, name: d.label }));
+          setResults(mapped);
+          if (mapped.length > 0) setOpen(true);
+        }}
+          placeholder="Buscar clase de alumnos..."
+          className="flex-1 text-sm outline-none bg-transparent text-text-main placeholder:text-text-muted"
+        />
+      </div>
+      {open && available.length > 0 && (
+        <div className="absolute z-50 top-full mt-1 w-full bg-bg-card border border-border-line rounded-lg shadow-lg overflow-hidden">
+          {available.map(g => (
+            <button
+              key={g.id}
+              type="button"
+              onClick={() => pick(g)}
+              className="w-full text-left px-3 py-2 text-sm text-text-main hover:bg-bg-app flex items-center gap-2 transition-colors"
+            >
+              <Users size={13} className="text-text-muted shrink-0" />
+              {g.name}
+            </button>
+          ))}
+        </div>
+      )}
+      {open && query.trim() && available.length === 0 && (
+        <div className="absolute z-50 top-full mt-1 w-full bg-bg-card border border-border-line rounded-lg shadow-sm px-3 py-2 text-xs text-text-muted">
+          Sin resultados
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Helpers de fecha ─────────────────────────────────────────────────────────
+
+function formatDueDate(value: string): string {
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return value;
+  return d.toLocaleString('es-ES', {
+    day: 'numeric', month: 'long', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
+}
+
+// ─── Componente principal ─────────────────────────────────────────────────────
 
 export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
   data,
@@ -70,11 +180,7 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
   };
 
   const handleConfirm = () => {
-    if (onConfirm) {
-      onConfirm();
-    } else {
-      setIsEditing(false);
-    }
+    if (onConfirm) { onConfirm(); } else { setIsEditing(false); }
   };
 
   const handleCancel = () => {
@@ -88,17 +194,21 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
     }
   };
 
-  const removeTag = (tagToRemove: string) => {
-    update({ ...localData, tags: localData.tags.filter(t => t !== tagToRemove) });
+  const removeGroup = (groupId: string) =>
+    update({ ...localData, groups: localData.groups.filter(g => g.id !== groupId) });
+
+  const addGroup = (group: CollectionGroup) => {
+    if (localData.groups.some(g => g.id === group.id)) return;
+    update({ ...localData, groups: [...localData.groups, group] });
   };
 
-  const removeGroup = (groupToRemove: string) => {
-    update({ ...localData, groups: localData.groups.filter(g => g !== groupToRemove) });
-  };
+  const removeTag = (tagToRemove: string) =>
+    update({ ...localData, tags: localData.tags.filter(t => t !== tagToRemove) });
 
   return (
     <Card className={`w-full flex flex-col gap-8 ${className}`}>
 
+      {/* ── Metadatos ──────────────────────────────────────────────────────── */}
       <div className="w-full flex flex-col gap-4">
         <div className="flex justify-between items-start">
           <Badge label="Colección" withDot={false} />
@@ -130,12 +240,14 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
               rows={4}
               onChange={(e) => update({ ...localData, description: e.target.value })}
             />
-            <TextInput
-              label="Fecha límite"
-              type="date"
-              value={localData.dueDate ?? ''}
-              onChange={(e) => update({ ...localData, dueDate: e.target.value || undefined })}
-            />
+            {!readOnly && (
+              <TextInput
+                label="Fecha límite"
+                type="datetime-local"
+                value={localData.dueDate ?? ''}
+                onChange={(e) => update({ ...localData, dueDate: e.target.value || undefined })}
+              />
+            )}
           </div>
         ) : (
           <div className="flex flex-col gap-2">
@@ -151,7 +263,7 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
                 <span>
                   Fecha límite:{' '}
                   <span className="font-medium text-text-main">
-                    {new Date(localData.dueDate + 'T00:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    {formatDueDate(localData.dueDate)}
                   </span>
                 </span>
               </div>
@@ -162,49 +274,66 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
 
       <div className="w-full h-px bg-border-line" />
 
+      {/* ── Grupos y tags ──────────────────────────────────────────────────── */}
       <div className="w-full bg-bg-app rounded-lg p-5 flex flex-col sm:flex-row gap-6">
 
+        {/* Grupos */}
         <div className="flex-1 flex flex-col gap-3">
-          <div className="flex justify-between items-center">
-            <h3 className="text-sm font-medium font-sans text-text-main">{readOnly ? 'Clases asignadas' : 'Asignar a Clases'}</h3>
-            {isEditing && <Button variant="ghost" icon={<Plus size={14} />} className="h-6 px-2 text-xs">Añadir</Button>}
-          </div>
-          <div className="flex flex-wrap gap-2 bg-bg-card p-3 rounded-lg border border-border-line min-h-15">
+          <h3 className="text-sm font-medium font-sans text-text-main">
+            {readOnly ? 'Clases asignadas' : 'Asignar a Clases'}
+          </h3>
+
+          {/* Buscador — solo editable (no readOnly) */}
+          {!readOnly && isEditing && (
+            <GroupSearch selected={localData.groups} onAdd={addGroup} />
+          )}
+
+          <div className="flex flex-wrap gap-2 bg-bg-card p-3 rounded-lg border border-border-line min-h-12">
             {localData.groups.map(group => (
               <Badge
-                key={group}
+                key={group.id}
                 variant="green"
-                label={group}
-                className={isEditing ? "cursor-pointer hover:bg-state-error-subtle hover:text-state-error" : ""}
-                onClick={() => isEditing && removeGroup(group)}
-                title={isEditing ? "Clic para eliminar" : ""}
+                label={group.name}
+                className={!readOnly && isEditing ? 'cursor-pointer hover:bg-state-error-subtle hover:text-state-error' : ''}
+                onClick={() => !readOnly && isEditing && removeGroup(group.id)}
+                title={!readOnly && isEditing ? 'Clic para eliminar' : ''}
               />
             ))}
-            {localData.groups.length === 0 && <span className="text-xs text-text-muted m-auto">No hay clases asignadas</span>}
+            {localData.groups.length === 0 && (
+              <span className="text-xs text-text-muted m-auto">No hay clases asignadas</span>
+            )}
           </div>
         </div>
 
+        {/* Tags */}
         <div className="flex-1 flex flex-col gap-3">
           <div className="flex justify-between items-center">
             <h3 className="text-sm font-medium font-sans text-text-main">Etiquetas (Tags)</h3>
-            {isEditing && <Button variant="ghost" icon={<Plus size={14} />} className="h-6 px-2 text-xs">Nuevo Tag</Button>}
+            {isEditing && (
+              <Button variant="ghost" icon={<Plus size={14} />} className="h-6 px-2 text-xs">
+                Nuevo Tag
+              </Button>
+            )}
           </div>
-          <div className="flex flex-wrap gap-2 bg-bg-card p-3 rounded-lg border border-border-line min-h-15">
+          <div className="flex flex-wrap gap-2 bg-bg-card p-3 rounded-lg border border-border-line min-h-12">
             {localData.tags.map(tag => (
               <Badge
                 key={tag}
                 label={`#${tag}`}
-                className={isEditing ? "cursor-pointer hover:bg-state-error-subtle hover:text-state-error" : ""}
+                className={isEditing ? 'cursor-pointer hover:bg-state-error-subtle hover:text-state-error' : ''}
                 onClick={() => isEditing && removeTag(tag)}
-                title={isEditing ? "Clic para eliminar" : ""}
+                title={isEditing ? 'Clic para eliminar' : ''}
               />
             ))}
-            {localData.tags.length === 0 && <span className="text-xs text-text-muted m-auto">Sin etiquetas</span>}
+            {localData.tags.length === 0 && (
+              <span className="text-xs text-text-muted m-auto">Sin etiquetas</span>
+            )}
           </div>
         </div>
 
       </div>
 
+      {/* ── Lista de juegos ────────────────────────────────────────────────── */}
       <div className="w-full flex flex-col gap-4">
 
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -224,19 +353,20 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
         <div className="flex flex-col gap-2.5 max-h-125 overflow-y-auto pr-2">
           {filteredGames.length > 0 ? (
             filteredGames.map((game) => (
-              <div key={game.id} className='shrink-0'>
-              <GameListItem
-                variant="normal"
-                title={game.name}
-                icon={game.iconType === 'brain' ? <Brain size={32} /> : <Package size={32} />}
-                params={{
-                  riskRules: game.riskRules ?? [],
-                  xp:        game.xp ?? null,
-                }}
-                readOnly={readOnly}
-                onDelete={readOnly ? undefined : () => onDeleteGame?.(game.id)}
-                onSave={readOnly ? undefined : (params) => onUpdateGame?.(game.id, params)}
-              /></div>
+              <div key={game.id} className="shrink-0">
+                <GameListItem
+                  variant="normal"
+                  title={game.name}
+                  icon={game.iconType === 'brain' ? <Brain size={32} /> : <Package size={32} />}
+                  params={{
+                    riskRules: game.riskRules ?? [],
+                    xp:        game.xp ?? null,
+                  }}
+                  readOnly={readOnly}
+                  onDelete={readOnly ? undefined : () => onDeleteGame?.(game.id)}
+                  onSave={readOnly ? undefined : (params) => onUpdateGame?.(game.id, params)}
+                />
+              </div>
             ))
           ) : (
             <div className="w-full py-10 flex flex-col items-center justify-center text-text-muted bg-bg-app rounded-xl border border-dashed border-border-line">

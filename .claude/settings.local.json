@@ -6,7 +6,9 @@
       "Bash(PowerShell -Command \"Get-ChildItem -Path 'd:\\\\repo\\\\enso-crm\\\\resources\\\\js\\\\Pages' -Directory | Select-Object -ExpandProperty Name\")",
       "Bash(Get-ChildItem -Path \"d:\\\\repo\\\\enso-crm\\\\docs\" -ErrorAction SilentlyContinue)",
       "Bash(Select-Object FullName)",
-      "Bash(grep -v \"^--$\")"
+      "Bash(grep -v \"^--$\")",
+      "Bash(npx tsc *)",
+      "Bash(grep -v \"^$\")"
     ]
   }
 }

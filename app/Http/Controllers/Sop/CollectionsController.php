@@ -37,8 +37,8 @@ class CollectionsController extends Controller
                 'id'          => $collection->id,
                 'name'        => $collection->name,
                 'description' => $collection->description,
-                'dueDate'     => $collection->due_date?->format('Y-m-d'),
-                'groups'      => $collection->groups->pluck('name')->toArray(),
+                'dueDate'     => $collection->due_date?->format('Y-m-d\TH:i'),
+                'groups'      => $collection->groups->map(fn($g) => ['id' => (string) $g->id, 'name' => $g->name])->values()->toArray(),
                 'tags'        => [],
                 'games'       => $collection->games->map(fn($g) => [
                     'id'        => (string) $g->id,
@@ -61,6 +61,7 @@ class CollectionsController extends Controller
             'description'                       => 'nullable|string',
             'dueDate'                           => 'nullable|date',
             'groups'                            => 'array',
+            'groups.*.id'                       => 'required|exists:enso_groups,id',
             'games'                             => 'array',
             'games.*.id'                        => 'required|exists:enso_games,id',
             'games.*.riskRules'                 => 'nullable|array',
@@ -79,8 +80,7 @@ class CollectionsController extends Controller
                 'due_date'    => $validate['dueDate'] ?? null,
             ]);
 
-            $groupIds = collect($validate['groups'] ?? [])
-                ->map(fn($g) => is_array($g) ? $g['id'] : $g);
+            $groupIds = collect($validate['groups'] ?? [])->pluck('id');
             $collection->groups()->sync($groupIds);
 
             $gamesData = [];
@@ -99,9 +99,8 @@ class CollectionsController extends Controller
     public function create()
     {
         return Inertia::render('Sop/Library/CollectionForm', [
-            'availableGames'  => EnsoGame::select('id', 'name')->get()
+            'availableGames' => EnsoGame::select('id', 'name')->get()
                 ->map(fn($g) => ['id' => $g->id, 'name' => $g->name, 'iconType' => 'box']),
-            'availableGroups' => EnsoGroup::select('id', 'name')->get(),
         ]);
     }
 
@@ -112,6 +111,7 @@ class CollectionsController extends Controller
             'description'                       => 'nullable|string',
             'dueDate'                           => 'nullable|date',
             'groups'                            => 'array',
+            'groups.*.id'                       => 'required|exists:enso_groups,id',
             'games'                             => 'array',
             'games.*.id'                        => 'required|exists:enso_games,id',
             'games.*.riskRules'                 => 'nullable|array',
@@ -130,8 +130,9 @@ class CollectionsController extends Controller
                 'due_date'    => $data['dueDate'] ?? null,
             ]);
 
-            if (!empty($data['groups'])) {
-                $collection->groups()->sync($data['groups']);
+            $groupIds = collect($data['groups'] ?? [])->pluck('id');
+            if ($groupIds->isNotEmpty()) {
+                $collection->groups()->sync($groupIds);
             }
 
             $pivotData = [];

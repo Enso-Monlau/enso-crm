@@ -42,7 +42,7 @@ function toRuleMap(rules: unknown): Record<RiskLevel, RiskRule> {
         bajo:  emptyRule('bajo'),
     };
     if (!Array.isArray(rules)) return map;
-    for (const r of rules) map[r.level] = r;
+    for (const r of rules as RiskRule[]) map[r.level] = r;
     return map;
 }
 

@@ -36,8 +36,8 @@ class CollectionsController extends Controller
                 'id'          => $collection->id,
                 'name'        => $collection->name,
                 'description' => $collection->description,
-                'dueDate'     => $collection->due_date?->format('Y-m-d'),
-                'groups'      => $collection->groups->pluck('name')->toArray(),
+                'dueDate'     => $collection->due_date?->format('Y-m-d\TH:i'),
+                'groups'      => $collection->groups->map(fn($g) => ['id' => (string) $g->id, 'name' => $g->name])->values()->toArray(),
                 'tags'        => [],
                 'games'       => $collection->games->map(fn($g) => [
                     'id'        => (string) $g->id,
@@ -56,18 +56,12 @@ class CollectionsController extends Controller
         $collection = EnsoCollection::with(['games', 'groups'])->findOrFail($id);
 
         $validate = $request->validate([
-            'name'                              => 'required|string|max:255',
-            'description'                       => 'nullable|string',
-            'groups'                            => 'array',
-            'games'                             => 'array',
-            'games.*.id'                        => 'required|exists:enso_games,id',
-            'games.*.riskRules'                 => 'nullable|array',
-            'games.*.riskRules.*.level'         => 'nullable|string|in:alto,medio,bajo',
-            'games.*.riskRules.*.minTime'       => 'nullable|integer|min:0',
-            'games.*.riskRules.*.maxTime'       => 'nullable|integer|min:0',
-            'games.*.riskRules.*.minErrors'     => 'nullable|integer|min:0',
-            'games.*.riskRules.*.maxErrors'     => 'nullable|integer|min:0',
-            'games.*.xp'                        => 'nullable|integer|min:0',
+            'name'        => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'groups'      => 'array',
+            'groups.*.id' => 'required|exists:enso_groups,id',
+            'games'       => 'array',
+            'games.*.id'  => 'required|exists:enso_games,id',
         ]);
 
         DB::transaction(function () use ($collection, $validate) {
@@ -76,16 +70,12 @@ class CollectionsController extends Controller
                 'description' => $validate['description'],
             ]);
 
-            $groupIds = collect($validate['groups'] ?? [])
-                ->map(fn($g) => is_array($g) ? $g['id'] : $g);
+            $groupIds = collect($validate['groups'] ?? [])->pluck('id');
             $collection->groups()->sync($groupIds);
 
             $gamesData = [];
             foreach ($validate['games'] ?? [] as $game) {
-                $gamesData[$game['id']] = [
-                    'risk_rules' => !empty($game['riskRules']) ? json_encode($game['riskRules']) : null,
-                    'xp'         => $game['xp'] ?? null,
-                ];
+                $gamesData[$game['id']] = [];
             }
             $collection->games()->sync($gamesData);
         });
