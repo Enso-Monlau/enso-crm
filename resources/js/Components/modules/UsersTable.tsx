@@ -23,7 +23,7 @@ export interface UserData {
     // SOP / Teacher
     group?: string;
     risk?: 'low' | 'medium' | 'high';
-    mood?: 'good' | 'neutral' | 'bad';
+    mood?: 'great' | 'good' | 'regular' | 'bad' | null;
     lastFollowUp?: string;
 }
 
@@ -40,11 +40,13 @@ interface UsersTableProps {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const moodIcon = (mood?: 'good' | 'neutral' | 'bad') => {
+const moodIcon = (mood?: 'great' | 'good' | 'regular' | 'bad' | null) => {
     switch (mood) {
-        case 'good': return <IconWrapper icon={<Smile size={16} />} variant="transparent" theme="success" />;
-        case 'bad':  return <IconWrapper icon={<Frown size={16} />} variant="transparent" theme="error"   />;
-        default:     return <IconWrapper icon={<Meh size={16} />}   variant="transparent" theme="warning"  />;
+        case 'great':   return <IconWrapper icon={<Smile size={16} />} variant="transparent" theme="success" />;
+        case 'good':    return <IconWrapper icon={<Smile size={16} />} variant="transparent" theme="info"    />;
+        case 'regular': return <IconWrapper icon={<Meh   size={16} />} variant="transparent" theme="warning" />;
+        case 'bad':     return <IconWrapper icon={<Frown size={16} />} variant="transparent" theme="error"   />;
+        default:        return <span className="text-text-muted text-sm">—</span>;
     }
 };
 
@@ -100,8 +102,9 @@ export const UsersTable: React.FC<UsersTableProps> = ({
 
                     {isTeacher && (
                         <>
-                            <TableHead sortable className="w-[30%]">Grupo</TableHead>
-                            <TableHead className="w-[17%] text-center">Riesgo</TableHead>
+                            <TableHead sortable className="w-[27%]">Grupo</TableHead>
+                            <TableHead className="w-[15%] text-center">Riesgo</TableHead>
+                            <TableHead className="w-[11%] text-center">Ánimo</TableHead>
                         </>
                     )}
 
@@ -178,6 +181,9 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                                         variant={riskVariant(user.risk)}
                                     />
                                 </TableCell>
+                                <TableCell className="text-center">
+                                    {moodIcon(user.mood)}
+                                </TableCell>
                             </>
                         )}
 
@@ -224,7 +230,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                 {users.length === 0 && (
                     <TableRow>
                         <TableCell
-                            colSpan={isAdmin ? 6 : isSop ? 6 : 4}
+                            colSpan={isAdmin ? 6 : isSop ? 6 : 5}
                             className="py-12 text-center text-text-muted text-sm italic"
                         >
                             No hay usuarios

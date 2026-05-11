@@ -19,6 +19,7 @@ class StudentsController extends Controller
                 'activeRoleAssignation.role',
                 'ensoGroups',
                 'ensoSopTracking' => fn($q) => $q->latest('tracking_date')->limit(1),
+                'todayMood',
             ])
             ->whereHas('ensoRoleAssignations.role', fn($q) => $q->where('name', 'student'))
             ->whereHas('ensoGroups', fn($q) => $q->whereIn('enso_groups.id', $myGroupIds))
@@ -53,6 +54,7 @@ class StudentsController extends Controller
                 'source'      => $u->source,
                 'status'      => $u->deleted_at ? 'inactive' : 'active',
                 'group'       => $u->ensoGroups->first()?->name,
+                'mood'        => $u->todayMood?->mood,
                 'lastFollowUp'=> $u->ensoSopTracking->first()?->tracking_date?->toDateString(),
             ]),
             'pagination'     => $this->paginationMeta($students),
