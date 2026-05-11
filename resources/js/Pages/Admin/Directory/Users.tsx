@@ -49,7 +49,7 @@ export default function Users({ users, pagination, filters, availableRoles, avai
     const [selectedUser, setSelectedUser] = useState<UserSlideOverData | null>(null);
 
     const applyFilter = (params: Record<string, string>) => {
-        router.get('/admin/users', { ...filters, ...params, page: '1' }, {
+        router.get('/admin/users', { ...filters, page: '1', ...params }, {
             preserveState: true,
             replace: true,
         });

@@ -13,10 +13,11 @@ class EnsoCollectionGame extends Model
     protected $fillable = [
         'collection_id',
         'game_id',
-        'min_errors',
+        'min_errors', // segundos / errores — unidades definidas en el CollectionForm
         'max_errors',
-        'min_time',
-        'max_time',
+        'min_time',   // segundos
+        'max_time',   // segundos
+        'xp',         // XP que gana el alumno al completar el juego
     ];
 
     public function collection(): BelongsTo

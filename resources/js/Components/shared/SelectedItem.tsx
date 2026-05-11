@@ -5,7 +5,7 @@ export interface SelectedItemProps {
     title: string;
     subtitle?: string;
     badge?: React.ReactNode;
-    onRemove: () => void;
+    onRemove?: () => void;
 }
 
 export const SelectedItem: React.FC<SelectedItemProps> = ({
@@ -29,16 +29,18 @@ export const SelectedItem: React.FC<SelectedItemProps> = ({
                     </span>
                 )}
             </div>
-            
-            <button
-                type="button"
-                onClick={onRemove}
-                className="text-text-muted hover:text-state-error hover:bg-state-error-subtle transition-colors p-1.5 shrink-0 rounded-md"
-                aria-label="Quitar elemento"
-                title="Quitar elemento"
-            >
-                <X size={16} strokeWidth={2.5} />
-            </button>
+
+            {onRemove && (
+                <button
+                    type="button"
+                    onClick={onRemove}
+                    className="text-text-muted hover:text-state-error hover:bg-state-error-subtle transition-colors p-1.5 shrink-0 rounded-md"
+                    aria-label="Quitar elemento"
+                    title="Quitar elemento"
+                >
+                    <X size={16} strokeWidth={2.5} />
+                </button>
+            )}
         </div>
     );
 };

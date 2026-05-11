@@ -16,23 +16,41 @@ class CollectionsController extends Controller
     {
         return Inertia::render('Sop/Library/Collections', [
             'collections' => EnsoCollection::all(),
-            'filters' => $request->only(['search']),
+            'filters'     => $request->only(['search']),
         ]);
     }
 
     public function edit($id)
     {
-        $collection = EnsoCollection::with(['games', 'groups'])->findOrFail($id); //más adelante añadir tags
+        $collection = EnsoCollection::with(['games', 'groups'])->findOrFail($id);
+
         $availableGames = EnsoGame::whereNotIn('id', $collection->games->pluck('id'))
             ->get()
             ->map(fn($game) => [
-                'id' => $game->id,
-                'name' => $game->name,
+                'id'       => $game->id,
+                'name'     => $game->name,
                 'iconType' => $game->category ?? 'box',
             ]);
 
         return Inertia::render('Sop/Library/CollectionForm', [
-            'collection' => $collection,
+            'collection' => [
+                'id'          => $collection->id,
+                'name'        => $collection->name,
+                'description' => $collection->description,
+                'dueDate'     => $collection->due_date?->format('Y-m-d'),
+                'groups'      => $collection->groups->pluck('name')->toArray(),
+                'tags'        => [],
+                'games'       => $collection->games->map(fn($g) => [
+                    'id'        => (string) $g->id,
+                    'name'      => $g->name,
+                    'iconType'  => $g->category ?? 'box',
+                    'minErrors' => $g->pivot->min_errors,
+                    'maxErrors' => $g->pivot->max_errors,
+                    'minTime'   => $g->pivot->min_time,
+                    'maxTime'   => $g->pivot->max_time,
+                    'xp'        => $g->pivot->xp,
+                ]),
+            ],
             'availableGames' => $availableGames,
         ]);
     }
@@ -40,75 +58,78 @@ class CollectionsController extends Controller
     public function update(Request $request, $id)
     {
         $collection = EnsoCollection::with(['games', 'groups'])->findOrFail($id);
+
         $validate = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'groups' => 'array',
-            'games' => 'array',
-            'games.*.id' => 'required|exists:enso_games,id',
-            'games.*.min_errors' => 'nullable|integer',
-            'games.*.max_errors' => 'nullable|integer',
-            'games.*.min_time' => 'nullable|integer',
-            'games.*.max_time' => 'nullable|integer',
+            'name'               => 'required|string|max:255',
+            'description'        => 'nullable|string',
+            'dueDate'            => 'nullable|date',
+            'groups'             => 'array',
+            'games'              => 'array',
+            'games.*.id'         => 'required|exists:enso_games,id',
+            'games.*.minErrors'  => 'nullable|integer|min:0',
+            'games.*.maxErrors'  => 'nullable|integer|min:0',
+            'games.*.minTime'    => 'nullable|integer|min:0',
+            'games.*.maxTime'    => 'nullable|integer|min:0',
+            'games.*.xp'         => 'nullable|integer|min:0',
         ]);
 
         DB::transaction(function () use ($collection, $validate) {
             $collection->update([
-                'name' => $validate['name'],
+                'name'        => $validate['name'],
                 'description' => $validate['description'],
+                'due_date'    => $validate['dueDate'] ?? null,
             ]);
 
-            if (isset($validate['groups'])) {
-                $groupIds = collect($validate['groups'])->map(fn($g) => is_array($g) ? $g['id'] : $g);
-                $collection->groups()->sync($groupIds);
-            } else {
-                $collection->groups()->sync([]);
-            }
+            $groupIds = collect($validate['groups'] ?? [])
+                ->map(fn($g) => is_array($g) ? $g['id'] : $g);
+            $collection->groups()->sync($groupIds);
 
             $gamesData = [];
-            if (isset($validate['games'])) {
-                foreach ($validate['games'] as $game) {
-                    $gamesData[$game['id']] = [
-                        'min_errors' => $game['min_errors'] ?? 0,
-                        'max_errors' => $game['max_errors'] ?? 0,
-                        'min_time' => $game['min_time'] ?? 0,
-                        'max_time' => $game['max_time'] ?? 0,
-                    ];
-                }
+            foreach ($validate['games'] ?? [] as $game) {
+                $gamesData[$game['id']] = [
+                    'min_errors' => $game['minErrors'] ?? null,
+                    'max_errors' => $game['maxErrors'] ?? null,
+                    'min_time'   => $game['minTime']   ?? null,
+                    'max_time'   => $game['maxTime']   ?? null,
+                    'xp'         => $game['xp']        ?? null,
+                ];
             }
-
             $collection->games()->sync($gamesData);
         });
+
         return back();
     }
 
     public function create()
     {
         return Inertia::render('Sop/Library/CollectionForm', [
-            'availableGames' => EnsoGame::select('id', 'name')->get(),
+            'availableGames'  => EnsoGame::select('id', 'name')->get()
+                ->map(fn($g) => ['id' => $g->id, 'name' => $g->name, 'iconType' => 'box']),
             'availableGroups' => EnsoGroup::select('id', 'name')->get(),
-            //tags
         ]);
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'groups' => 'array',
-            'games' => 'array',
-            'games.*.id' => 'required|exists:enso_games,id',
-            'games.*.min_errors' => 'nullable|integer',
-            'games.*.max_errors' => 'nullable|integer',
-            'games.*.min_time' => 'nullable|integer',
-            'games.*.max_time' => 'nullable|integer',
+            'name'               => 'required|string|max:255',
+            'description'        => 'nullable|string',
+            'dueDate'            => 'nullable|date',
+            'groups'             => 'array',
+            'games'              => 'array',
+            'games.*.id'         => 'required|exists:enso_games,id',
+            'games.*.minErrors'  => 'nullable|integer|min:0',
+            'games.*.maxErrors'  => 'nullable|integer|min:0',
+            'games.*.minTime'    => 'nullable|integer|min:0',
+            'games.*.maxTime'    => 'nullable|integer|min:0',
+            'games.*.xp'         => 'nullable|integer|min:0',
         ]);
 
         DB::transaction(function () use ($data) {
             $collection = EnsoCollection::create([
-                'name' => $data['name'],
+                'name'        => $data['name'],
                 'description' => $data['description'],
+                'due_date'    => $data['dueDate'] ?? null,
             ]);
 
             if (!empty($data['groups'])) {
@@ -116,12 +137,13 @@ class CollectionsController extends Controller
             }
 
             $pivotData = [];
-            foreach ($data['games'] as $game) {
+            foreach ($data['games'] ?? [] as $game) {
                 $pivotData[$game['id']] = [
-                    'min_errors' => $game['min_errors'] ?? 0,
-                    'max_errors' => $game['max_errors'] ?? 0,
-                    'min_time' => $game['min_time'] ?? 0,
-                    'max_time' => $game['max_time'] ?? 0,
+                    'min_errors' => $game['minErrors'] ?? null,
+                    'max_errors' => $game['maxErrors'] ?? null,
+                    'min_time'   => $game['minTime']   ?? null,
+                    'max_time'   => $game['maxTime']   ?? null,
+                    'xp'         => $game['xp']        ?? null,
                 ];
             }
             $collection->games()->sync($pivotData);
@@ -132,9 +154,7 @@ class CollectionsController extends Controller
 
     public function destroy($id)
     {
-        $collection = EnsoCollection::findOrFail($id);
-        $collection->delete();
+        EnsoCollection::findOrFail($id)->delete();
         return back();
     }
-
 }

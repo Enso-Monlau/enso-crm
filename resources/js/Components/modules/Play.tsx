@@ -1,11 +1,27 @@
-import React, { useEffect, useCallback } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { X } from 'lucide-react';
+import { resolveGame, StandardGameResult, GameParams } from '@/Components/games/registry';
+
+// ─── Tipos públicos ───────────────────────────────────────────────────────────
 
 export interface PlayableGame {
+    /** collection_game_id — usado en el endpoint de resultado */
     id: string;
+    /**
+     * Slug del juego (enso_games.slug).
+     * Si existe en el registry → se renderiza el componente React.
+     * Si no existe o es undefined → se carga el iframe con gamePath.
+     */
+    slug?: string;
     name: string;
     subtitle?: string;
+    /** URL de fallback para el iframe cuando el slug no está en el registry */
     gamePath: string;
+    /**
+     * Parámetros de configuración del juego definidos por el SOP en la colección.
+     * Se pasan directamente al componente React para que configure su dificultad/duración.
+     */
+    params?: GameParams;
 }
 
 export interface GameResult {
@@ -16,26 +32,49 @@ export interface GameResult {
 interface PlayProps {
     game: PlayableGame;
     onClose: () => void;
-    onResult?: (gameId: string, result: GameResult) => void;
+    /**
+     * Callback cuando el juego termina.
+     * El primer argumento es game.id (= collection_game_id).
+     * El padre es responsable de guardar el resultado via POST.
+     */
+    onResult?: (collectionGameId: string, result: GameResult) => void;
 }
 
+// ─── Componente ───────────────────────────────────────────────────────────────
+
 export const Play: React.FC<PlayProps> = ({ game, onClose, onResult }) => {
+
+    // ── Modo componente: el juego tiene slug registrado ───────────────────────
+    const GameComponent = game.slug ? resolveGame(game.slug) : null;
+
+    const handleComponentComplete = useCallback((result: StandardGameResult) => {
+        onResult?.(game.id, {
+            numErrors: result.numErrors,
+            duration:  result.duration,
+        });
+    }, [game.id, onResult]);
+
+    // ── Modo iframe: escucha postMessage del juego externo ────────────────────
     const handleMessage = useCallback((event: MessageEvent) => {
-        if (event.data?.type === 'enso:game:result' && onResult) {
-            onResult(game.id, {
-                numErrors: event.data.numErrors ?? 0,
-                duration:  event.data.duration  ?? 0,
-            });
-        }
+        if (event.data?.type !== 'enso:game:result') return;
+        onResult?.(game.id, {
+            numErrors: event.data.numErrors ?? 0,
+            duration:  event.data.duration  ?? 0,
+        });
     }, [game.id, onResult]);
 
     useEffect(() => {
+        if (GameComponent) return; // componente nativo, no necesita postMessage
         window.addEventListener('message', handleMessage);
         return () => window.removeEventListener('message', handleMessage);
-    }, [handleMessage]);
+    }, [GameComponent, handleMessage]);
+
+    // ─────────────────────────────────────────────────────────────────────────
 
     return (
         <div className="fixed inset-0 z-50 flex flex-col bg-black">
+
+            {/* Barra superior */}
             <div className="flex items-center justify-between px-4 py-3 bg-black/80 backdrop-blur shrink-0">
                 <div className="flex flex-col">
                     <span className="text-white text-sm font-semibold font-sans">{game.name}</span>
@@ -52,12 +91,23 @@ export const Play: React.FC<PlayProps> = ({ game, onClose, onResult }) => {
                 </button>
             </div>
 
-            <iframe
-                src={game.gamePath}
-                className="flex-1 w-full border-none"
-                title={game.name}
-                allow="microphone; autoplay"
-            />
+            {/* Contenido: componente React o iframe */}
+            <div className="flex-1 w-full overflow-hidden">
+                {GameComponent ? (
+                    <GameComponent
+                        params={game.params ?? { minErrors: null, maxErrors: null, minTime: null, maxTime: null }}
+                        onGameComplete={handleComponentComplete}
+                    />
+                ) : (
+                    <iframe
+                        src={game.gamePath}
+                        className="w-full h-full border-none"
+                        title={game.name}
+                        allow="microphone; autoplay"
+                    />
+                )}
+            </div>
+
         </div>
     );
 };

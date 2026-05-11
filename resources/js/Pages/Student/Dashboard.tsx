@@ -11,11 +11,15 @@ import { Head } from '@inertiajs/react';
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
 interface PendingGame {
+    /** collection_game_id — enviado al endpoint POST /student/game/{id}/result */
     id: string;
+    /** Slug del juego — usado por Play.tsx para buscar el componente React en el registry */
+    slug?: string;
     name: string;
     collectionName: string;
     dueLabel: string;
     color?: string;
+    /** URL de fallback para iframe si el slug no está en el registry */
     gamePath: string;
 }
 
@@ -44,10 +48,11 @@ export default function StudentDashboard({
 
     const handlePlayGame = (game: PendingGame) => {
         setActiveGame({
-            id: game.id,
-            name: game.name,
+            id:       game.id,           // collection_game_id
+            slug:     game.slug,         // para el registry slug→componente
+            name:     game.name,
             subtitle: game.collectionName,
-            gamePath: game.gamePath,
+            gamePath: game.gamePath,     // fallback iframe
         });
     };
 
