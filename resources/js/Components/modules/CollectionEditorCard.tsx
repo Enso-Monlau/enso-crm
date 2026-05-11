@@ -6,7 +6,8 @@ import { Badge } from '../ui/Badge';
 import { TextInput } from '../ui/TextInput';
 import { TextArea } from '../ui/TextArea';
 import { SearchBar } from '../shared/SearchBar';
-import { GameListItem, GameParams } from '../shared/GameListItem';
+import { GameListItem } from '../shared/GameListItem';
+import type { GameParams, RiskRule } from '@/Components/games/registry';
 
 export interface CollectionMeta {
   name: string;
@@ -20,11 +21,7 @@ export interface CollectionGame {
   id: string;
   name: string;
   iconType?: 'box' | 'brain' | 'puzzle';
-  // Parámetros de configuración del juego en esta colección
-  minErrors?: number | null;
-  maxErrors?: number | null;
-  minTime?:   number | null;  // segundos
-  maxTime?:   number | null;  // segundos
+  riskRules?: RiskRule[];
   xp?:        number | null;
 }
 
@@ -227,18 +224,14 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
         <div className="flex flex-col gap-2.5 max-h-125 overflow-y-auto pr-2">
           {filteredGames.length > 0 ? (
             filteredGames.map((game) => (
-              <div className='shrink-0'>
+              <div key={game.id} className='shrink-0'>
               <GameListItem
-                key={game.id}
                 variant="normal"
                 title={game.name}
                 icon={game.iconType === 'brain' ? <Brain size={32} /> : <Package size={32} />}
                 params={{
-                  minErrors: game.minErrors ?? null,
-                  maxErrors: game.maxErrors ?? null,
-                  minTime:   game.minTime   ?? null,
-                  maxTime:   game.maxTime   ?? null,
-                  xp:        game.xp        ?? null,
+                  riskRules: game.riskRules ?? [],
+                  xp:        game.xp ?? null,
                 }}
                 readOnly={readOnly}
                 onDelete={readOnly ? undefined : () => onDeleteGame?.(game.id)}

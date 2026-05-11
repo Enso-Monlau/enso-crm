@@ -5,7 +5,7 @@ import MainLayout from '@/Layouts/MainLayout';
 import { Button } from '@/Components/ui/Button';
 import { CollectionEditorCard, CollectionMeta, CollectionGame } from '@/Components/modules/CollectionEditorCard';
 import { GameSelectorPanel, GameOption } from '@/Components/modules/GameSelectorPanel';
-import { GameParams } from '@/Components/shared/GameListItem';
+import type { GameParams } from '@/Components/games/registry';
 import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -78,13 +78,9 @@ export default function CollectionFormPage({ collection, availableGames: initial
         const payload = {
             ...editorData,
             due_date: editorData.dueDate || null,
-            // Incluir parámetros de configuración de cada juego
-            games: games.map((g) => ({
+                games: games.map((g) => ({
                 id:        g.id,
-                minErrors: g.minErrors ?? null,
-                maxErrors: g.maxErrors ?? null,
-                minTime:   g.minTime   ?? null,
-                maxTime:   g.maxTime   ?? null,
+                riskRules: g.riskRules ?? [],
                 xp:        g.xp        ?? null,
             })),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any

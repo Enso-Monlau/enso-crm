@@ -9,22 +9,28 @@ import { LogicalSequences } from './planning/LogicalSequences';
 import { TrailMaking } from './planning/TrailMaking';
 import { TowerOfHanoi } from './planning/TowerOfHanoi';
 
-// ─── Parámetros de configuración del juego ───────────────────────────────────
+// ─── Umbrales de riesgo por juego ────────────────────────────────────────────
 //
-// El SOP define estos valores al añadir un juego a una colección.
-// El componente del juego los usa para configurar su dificultad y duración.
-// Si un parámetro es null, el juego usa su valor por defecto interno.
+// El SOP define reglas que clasifican el resultado de una sesión (tiempo +
+// errores) en un nivel de riesgo. Estas reglas NO configuran el juego en sí;
+// el SOP las consulta al revisar los resultados del alumno.
+//
+// Una regla aplica si el resultado encaja en todos los rangos definidos.
+// Los límites null significan "sin cota" (0 o infinito según el lado).
+// Las reglas se evalúan en orden; gana la primera que encaja.
+
+export type RiskLevel = 'alto' | 'medio' | 'bajo';
+
+export interface RiskRule {
+    level: RiskLevel;
+    minTime: number | null;    // segundos — null = sin cota inferior
+    maxTime: number | null;    // segundos — null = sin cota superior
+    minErrors: number | null;  // null = sin cota inferior
+    maxErrors: number | null;  // null = sin cota superior
+}
 
 export interface GameParams {
-    /** Número mínimo de errores esperados — el juego usa esto para calibrar dificultad */
-    minErrors: number | null;
-    /** Número máximo de errores permitidos — el juego usa esto como umbral de dificultad */
-    maxErrors: number | null;
-    /** Duración mínima de la sesión en segundos */
-    minTime: number | null;
-    /** Duración máxima de la sesión en segundos */
-    maxTime: number | null;
-    /** XP que gana el alumno al completar el juego */
+    riskRules: RiskRule[];
     xp: number | null;
 }
 
