@@ -1,4 +1,13 @@
 import React from 'react';
+import { KnownWords } from './language/KnownWords';
+import { LexicalDecision } from './language/LexicalDecision';
+import { WordsBox } from './language/WordsBox';
+import { SustainedAttention } from './attention/SustainedAttention';
+import { GoNoGo } from './attention/Gonogo';
+import { ReverseSequence } from './memory/ReverseSequence';
+import { LogicalSequences } from './planning/LogicalSequences';
+import { TrailMaking } from './planning/TrailMaking';
+import { TowerOfHanoi } from './planning/TowerOfHanoi';
 
 // ─── Parámetros de configuración del juego ───────────────────────────────────
 //
@@ -64,7 +73,25 @@ export interface GameComponentProps {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const GAME_REGISTRY: Record<string, React.FC<GameComponentProps>> = {
-    // ← compañera: añadir aquí los juegos con su slug
+    'known-words': KnownWords as unknown as React.FC<GameComponentProps>,
+    'lexical-decision': LexicalDecision as unknown as React.FC<GameComponentProps>,
+    // 'ran': Ran,
+    // 'phonological-awareness': tbd,
+    'words-box': WordsBox as unknown as React.FC<GameComponentProps>,
+    // 'selective-visual-attention': tbd,
+    // 'selective-auditory-attention': tbd,
+    'sustained-attention': SustainedAttention as unknown as React.FC<GameComponentProps>,
+    'go-no-go': GoNoGo as unknown as React.FC<GameComponentProps>,
+    //stop-sginal
+    // visual memory
+    'reverse-sequence': ReverseSequence as unknown as React.FC<GameComponentProps>,
+    // n-back
+    // corsi-visuospatial
+    // hidden rule classification
+    'logical-sequences': LogicalSequences as unknown as React.FC<GameComponentProps>,
+    'trail-making': TrailMaking as unknown as React.FC<GameComponentProps>,
+    'tower-of-hanoi': TowerOfHanoi as unknown as React.FC<GameComponentProps>,
+    // resto de juegos aun no implementados...
 };
 
 /**
