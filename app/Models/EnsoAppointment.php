@@ -11,8 +11,10 @@ class EnsoAppointment extends Model
     protected $table = 'enso_appointments';
     protected $fillable = [
         'title',
+        'observations',
         'start_time',
         'end_time',
+        'location',
         'outlook_event_id',
     ];
 
@@ -20,7 +22,7 @@ class EnsoAppointment extends Model
     public function attendees()
     {
         /* * Muchos a Muchos
-         * como la tabla no sigue el estándar de Laravel 
+         * como la tabla no sigue el estándar de Laravel
          * se tiene que especificar a pelo aqui :)
          */
         return $this->belongsToMany(
