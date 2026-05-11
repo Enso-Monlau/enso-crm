@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\CollectionsController as AdminCollectionsController;
 use App\Http\Controllers\Admin\GamesController as AdminGamesController;
+use App\Http\Controllers\Sop\CalendarController;
 use App\Http\Controllers\Sop\CollectionsController as SopCollectionsController;
 use App\Http\Controllers\Sop\GamesController as SopGamesController;
 use App\Http\Controllers\Teacher\CollectionsController as TeacherCollectionsController;
@@ -124,9 +125,7 @@ Route::prefix('/sop')->name('sop.')->middleware(['auth', 'role:sop', 'slug:dashb
         'riskAlerts' => [],
     ]))->name('dashboard');
 
-    Route::get('/calendar', fn() => Inertia::render('Sop/Calendar', [
-        'appointments' => [],
-    ]))->name('calendar');
+    Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar');
 
     Route::prefix('/cases')->name('cases.')->middleware('slug:support.manage')->group(function () {
         Route::get('/students', [SopStudentsController::class, 'index'])->name('students');
@@ -230,4 +229,8 @@ Route::prefix('/api')->name('api.')->middleware(['auth'])->group(function () {
 
     // Resultado de juego (JSON — usado por Play.tsx en modo componente React)
     Route::post('/games/{collectionGameId}/result', [ApiGamesController::class, 'result'])->name('games.result');
+
+    Route::post('/appointments', [CalendarController::class, 'store']);
+    Route::put('/appointments/{id}', [CalendarController::class, 'update']);
+    Route::delete('/appointments/{id}', [CalendarController::class, 'destroy']);
 });
