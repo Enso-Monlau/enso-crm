@@ -1,46 +1,80 @@
 import { useState } from "react";
+import { AnyGameResult, validateGameResult } from "@/../../resources/schemas/gameSchemas";
+
+//========LENGUAJE Y LECTURA========
 import { WordsBox } from "@/Components/games/language/WordsBox";
 import { KnownWords } from "@/Components/games/language/KnownWords";
 import { FonologiaGame } from "@/Components/games/language/Fonologiagame";
 import { LexicalDecision } from "@/Components/games/language/LexicalDecision";
-import { RANGame } from "@/Components/games/language/RAN";
+
+//========ATENCIÓN Y CONTROL INHIBITORIO========
 import { GoNoGo } from "@/Components/games/attention/Gonogo";
 import { StopSignal } from "@/Components/games/attention/StopSignal";
 import { SustainedAttention } from "@/Components/games/attention/SustainedAttention";
+import {AuditoryAttention} from "@/Components/games/attention/AuditoryAttention";
+import { VisualAttention } from "@/Components/games/attention/VisualAttention";
+
+//========FUNCIONES EJECUTIVAS FLEXIBILIDAD Y PLANIFICACIÓN========
 import { TowerOfHanoi } from "@/Components/games/planning/TowerOfHanoi";
 import { LogicalSequences } from "@/Components/games/planning/LogicalSequences";
 import { TrailMaking } from "@/Components/games/planning/TrailMaking";
 import { HiddenRule } from "@/Components/games/planning/HiddenRule";
+
+//========MEMORIA Y MEMORIA DE TRABAJO========
 import { ReverseSequence } from "@/Components/games/memory/ReverseSequence";
 import { VisualMemory } from "@/Components/games/memory/VisualMemory";
+
+//========VISUOESPACIALES Y PERCEPTIVOS========
 import { Ubongo } from "@/Components/games/visuospatial/Ubongo";
-import { Cube3D } from "@/Components/games/visuospatial/Cube3d";
 import { ColorDiscrimination } from "@/Components/games/visuospatial/ColorDiscrimination";
 import { EmbeddedFigures } from "@/Components/games/visuospatial/EmbeddedFigures";
-import { VisualAttentionThree } from "@/Components/games/visuospatial/VisualAttention";
-import {
-    AnyGameResult,
-    validateGameResult,
-} from "@/../../resources/schemas/gameSchemas";
-import { RhythmMemory } from "@/Components/games/musicales/RhythmMemory";
+import { VisualSearch } from "@/Components/games/visuospatial/VisualSearch";
+
+//========MUSICALES========
+import { RhythmMemory } from "@/Components/games/musicals/RhythmMemory";
+import { MelodicSequence } from "@/Components/games/musicals/MelodicSequence";
+
 
 const GAME_CATEGORIES = {
-    Lenguaje: { WordsBox, KnownWords, LexicalDecision, FonologiaGame, RANGame },
-    Atención: { GoNoGo, SustainedAttention, StopSignal },
-    Planificacion: { TowerOfHanoi, LogicalSequences, TrailMaking, HiddenRule },
+
+    Lenguaje: {
+        WordsBox,
+        KnownWords,
+        LexicalDecision,
+        FonologiaGame,
+    },
+
+    Atención: {
+        GoNoGo,
+        SustainedAttention,
+        StopSignal,
+        VisualSearch,
+        AuditoryAttention,
+        VisualAttention,
+    },
+
+    Planificacion: {
+        TowerOfHanoi,
+        LogicalSequences,
+        TrailMaking,
+        HiddenRule
+    },
+
     Memoria: {
         ReverseSequence,
         VisualMemory,
-        //NBack
     },
+
     Visuoespacial: {
         Ubongo,
         ColorDiscrimination,
-        Cube3D,
         EmbeddedFigures,
-        VisualAttentionThree,
     },
-    Musicales: { RhythmMemory },
+
+    Musicales: {
+        RhythmMemory,
+        MelodicSequence,
+    },
 } as const;
 
 const ALL_GAMES = Object.values(GAME_CATEGORIES).reduce(

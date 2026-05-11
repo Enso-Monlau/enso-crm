@@ -61,6 +61,7 @@ interface RoundResult {
 interface GameSummary {
   gameType: string;
   summary: {
+    totalAnswers:         number;
     totalRounds:         number;
     correctAnswers:      number;
     accuracy:            number;
@@ -204,6 +205,7 @@ export const VisualMemory: React.FC<VisualMemoryProps> = ({ onGameComplete }) =>
           onGameComplete({
             gameType: 'visualmemory',
             summary: {
+              totalAnswers:        TOTAL_ROUNDS,
               totalRounds:         TOTAL_ROUNDS,
               correctAnswers:      totalCorrect,
               accuracy:            Math.round((totalCorrect / TOTAL_ROUNDS) * 100),

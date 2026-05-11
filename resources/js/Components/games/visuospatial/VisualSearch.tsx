@@ -20,7 +20,7 @@ const TrialResultSchema = z.object({
 
 const GameSummarySchema = z.object({
     gameId: z.string().uuid(),
-    gameType: z.literal("visualAttention"),
+    gameType: z.literal("visualsearch"),
     summary: z.object({
         totalTrials: z.number(),
         correctAnswers: z.number(),
@@ -34,7 +34,7 @@ const GameSummarySchema = z.object({
 type TrialResult = z.infer<typeof TrialResultSchema>;
 type GameSummary = z.infer<typeof GameSummarySchema>;
 
-interface VisualAttentionThreeProps {
+interface VisualSearchProps {
     onGameComplete: (result: GameSummary) => void;
 }
 
@@ -44,7 +44,7 @@ const TIME_LIMIT = 10; // Segundos por ronda
 const CANVAS_WIDTH = 600;
 const CANVAS_HEIGHT = 400;
 
-export const VisualAttentionThree: React.FC<VisualAttentionThreeProps> = ({
+export const VisualSearch: React.FC<VisualSearchProps> = ({
     onGameComplete,
 }) => {
     const [gamePhase, setGamePhase] = useState<
@@ -84,7 +84,7 @@ export const VisualAttentionThree: React.FC<VisualAttentionThreeProps> = ({
 
             const summaryData = {
                 gameId: gameId.current,
-                gameType: "visualAttention3D" as const,
+                gameType: "visualsearch" as const,
                 summary: {
                     totalTrials: finalResults.length,
                     correctAnswers: correct,

@@ -292,7 +292,7 @@ export const TrailMaking: React.FC<TrailMakingProps> = ({ onGameComplete }) => {
       summary: {
         totalAnswers:        2,
         correctAnswers:      finalResults.filter(r => r.correct).length,
-        accuracy:            finalResults.filter(r => r.correct).length / 2,
+        accuracy:            Math.round((finalResults.filter(r => r.correct).length / 2) * 100),
         averageResponseTime: finalResults.reduce((a, r) => a + (r.responseTime ?? 0), 0) / finalResults.length,
       },
       detailedResults: finalResults,
