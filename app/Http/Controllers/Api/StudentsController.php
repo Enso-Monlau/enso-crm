@@ -86,8 +86,55 @@ class StudentsController extends Controller
             'id'         => (string) $entry->id,
             'date'       => $entry->tracking_date->toDateString(),
             'notes'      => $entry->notes,
-            'authorName' => Auth::user()->fullName(),
+            'authorName' => Auth::user() instanceof EnsoUser ? Auth::user()->fullName() : 'Sistema',
         ]);
+    }
+
+    public function collections(string $id)
+    {
+        $student = EnsoUser::with([
+            'ensoGroups.collections',
+            'individualCollections',
+        ])->findOrFail($id);
+
+        // Collections via the student's groups
+        $groupCollections = $student->ensoGroups
+            ->flatMap(fn($group) => $group->collections->map(fn($c) => [
+                'id'        => (string) $c->id,
+                'name'      => $c->name,
+                'dueDate'   => $c->due_date?->format('Y-m-d\TH:i'),
+                'groupName' => $group->name,
+            ]))
+            ->unique('id')
+            ->values();
+
+        // Collections assigned directly to the student
+        $individualCollections = $student->individualCollections
+            ->map(fn($c) => [
+                'id'      => (string) $c->id,
+                'name'    => $c->name,
+                'dueDate' => $c->due_date?->format('Y-m-d\TH:i'),
+            ])
+            ->values();
+
+        return response()->json([
+            'groupCollections'      => $groupCollections,
+            'individualCollections' => $individualCollections,
+        ]);
+    }
+
+    public function updateCollections(Request $request, string $id)
+    {
+        $student = EnsoUser::findOrFail($id);
+
+        $data = $request->validate([
+            'collectionIds'   => 'array',
+            'collectionIds.*' => 'exists:enso_collections,id',
+        ]);
+
+        $student->individualCollections()->sync($data['collectionIds'] ?? []);
+
+        return response()->json(['ok' => true]);
     }
 
     private function formatBytes(int $bytes): string

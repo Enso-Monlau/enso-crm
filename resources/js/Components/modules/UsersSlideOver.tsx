@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { CalendarClock } from 'lucide-react';
 import { SlideOver } from '../ui/SlideOver';
 import { Tabs } from '../shared/Tabs';
 import { TextInput } from '../ui/TextInput';
@@ -10,8 +11,14 @@ import { SelectedItem } from '../shared/SelectedItem';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
-// Reducimos las tabs a dos conceptos principales
-type UserTab = 'general' | 'assignments';
+type UserTab = 'general' | 'assignments' | 'collections';
+
+interface CollectionEntry {
+    id: string;
+    name: string;
+    dueDate: string | null;
+    groupName?: string;
+}
 
 export interface UserSlideOverData {
     id: string;
@@ -66,12 +73,29 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
     const [activeTab, setActiveTab] = useState<UserTab>('general');
     const [draft, setDraft] = useState<UserSlideOverData>(user);
     const [pendingRelType, setPendingRelType] = useState('');
+    const [groupCols, setGroupCols]   = useState<CollectionEntry[]>([]);
+    const [individualCols, setIndividualCols] = useState<CollectionEntry[]>([]);
+    const [colsLoaded, setColsLoaded] = useState(false);
 
     useEffect(() => {
         setDraft(user);
         setActiveTab('general');
         setPendingRelType(availableRelationTypes[0]?.value ?? '');
+        setGroupCols([]);
+        setIndividualCols([]);
+        setColsLoaded(false);
     }, [user.id, isOpen, availableRelationTypes]);
+
+    useEffect(() => {
+        if (activeTab !== 'collections' || colsLoaded || !user.id) return;
+        fetch(`/api/students/${user.id}/collections`)
+            .then(r => r.json())
+            .then((data: { groupCollections: CollectionEntry[]; individualCollections: CollectionEntry[] }) => {
+                setGroupCols(data.groupCollections);
+                setIndividualCols(data.individualCollections);
+                setColsLoaded(true);
+            });
+    }, [activeTab, colsLoaded, user.id]);
 
     // Deriva el slug del rol activo desde availableRoles usando roleId.
     const activeRoleSlug =
@@ -85,6 +109,7 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
     const tabs = [
         { label: 'General', value: 'general' },
         ...(canManageAssignments ? [{ label: 'Asignaciones', value: 'assignments' }] : []),
+        ...(isStudent ? [{ label: 'Colecciones', value: 'collections' }] : []),
     ];
 
     // ── Grupos ──
@@ -399,6 +424,55 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
                                 )}
                             </div>
                         </div>
+                    )}
+                </div>
+            )}
+            {/* ── Colecciones (solo alumnos, read-only) ── */}
+            {activeTab === 'collections' && (
+                <div className="flex flex-col gap-5">
+                    {!colsLoaded ? (
+                        <p className="text-sm text-text-muted italic py-4 text-center">Cargando...</p>
+                    ) : (
+                        <>
+                            <div className="flex flex-col gap-2">
+                                <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">Via grupo</span>
+                                {groupCols.length === 0 ? (
+                                    <p className="text-sm text-text-muted italic py-2">Sin colecciones de grupo</p>
+                                ) : groupCols.map(c => (
+                                    <div key={c.id} className="flex items-center justify-between px-4 py-3 bg-bg-card rounded-lg border border-border-line gap-3">
+                                        <div className="flex flex-col min-w-0 flex-1">
+                                            <span className="text-sm font-semibold text-text-main truncate">{c.name}</span>
+                                            <span className="text-xs text-text-muted">{c.groupName}</span>
+                                        </div>
+                                        {c.dueDate && (
+                                            <span className="flex items-center gap-1 text-xs text-text-muted shrink-0">
+                                                <CalendarClock size={11} />
+                                                {new Date(c.dueDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+                                            </span>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="h-px w-full bg-border-line" />
+                            <div className="flex flex-col gap-2">
+                                <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">Individuales</span>
+                                {individualCols.length === 0 ? (
+                                    <p className="text-sm text-text-muted italic py-2">Sin colecciones individuales</p>
+                                ) : individualCols.map(c => (
+                                    <div key={c.id} className="flex items-center justify-between px-4 py-3 bg-bg-card rounded-lg border border-border-line gap-3">
+                                        <div className="flex flex-col min-w-0 flex-1">
+                                            <span className="text-sm font-semibold text-text-main truncate">{c.name}</span>
+                                            {c.dueDate && (
+                                                <span className="flex items-center gap-1 text-xs text-text-muted mt-0.5">
+                                                    <CalendarClock size={11} />
+                                                    {new Date(c.dueDate).toLocaleString('es-ES', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </>
                     )}
                 </div>
             )}

@@ -1,17 +1,22 @@
 import React, { useState } from 'react';
-import { router } from '@inertiajs/react';
+import { router, Head } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { TableToolbar } from '@/Components/shared/TableToolbar';
 import { GroupsTable, GroupData } from '@/Components/modules/GroupsTable';
 import { GroupSlideOver, GroupSlideOverData } from '@/Components/modules/GroupsSlideOver';
+import {
+    StudentSlideOver,
+    StudentSlideOverData,
+    TrackingEntry,
+    StudentFile,
+    FamilyRelation,
+} from '@/Components/modules/StudentsSlideOver';
 import { Pagination } from '@/Components/shared/Pagination';
 import { SearchBar } from '@/Components/shared/SearchBar';
-import { SelectInput } from '@/Components/shared/SelectInput';
 import { Button } from '@/Components/ui/Button';
 import { AsyncOption } from '@/Components/shared/AsyncSelect';
-import { Head } from '@inertiajs/react';
 import { Card } from '@/Components/ui/Card';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -35,10 +40,19 @@ interface Props {
 
 // ─── Página ───────────────────────────────────────────────────────────────────
 
+interface StudentDetail {
+    student: StudentSlideOverData;
+    trackingEntries: TrackingEntry[];
+    files: StudentFile[];
+    familyRelations: FamilyRelation[];
+}
+
 export default function Groups({ groups, pagination, filters, availableRoles, availableTutors }: Props) {
-    const [search, setSearch]           = useState(filters.search ?? '');
+    const [search, setSearch]               = useState(filters.search ?? '');
     const [slideOverOpen, setSlideOverOpen] = useState(false);
     const [selectedGroup, setSelectedGroup] = useState<GroupSlideOverData | null>(null);
+    const [studentOpen, setStudentOpen]     = useState(false);
+    const [studentDetail, setStudentDetail] = useState<StudentDetail | null>(null);
 
     // Solo grupos de Enso (source = 'local'). Los de AD son de solo lectura y se gestionan aparte.
     const ensoGroups = groups.filter((g) => g.source !== 'ad');
@@ -49,6 +63,8 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
             replace: true,
         });
     };
+
+    const studentRoleId = availableRoles.find(r => r.label.toLowerCase() === 'student')?.value ?? '';
 
     const handleEditGroup = (id: string) => {
         // Extrae el ID numérico real ("enso-42" → "42")
@@ -66,8 +82,23 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
         router.delete(`/admin/groups/${id}`, { preserveScroll: true });
     };
 
+    const handleViewMember = (userId: string) => {
+        fetch(`/api/students/${userId}`)
+            .then(r => r.json())
+            .then((data: StudentDetail) => { setStudentDetail(data); setStudentOpen(true); });
+    };
+
     const handleSaveGroup = (data: GroupSlideOverData) => {
-        router.put(`/admin/groups/${data.id}`, data as any, {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const payload: any = {
+            name:          data.name,
+            roleId:        data.roleId || null,
+            tutorIds:      data.tutorIds,
+            adGroupIds:    data.adGroupIds,
+            members:       data.members,
+            collectionIds: data.collectionIds,
+        };
+        router.put(`/admin/groups/${data.id}`, payload, {
             preserveState: true,
             onSuccess: () => setSlideOverOpen(false),
         });
@@ -141,6 +172,18 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
                     loadUsers={loadUsers}
                     loadAdGroups={loadAdGroups}
                     onSave={handleSaveGroup}
+                    onViewMember={handleViewMember}
+                />
+            )}
+
+            {studentDetail && (
+                <StudentSlideOver
+                    isOpen={studentOpen}
+                    onClose={() => setStudentOpen(false)}
+                    student={studentDetail.student}
+                    trackingEntries={studentDetail.trackingEntries}
+                    files={studentDetail.files}
+                    familyRelations={studentDetail.familyRelations}
                 />
             )}
         </MainLayout>

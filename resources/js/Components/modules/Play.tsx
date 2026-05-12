@@ -95,7 +95,7 @@ export const Play: React.FC<PlayProps> = ({ game, onClose, onResult }) => {
             <div className="flex-1 w-full overflow-hidden">
                 {GameComponent ? (
                     <GameComponent
-                        params={game.params ?? { minErrors: null, maxErrors: null, minTime: null, maxTime: null }}
+                        params={game.params ?? { riskRules: [], xp: null }}
                         onGameComplete={handleComponentComplete}
                     />
                 ) : (

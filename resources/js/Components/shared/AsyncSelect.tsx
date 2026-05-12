@@ -132,7 +132,21 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
                     value={inputValue}
                     onChange={handleInputChange}
                     onFocus={() => {
-                        if (inputValue && !value) setIsOpen(true);
+                        if (isOpen) return;
+                        if (options.length > 0) { setIsOpen(true); return; }
+                        if (debounceRef.current) clearTimeout(debounceRef.current);
+                        setLoading(true);
+                        debounceRef.current = setTimeout(async () => {
+                            try {
+                                const results = await loadOptions(inputValue || '');
+                                setOptions(results);
+                                if (results.length > 0) setIsOpen(true);
+                            } catch {
+                                setOptions([]);
+                            } finally {
+                                setLoading(false);
+                            }
+                        }, 0);
                     }}
                     placeholder={placeholder}
                     disabled={disabled}

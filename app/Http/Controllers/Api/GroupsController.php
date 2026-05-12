@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\EnsoCollection;
 use App\Models\EnsoGroup;
+use Illuminate\Http\Request;
 
 class GroupsController extends Controller
 {
@@ -11,7 +13,7 @@ class GroupsController extends Controller
     {
         $numericId = str_starts_with($id, 'enso-') ? substr($id, 5) : $id;
 
-        $group = EnsoGroup::with(['ensoUsers', 'teachers', 'adGroups', 'roleAssignation.role'])
+        $group = EnsoGroup::with(['ensoUsers', 'teachers.activeRoleAssignation.role', 'adGroups', 'roleAssignation.role'])
             ->findOrFail($numericId);
 
         return response()->json([
@@ -21,8 +23,9 @@ class GroupsController extends Controller
             'year'       => $group->year  ?? '',
             'tutorIds'   => $group->teachers->pluck('id')->map(fn($id) => (string) $id)->values(),
             'tutors'     => $group->teachers->map(fn($u) => [
-                'id'   => (string) $u->id,
-                'name' => $u->fullName(),
+                'id'       => (string) $u->id,
+                'name'     => $u->fullName(),
+                'roleName' => $u->activeRoleAssignation?->role?->name ?? null,
             ]),
             'members'    => $group->ensoUsers->map(fn($u) => [
                 'id'    => (string) $u->id,
@@ -38,5 +41,39 @@ class GroupsController extends Controller
             'roleName'   => $group->roleAssignation?->role?->name ?? '',
             'source'     => 'local',
         ]);
+    }
+
+    public function collections(string $id)
+    {
+        $numericId = str_starts_with($id, 'enso-') ? substr($id, 5) : $id;
+        $group = EnsoGroup::findOrFail($numericId);
+
+        $collections = $group->collections()
+            ->select('enso_collections.id', 'enso_collections.name', 'enso_collections.due_date')
+            ->withCount('games')
+            ->get()
+            ->map(fn($c) => [
+                'id'         => (string) $c->id,
+                'name'       => $c->name,
+                'dueDate'    => $c->due_date?->format('Y-m-d\TH:i'),
+                'gamesCount' => $c->games_count,
+            ]);
+
+        return response()->json($collections);
+    }
+
+    public function updateCollections(Request $request, string $id)
+    {
+        $numericId = str_starts_with($id, 'enso-') ? substr($id, 5) : $id;
+        $group = EnsoGroup::findOrFail($numericId);
+
+        $data = $request->validate([
+            'collectionIds'   => 'array',
+            'collectionIds.*' => 'exists:enso_collections,id',
+        ]);
+
+        $group->collections()->sync($data['collectionIds'] ?? []);
+
+        return response()->json(['ok' => true]);
     }
 }
