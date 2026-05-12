@@ -3,7 +3,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
-import { Eye, Layers, Trophy, CheckCircle } from 'lucide-react';
+import { Eye, Layers, Trophy, CheckCircle, Circle, Triangle, Square, Star, Plus, Hexagon, Diamond, ArrowRight, Lightbulb } from 'lucide-react';
 import { EmbeddedFiguresResult } from '../../../../schemas/gameSchemas';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -58,7 +58,7 @@ type ShapeId =
 interface ShapeDef {
   id: ShapeId;
   label: string;
-  emoji: string;
+  Icon: React.ElementType;
   // Returns SVG path/shape element string given cx, cy, size
   render: (cx: number, cy: number, size: number) => string;
 }
@@ -67,14 +67,14 @@ const SHAPES: ShapeDef[] = [
   {
     id: 'circle',
     label: 'Círculo',
-    emoji: '⭕',
+    Icon: Circle,
     render: (cx, cy, s) =>
       `<circle cx="${cx}" cy="${cy}" r="${s * 0.45}" />`,
   },
   {
     id: 'triangle',
     label: 'Triángulo',
-    emoji: '🔺',
+    Icon: Triangle,
     render: (cx, cy, s) => {
       const h = s * 0.8;
       const w = s * 0.85;
@@ -85,7 +85,7 @@ const SHAPES: ShapeDef[] = [
   {
     id: 'square',
     label: 'Cuadrado',
-    emoji: '🟦',
+    Icon: Square,
     render: (cx, cy, s) => {
       const half = s * 0.42;
       return `<rect x="${cx - half}" y="${cy - half}" width="${s * 0.84}" height="${s * 0.84}" />`;
@@ -94,7 +94,7 @@ const SHAPES: ShapeDef[] = [
   {
     id: 'star',
     label: 'Estrella',
-    emoji: '⭐',
+    Icon: Star,
     render: (cx, cy, s) => {
       const outer = s * 0.45;
       const inner = s * 0.18;
@@ -110,7 +110,7 @@ const SHAPES: ShapeDef[] = [
   {
     id: 'cross',
     label: 'Cruz',
-    emoji: '➕',
+    Icon: Plus,
     render: (cx, cy, s) => {
       const arm = s * 0.42;
       const thick = s * 0.14;
@@ -120,7 +120,7 @@ const SHAPES: ShapeDef[] = [
   {
     id: 'hexagon',
     label: 'Hexágono',
-    emoji: '⬡',
+    Icon: Hexagon,
     render: (cx, cy, s) => {
       const r = s * 0.44;
       const pts = Array.from({ length: 6 }, (_, i) => {
@@ -133,7 +133,7 @@ const SHAPES: ShapeDef[] = [
   {
     id: 'diamond',
     label: 'Rombo',
-    emoji: '🔷',
+    Icon: Diamond,
     render: (cx, cy, s) => {
       const h = s * 0.5;
       const w = s * 0.35;
@@ -143,7 +143,7 @@ const SHAPES: ShapeDef[] = [
   {
     id: 'arrow',
     label: 'Flecha',
-    emoji: '➡️',
+    Icon: ArrowRight,
     render: (cx, cy, s) => {
       const hw = s * 0.44;
       const shaft = s * 0.18;
@@ -208,7 +208,8 @@ function generateScene(sceneIndex: number): Scene {
 
   const hiddenShapes = allShapes.slice(0, cfg.hiddenCount);
   const wrongShapes  = allShapes.slice(cfg.hiddenCount, cfg.hiddenCount + cfg.wrongChoices);
-  const decoyShapes  = shuffle([...SHAPES]).slice(0, cfg.decoyCount);
+  
+  const allowedDecoys = allShapes.filter(s => !wrongShapes.includes(s));
 
   const W = 340, H = 260;
   const pad = 30;
@@ -224,14 +225,17 @@ function generateScene(sceneIndex: number): Scene {
     isHidden: true,
   }));
 
-  const decoys: Decoy[] = decoyShapes.map(shape => ({
-    shapeId: shape.id,
-    cx: rnd(pad, W - pad),
-    cy: rnd(pad, H - pad),
-    size: rnd(30, 55),
-    rotation: rnd(0, 360),
-    opacity: rnd(0.12, 0.22),
-  }));
+  const decoys: Decoy[] = Array.from({ length: cfg.decoyCount }).map(() => {
+    const shape = allowedDecoys[Math.floor(Math.random() * allowedDecoys.length)];
+    return {
+      shapeId: shape.id,
+      cx: rnd(pad, W - pad),
+      cy: rnd(pad, H - pad),
+      size: rnd(30, 55),
+      rotation: rnd(0, 360),
+      opacity: rnd(0.12, 0.22),
+    };
+  });
 
   const answerChoices = shuffle([
     ...hiddenShapes.map(s => s.id),
@@ -550,7 +554,7 @@ export const EmbeddedFigures: React.FC<EmbeddedFiguresProps> = ({ onGameComplete
         </div>
 
         <div className="flex items-start gap-2.5 bg-bg-app border border-border-line rounded-md px-4 py-3 max-w-md text-sm text-text-body font-sans">
-          <span>💡</span>
+          <Lightbulb className="w-5 h-5 text-brand-primary shrink-0 mt-0.5" />
           <span>
             Tienes <strong>{TIME_LIMIT} segundos</strong> por escena. Las figuras están mezcladas con ruido visual.
             Toca cada figura que creas que está presente. ¡Cuidado con las trampas!
@@ -653,7 +657,7 @@ export const EmbeddedFigures: React.FC<EmbeddedFiguresProps> = ({ onGameComplete
             >
               {isConfirmed
                 ? <CheckCircle className="w-5 h-5 text-state-success" />
-                : <span className="text-xl leading-none">{def.emoji}</span>
+                : <def.Icon className="w-6 h-6 text-brand-primary" />
               }
               <span className={`text-xs font-medium font-sans ${isConfirmed ? 'text-state-success' : 'text-text-body'}`}>
                 {def.label}
