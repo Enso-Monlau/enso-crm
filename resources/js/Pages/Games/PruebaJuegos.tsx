@@ -36,6 +36,9 @@ import { MelodicSequence } from "@/Components/games/musicals/MelodicSequence";
 import { BimanualAlterno } from "@/Components/games/musicals/BimanualAlterno";
 import { AuditoryGoNoGo } from "@/Components/games/musicals/AuditoryGoNoGo";
 
+//========Reconocimiento de voz y fluidez oral multilingüe========
+import { VoiceFlow } from "@/Components/games/VoiceFlow/VoiceFlow";
+
 // ─────────────────────────────────────────────────────────────────────────────
 
 const GAME_CATEGORIES = {
@@ -56,6 +59,9 @@ const GAME_CATEGORIES = {
         MelodicSequence,
         BimanualAlterno,
         AuditoryGoNoGo,
+    },
+    FluidezOral: {
+        VoiceFlow,
     },
 } as const;
 
