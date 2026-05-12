@@ -39,6 +39,18 @@ services:
     networks:
       - laravel
 
+  insight-service:
+    build:
+      context: ./services/insight-service
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./services/insight-service:/app
+    depends_on:
+      - postgres
+    networks:
+      - laravel
+
 networks:
   laravel:
 
