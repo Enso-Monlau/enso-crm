@@ -740,7 +740,7 @@ export const AnyGameDetailSchema = z.discriminatedUnion('gameType', [
   SustainedAttentionDetailSchema,
   VisualAttentionDetailSchema,
   FonologiaDetailSchema,
-  KnownWordsDetailSchema, // ← añadir
+  KnownWordsDetailSchema,
   LexicalDecisionDetailSchema,
   WordsBoxDetailSchema,
   ReverseSequenceDetailSchema,
