@@ -130,43 +130,43 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         );
     }
 
-    // ─── Alumn ────────────────────────────────────────────────────────────────────
-    if (user?.role === 'student' || user?.role === "tutor") {
+    // ─── Alumno / Tutor ───────────────────────────────────────────────────────────
+    if (user?.role === 'student' || user?.role === 'tutor') {
         return (
-            <header className="h-20 bg-bg-card border-b border-indigo-100 flex items-center justify-between px-8 sticky top-0 z-50 shadow-md font-sans">
+            <header className="h-20 bg-bg-card border-b border-border-line flex items-center justify-between px-8 sticky top-0 z-50 shadow-sm font-sans">
                 <div className="flex items-center gap-10">
                     <Logo className="h-10 text-brand-primary" />
                     <nav className="flex items-center gap-8">
-                        <Link href="/student/dashboard" className="flex items-center gap-2 text-text-body hover:text-brand-primary transition-colors font-medium">
+                        <Link
+                            href="/student/dashboard"
+                            className="flex items-center gap-2 text-text-body hover:text-brand-primary transition-colors font-medium"
+                        >
                             <Rocket className="w-4 h-4" /> Inicio
                         </Link>
-                        <Link href="/student/my-space" className="flex items-center gap-2 text-text-body hover:text-brand-primary transition-colors font-medium">
+                        <Link
+                            href="/student/my-space"
+                            className="flex items-center gap-2 text-text-body hover:text-brand-primary transition-colors font-medium"
+                        >
                             <Heart className="w-4 h-4" /> Mi espacio
                         </Link>
                     </nav>
                 </div>
 
-                <div className="flex items-center gap-6">
-                    <button className="text-text-muted hover:text-brand-primary transition-colors">
-                        <Bell className="w-5 h-5" />
+                <div className="relative" ref={dropdownRef}>
+                    <button
+                        onClick={() => setDropdownOpen(!dropdownOpen)}
+                        className="flex items-center gap-3 group"
+                    >
+                        <Avatar
+                            name={user?.name}
+                            size="sm"
+                            className="bg-brand-surface text-brand-primary group-hover:scale-105 transition-transform"
+                        />
+                        <p className="text-text-main text-sm">
+                            Hola, <span className="font-bold">{user?.name}</span>
+                        </p>
                     </button>
-                    <div className="w-px h-6 bg-border-line" />
-                    <div className="relative" ref={dropdownRef}>
-                        <button
-                            onClick={() => setDropdownOpen(!dropdownOpen)}
-                            className="flex items-center gap-3 group"
-                        >
-                            <Avatar
-                                name={user?.name}
-                                size="sm"
-                                className="bg-brand-surface text-brand-primary group-hover:scale-105 transition-transform"
-                            />
-                            <p className="text-text-main text-sm">
-                                Hola, <span className="font-bold">{user?.name}</span>
-                            </p>
-                        </button>
-                        {dropdownOpen && <LogoutDropdown />}
-                    </div>
+                    {dropdownOpen && <LogoutDropdown />}
                 </div>
             </header>
         );

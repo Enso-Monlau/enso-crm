@@ -35,27 +35,23 @@ class DashboardController extends Controller
             ->whereNotIn('id', $playedIds)
             ->get()
             ->map(fn($cg) => [
-                // IMPORTANTE: id = collection_game_id, usado en POST /student/game/{id}/result
                 'id'             => (string) $cg->id,
-                'slug'           => $cg->game->slug,   // para el registro slug→componente
+                'slug'           => $cg->game->slug,
                 'name'           => $cg->game->name,
                 'collectionName' => $cg->collection->name,
-                'gamePath'       => $cg->game->path,   // fallback iframe URL
+                'gamePath'       => $cg->game->path,
+                'xp'             => $cg->xp,
                 'dueLabel'       => $cg->collection->due_date
                     ? Carbon::parse($cg->collection->due_date)->diffForHumans()
                     : 'Sin fecha límite',
-                // Parámetros de configuración que el juego recibe al arrancar (segundos)
                 'params' => [
-                    'minErrors' => $cg->min_errors,
-                    'maxErrors' => $cg->max_errors,
-                    'minTime'   => $cg->min_time,
-                    'maxTime'   => $cg->max_time,
-                    'xp'        => $cg->xp,
+                    'xp'         => $cg->xp,
+                    'riskRules'  => $cg->risk_rules ?? [],
                 ],
             ]);
 
         // ── 5. Actividad reciente ──────────────────────────────────────────────
-        $recentSessions = EnsoGameSession::with(['collectionGame.game'])
+        $recentSessions = EnsoGameSession::with(['collectionGame.game', 'collectionGame'])
             ->where('student_id', $student->id)
             ->orderByDesc('played_at')
             ->limit(20)
@@ -63,18 +59,23 @@ class DashboardController extends Controller
 
         $now = now();
 
-        $toEntry = fn($session) => [
-            'id'            => (string) $session->id,
-            'gameName'      => $session->collectionGame->game->name ?? '—',
-            'subtitle'      => $session->played_at?->isoFormat('DD MMM'),
-            'points'        => max(0, 100 - (($session->data['numErrors'] ?? 0) * 10)),
-            'pointsVariant' => match (true) {
-                ($session->data['numErrors'] ?? 0) === 0 => 'complete',
-                ($session->data['numErrors'] ?? 0) < 5   => 'partial',
-                default                                   => 'incomplete',
-            },
-            'dotColor' => '#5D44A6',
-        ];
+        $toEntry = function ($session) {
+            $numErrors = (int) ($session->data['numErrors'] ?? 0);
+            $xp        = $session->collectionGame?->xp;
+            return [
+                'id'            => (string) $session->id,
+                'gameName'      => $session->collectionGame?->game?->name ?? '—',
+                'subtitle'      => $session->played_at?->isoFormat('DD MMM'),
+                'xp'            => $xp,
+                'points'        => max(0, 100 - $numErrors * 10),
+                'pointsVariant' => match (true) {
+                    $numErrors === 0 => 'complete',
+                    $numErrors < 5   => 'partial',
+                    default          => 'incomplete',
+                },
+                'dotColor' => '#5D44A6',
+            ];
+        };
 
         $weekActivity  = $recentSessions
             ->filter(fn($s) => $s->played_at?->gte($now->copy()->subWeek()))
@@ -86,12 +87,20 @@ class DashboardController extends Controller
             ->map($toEntry)
             ->values();
 
+        // ── 6. XP total acumulado ──────────────────────────────────────────────
+        $totalXp = (int) DB::table('enso_games_sessions')
+            ->join('enso_collections_games', 'enso_games_sessions.collection_game_id', '=', 'enso_collections_games.id')
+            ->where('enso_games_sessions.student_id', $student->id)
+            ->whereNotNull('enso_collections_games.xp')
+            ->sum('enso_collections_games.xp');
+
         return Inertia::render('Student/Dashboard', [
             'studentName'   => $student->fullName(),
             'todayMood'     => $student->todayMood()->value('mood'),
             'pendingGames'  => $pending,
             'weekActivity'  => $weekActivity,
             'monthActivity' => $monthActivity,
+            'totalXp'       => $totalXp,
         ]);
     }
 }
