@@ -151,6 +151,17 @@ class EnsoUser extends Authenticatable
         return $this->hasMany(EnsoSopTracking::class, 'student_id');
     }
 
+    public function studentMoods(): HasMany
+    {
+        return $this->hasMany(EnsoStudentMood::class, 'student_id');
+    }
+
+    public function todayMood(): HasOne
+    {
+        return $this->hasOne(EnsoStudentMood::class, 'student_id')
+            ->whereDate('date', today());
+    }
+
     public function ensoFiles(): HasMany
     {
         return $this->hasMany(EnsoFile::class, 'owner_id');

@@ -5,6 +5,7 @@ import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
 import { Tag } from '../../ui/Tag';
 import { Target, Timer as TimerIcon, Repeat,  RefreshCw, ChevronRight } from 'lucide-react';
+import { LogicalSequencesResult } from '../../../../schemas/gameSchemas';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -47,7 +48,7 @@ interface GameSummary {
 }
 
 interface LogicalSequencesProps {
-  onGameComplete: (result: GameSummary) => void;
+onGameComplete: (result: LogicalSequencesResult) => void;
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -140,6 +141,7 @@ export const LogicalSequences: React.FC<LogicalSequencesProps> = ({ onGameComple
   const currentRoundRef    = useRef(currentRound);
   const resultsRef         = useRef(results);
   const timerRef           = useRef<ReturnType<typeof setInterval> | null>(null);
+  const gameStartRef       = useRef<number>(0);
 
   useEffect(() => { currentSequenceRef.current = currentSequence; }, [currentSequence]);
   useEffect(() => { attemptsRef.current        = attempts;        }, [attempts]);
@@ -190,6 +192,7 @@ export const LogicalSequences: React.FC<LogicalSequencesProps> = ({ onGameComple
   const startGame = () => {
     setCurrentRound(0);
     setResults([]);
+    gameStartRef.current = Date.now();
     setGamePhase('playing');
     startNewRound(0);
   };
@@ -301,18 +304,30 @@ export const LogicalSequences: React.FC<LogicalSequencesProps> = ({ onGameComple
     const abandonCount       = finalResults.filter(r => r.abandoned).length;
 
     onGameComplete({
-      gameType: 'logical_sequences',
-      summary: {
-        totalAnswers:            finalResults.length,
-        correctAnswers,
-        accuracy:                Math.round((correctAnswers / (finalResults.length || 1)) * 100),
-        averageResponseTime:     avgResponseTime,
-        simpleRuleErrors,
-        doubleRuleErrors,
-        averageAttemptsPerRound: avgAttempts,
-        abandonCount,
-      },
-      detailedResults: finalResults,
+      numErrors: finalResults.length - correctAnswers,
+      duration: Date.now() - gameStartRef.current,
+      detail: [
+        {
+          gameType: 'logical_sequences',
+          totalAnswers:            finalResults.length,
+          correctAnswers,
+          accuracy:                Math.round((correctAnswers / (finalResults.length || 1)) * 100),
+          averageResponseTime:     avgResponseTime,
+          simpleRuleErrors,
+          doubleRuleErrors,
+          averageAttemptsPerRound: avgAttempts,
+          abandonCount,
+          detailedResults: finalResults.map((r, i) => ({
+            trialNumber: i + 1,
+            stimulus:    r.correctAnswer,
+            response:    r.response,
+            correct:     r.correct,
+            responseTime: r.responseTime ?? 0,
+            attempts:    r.attemptsBeforeSuccess,
+            abandoned:   r.abandoned,
+          })),
+        }
+      ],
     });
   };
 

@@ -58,7 +58,6 @@ class EnsoCollectionsGamesSeeder extends Seeder
         ];
 
         foreach ($assignments as $item) {
-            // Verificamos que la colección exista (por si cambias el nombre en el otro seeder)
             if ($item['collection']) {
                 EnsoCollectionGame::updateOrCreate(
                     [

@@ -14,7 +14,7 @@ export interface GroupData {
     roleName?: string;
     isMine?: boolean;
     risk?: { low: number; high: number; medium: number };
-    climate?: 'sunny' | 'cloudy' | 'rainy';
+    climate?: 'sunny' | 'cloudy' | null;
 }
 
 interface GroupsTableProps {
@@ -99,11 +99,15 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, 
                                     </div>
                                 </TableCell>
                                 <TableCell className="text-center">
-                                    <IconWrapper
-                                        icon={group.climate === 'sunny' ? <Sun size={16} /> : <Cloud size={16} />}
-                                        variant="transparent"
-                                        theme="info"
-                                    />
+                                    {group.climate != null ? (
+                                        <IconWrapper
+                                            icon={group.climate === 'sunny' ? <Sun size={16} /> : <Cloud size={16} />}
+                                            variant="transparent"
+                                            theme={group.climate === 'sunny' ? 'success' : 'warning'}
+                                        />
+                                    ) : (
+                                        <span className="text-text-muted text-sm">—</span>
+                                    )}
                                 </TableCell>
                             </>
                         )}
