@@ -4,7 +4,7 @@ import { AnyGameDetailSchema } from "@/../schemas/gameSchemas";
 //========LENGUAJE Y LECTURA========
 import { WordsBox } from "@/Components/games/language/WordsBox";
 import { KnownWords } from "@/Components/games/language/KnownWords";
-import { FonologiaGame } from "@/Components/games/language/Fonologiagame";
+import { PhonologicAwerness } from "@/Components/games/language/PhonologicAwerness";
 import { LexicalDecision } from "@/Components/games/language/LexicalDecision";
 
 //========ATENCIÓN Y CONTROL INHIBITORIO========
@@ -27,14 +27,12 @@ import { VisualMemory } from "@/Components/games/memory/VisualMemory";
 //========VISUOESPACIALES Y PERCEPTIVOS========
 import { Ubongo } from "@/Components/games/visuospatial/Ubongo";
 import { ColorDiscrimination } from "@/Components/games/visuospatial/ColorDiscrimination";
-import { EmbeddedFigures } from "@/Components/games/visuospatial/EmbeddedFigures";
+import { OverlappedFigures } from "@/Components/games/visuospatial/OverlappedFigures";
 import { VisualSearch } from "@/Components/games/visuospatial/VisualSearch";
 
 //========MUSICALES========
 import { RhythmMemory } from "@/Components/games/musicals/RhythmMemory";
 import { MelodicSequence } from "@/Components/games/musicals/MelodicSequence";
-import { BimanualAlterno } from "@/Components/games/musicals/BimanualAlterno";
-import { AuditoryGoNoGo } from "@/Components/games/musicals/AuditoryGoNoGo";
 
 //========Reconocimiento de voz y fluidez oral multilingüe========
 import { VoiceFlow } from "@/Components/games/VoiceFlow/VoiceFlow";
@@ -42,7 +40,7 @@ import { VoiceFlow } from "@/Components/games/VoiceFlow/VoiceFlow";
 // ─────────────────────────────────────────────────────────────────────────────
 
 const GAME_CATEGORIES = {
-    Lenguaje: { WordsBox, KnownWords, LexicalDecision, FonologiaGame },
+    Lenguaje: { WordsBox, KnownWords, LexicalDecision, PhonologicAwerness },
     Atención: {
         GoNoGo,
         SustainedAttention,
@@ -53,13 +51,8 @@ const GAME_CATEGORIES = {
     },
     Planificacion: { TowerOfHanoi, LogicalSequences, TrailMaking, HiddenRule },
     Memoria: { ReverseSequence, VisualMemory },
-    Visuoespacial: { Ubongo, ColorDiscrimination, EmbeddedFigures },
-    Musicales: {
-        RhythmMemory,
-        MelodicSequence,
-        BimanualAlterno,
-        AuditoryGoNoGo,
-    },
+    Visuoespacial: { Ubongo, ColorDiscrimination, OverlappedFigures },
+    Musicales: { RhythmMemory, MelodicSequence },
     FluidezOral: {
         VoiceFlow,
     },
