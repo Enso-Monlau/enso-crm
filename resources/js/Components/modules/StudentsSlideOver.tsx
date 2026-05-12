@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, FileText, Download, Trash2, User, BookOpen, Search, X, CalendarClock } from 'lucide-react';
+import { Plus, FileText, Download, Trash2, User, BookOpen, Search, X, CalendarClock, Loader2 } from 'lucide-react';
 import { SlideOver } from '../ui/SlideOver';
 import { Tabs } from '../shared/Tabs';
 import { TextInput } from '../ui/TextInput';
@@ -65,6 +65,7 @@ interface StudentSlideOverProps {
     canManageCollections?: boolean;
     onAddTracking?: (notes: string) => void;
     onDeleteFile?: (fileId: string) => void;
+    onSaveCollections?: (collectionIds: string[]) => void;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -88,22 +89,31 @@ function xsrfToken(): string {
 
 // ─── Buscador de colecciones ──────────────────────────────────────────────────
 
-function CollectionSearch({ onPick }: { onPick: (c: CollectionEntry) => void }) {
+function CollectionSearch({ onPick, excludeIds = [] }: { onPick: (c: CollectionEntry) => void; excludeIds?: string[] }) {
     const [query, setQuery]     = useState('');
     const [results, setResults] = useState<CollectionEntry[]>([]);
     const [open, setOpen]       = useState(false);
+    const [loading, setLoading] = useState(false);
+    const hasTyped              = useRef(false);
     const timeout               = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const wrapRef               = useRef<HTMLDivElement>(null);
 
     const fetchResults = async (q: string) => {
-        const res  = await fetch(`/api/collections/search?q=${encodeURIComponent(q)}`);
-        const data: { value: string; label: string; meta?: { dueDate?: string } }[] = await res.json();
-        setResults(data.map(d => ({ id: d.value, name: d.label, dueDate: d.meta?.dueDate ?? null })));
-        setOpen(true);
+        setLoading(true);
+        try {
+            const res  = await fetch(`/api/collections/search?q=${encodeURIComponent(q)}`);
+            const data: { value: string; label: string; meta?: { dueDate?: string } }[] = await res.json();
+            setResults(data.map(d => ({ id: d.value, name: d.label, dueDate: d.meta?.dueDate ?? null })));
+            setOpen(true);
+        } finally {
+            setLoading(false);
+        }
     };
 
     useEffect(() => {
+        if (!hasTyped.current) return;
         clearTimeout(timeout.current);
+        if (!query.trim()) { setResults([]); setOpen(false); return; }
         timeout.current = setTimeout(() => fetchResults(query), 300);
         return () => clearTimeout(timeout.current);
     }, [query]);
@@ -114,22 +124,37 @@ function CollectionSearch({ onPick }: { onPick: (c: CollectionEntry) => void }) 
         return () => document.removeEventListener('mousedown', h);
     }, []);
 
+    const available = results.filter(r => !excludeIds.includes(r.id));
+
     return (
         <div ref={wrapRef} className="relative">
             <div className="flex items-center gap-2 bg-bg-card border border-border-line rounded-lg px-3 h-9 focus-within:ring-2 focus-within:ring-brand-primary/30">
-                <Search size={13} className="text-text-muted shrink-0" />
-                <input type="text" value={query} onChange={e => setQuery(e.target.value)}
-                    onFocus={() => { if (results.length === 0) fetchResults(''); else setOpen(true); }}
+                {loading
+                    ? <Loader2 size={13} className="text-brand-primary animate-spin shrink-0" />
+                    : <Search size={13} className="text-text-muted shrink-0" />
+                }
+                <input type="text" value={query}
+                    onChange={e => { hasTyped.current = true; setQuery(e.target.value); }}
+                    onFocus={() => {
+                        if (results.length > 0) { setOpen(true); return; }
+                        fetchResults('');
+                    }}
                     placeholder="Buscar colección..." className="flex-1 text-sm outline-none bg-transparent text-text-main placeholder:text-text-muted" />
             </div>
-            {open && results.length > 0 && (
+            {open && !loading && available.length > 0 && (
                 <div className="absolute z-50 top-full mt-1 w-full bg-bg-card border border-border-line rounded-lg shadow-lg overflow-hidden">
-                    {results.map(c => (
-                        <button key={c.id} type="button" onClick={() => { onPick(c); setQuery(''); setOpen(false); }}
+                    {available.map(c => (
+                        <button key={c.id} type="button"
+                            onClick={() => { onPick(c); setQuery(''); setResults([]); setOpen(false); hasTyped.current = false; }}
                             className="w-full text-left px-3 py-2.5 text-sm text-text-main hover:bg-bg-app flex items-center gap-2 transition-colors">
                             <BookOpen size={13} className="text-text-muted shrink-0" /><span className="truncate">{c.name}</span>
                         </button>
                     ))}
+                </div>
+            )}
+            {open && !loading && query.trim() && available.length === 0 && (
+                <div className="absolute z-50 top-full mt-1 w-full bg-bg-card border border-border-line rounded-lg shadow-sm px-3 py-2 text-xs text-text-muted">
+                    Sin resultados
                 </div>
             )}
         </div>
@@ -141,15 +166,15 @@ function CollectionSearch({ onPick }: { onPick: (c: CollectionEntry) => void }) 
 export const StudentSlideOver: React.FC<StudentSlideOverProps> = ({
     isOpen, onClose, student, trackingEntries, files, familyRelations,
     canAddTracking = false, showTrackingTab = true,
-    canManageCollections = false, onAddTracking, onDeleteFile,
+    canManageCollections = false, onAddTracking, onDeleteFile, onSaveCollections,
 }) => {
-    const [activeTab, setActiveTab]         = useState<StudentTab>('info');
-    const [newNote, setNewNote]             = useState('');
-    const [addingNote, setAddingNote]       = useState(false);
-    const [groupCols, setGroupCols]         = useState<CollectionEntry[]>([]);
-    const [individualCols, setIndividual]   = useState<CollectionEntry[]>([]);
-    const [colsLoaded, setColsLoaded]       = useState(false);
-    const [colSaving, setColSaving]         = useState(false);
+    const [activeTab, setActiveTab]             = useState<StudentTab>('info');
+    const [newNote, setNewNote]                 = useState('');
+    const [addingNote, setAddingNote]           = useState(false);
+    const [groupCols, setGroupCols]             = useState<CollectionEntry[]>([]);
+    const [individualCols, setIndividual]       = useState<CollectionEntry[]>([]);
+    const [pendingIndividual, setPending]       = useState<CollectionEntry[] | null>(null);
+    const [colsLoaded, setColsLoaded]           = useState(false);
 
     React.useEffect(() => {
         setActiveTab('info');
@@ -157,6 +182,7 @@ export const StudentSlideOver: React.FC<StudentSlideOverProps> = ({
         setAddingNote(false);
         setGroupCols([]);
         setIndividual([]);
+        setPending(null);
         setColsLoaded(false);
     }, [student.id, isOpen]);
 
@@ -172,28 +198,28 @@ export const StudentSlideOver: React.FC<StudentSlideOverProps> = ({
             });
     }, [activeTab, colsLoaded, student.id]);
 
-    const syncIndividual = async (newList: CollectionEntry[]) => {
-        setColSaving(true);
-        await fetch(`/api/students/${student.id}/collections`, {
-            method:  'PUT',
-            headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrfToken() },
-            body:    JSON.stringify({ collectionIds: newList.map(c => c.id) }),
-        });
-        setColSaving(false);
-    };
+    // Lista actual (pending si hay cambios, sino la cargada del servidor)
+    const currentIndividual = pendingIndividual ?? individualCols;
+    const hasPendingChanges = pendingIndividual !== null;
 
     const addIndividual = (c: CollectionEntry) => {
-        const alreadyInGroup = groupCols.some(g => g.id === c.id);
-        if (individualCols.some(x => x.id === c.id) || alreadyInGroup) return;
-        const next = [...individualCols, c];
-        setIndividual(next);
-        syncIndividual(next);
+        if (currentIndividual.some(x => x.id === c.id) || groupCols.some(g => g.id === c.id)) return;
+        setPending([...currentIndividual, c]);
     };
 
     const removeIndividual = (id: string) => {
-        const next = individualCols.filter(c => c.id !== id);
-        setIndividual(next);
-        syncIndividual(next);
+        setPending(currentIndividual.filter(c => c.id !== id));
+    };
+
+    const handleSaveCollections = () => {
+        onSaveCollections?.(currentIndividual.map(c => c.id));
+        setIndividual(currentIndividual);
+        setPending(null);
+    };
+
+    const handleCancelCollections = () => {
+        setPending(null);
+        onClose();
     };
 
     const tabs = [
@@ -213,10 +239,19 @@ export const StudentSlideOver: React.FC<StudentSlideOverProps> = ({
         setAddingNote(false);
     };
 
+    const footer = (canManageCollections && activeTab === 'collections' && hasPendingChanges)
+        ? (
+            <div className="flex items-center gap-2">
+                <Button variant="ghost" onClick={handleCancelCollections}>Cancelar</Button>
+                <Button variant="primary" onClick={handleSaveCollections}>Guardar cambios</Button>
+            </div>
+        )
+        : <Button variant="ghost" onClick={onClose}>Cerrar</Button>;
+
     return (
         <SlideOver isOpen={isOpen} onClose={onClose} title={student.name} description={student.email} width="xl"
             headerTabs={<Tabs options={tabs} value={activeTab} onChange={v => setActiveTab(v as StudentTab)} />}
-            footer={<Button variant="ghost" onClick={onClose}>Cerrar</Button>}
+            footer={footer}
         >
             {/* ── Info ── */}
             {activeTab === 'info' && (
@@ -372,11 +407,15 @@ export const StudentSlideOver: React.FC<StudentSlideOverProps> = ({
                             {/* Colecciones individuales */}
                             <div className="flex flex-col gap-2">
                                 <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">Individuales</span>
-                                {canManageCollections && <CollectionSearch onPick={addIndividual} />}
-                                {colSaving && <p className="text-xs text-text-muted text-center animate-pulse">Guardando...</p>}
-                                {individualCols.length === 0 ? (
+                                {canManageCollections && (
+                                    <CollectionSearch
+                                        onPick={addIndividual}
+                                        excludeIds={[...groupCols.map(c => c.id), ...currentIndividual.map(c => c.id)]}
+                                    />
+                                )}
+                                {currentIndividual.length === 0 ? (
                                     <p className="text-sm text-text-muted italic py-2">Sin colecciones individuales</p>
-                                ) : individualCols.map(c => (
+                                ) : currentIndividual.map(c => (
                                     <div key={c.id} className="flex items-center justify-between px-4 py-3 bg-bg-card rounded-lg border border-border-line gap-3">
                                         <div className="flex flex-col min-w-0 flex-1">
                                             <span className="text-sm font-semibold text-text-main truncate">{c.name}</span>

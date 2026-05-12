@@ -11,6 +11,8 @@ export interface GroupData {
     source?: 'local' | 'ad';
     tutorName?: string;
     studentsCount?: number;
+    roleName?: string;
+    isMine?: boolean;
     risk?: { low: number; high: number; medium: number };
     climate?: 'sunny' | 'cloudy' | 'rainy';
 }
@@ -61,7 +63,18 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, 
                         )}
 
                         <TableCell className="font-bold text-text-main">
-                            {group.name}
+                            <div className="flex items-center gap-2 flex-wrap">
+                                {group.name}
+                                {group.roleName && (
+                                    <Badge label={group.roleName} variant="gray" withDot={false} />
+                                )}
+                            </div>
+                            {group.isMine && (
+                                <span title="Grupo bajo tu gestión"
+                                    className="inline-block mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand-primary bg-brand-surface px-1.5 py-0.5 rounded-sm">
+                                    Mi grupo
+                                </span>
+                            )}
                         </TableCell>
 
                         {isAdmin ? (

@@ -16,7 +16,7 @@ class GroupsController extends Controller
     public function index(Request $request)
     {
         $query = EnsoGroup::withCount('ensoUsers')
-            ->with('teachers')
+            ->with(['teachers', 'roleAssignation.role'])
             ->whereNull('deleted_at');
 
         if ($search = $request->input('search')) {
@@ -38,6 +38,7 @@ class GroupsController extends Controller
                 'stage'         => $g->stage ?? null,
                 'year'          => $g->year  ?? null,
                 'studentsCount' => $g->enso_users_count,
+                'roleName'      => $g->roleAssignation?->role?->name ?? null,
             ]),
             'pagination'      => [
                 'currentPage' => $groups->currentPage(),
@@ -55,12 +56,15 @@ class GroupsController extends Controller
 
     public function create()
     {
+        $studentRole = EnsoRole::where('name', 'student')->first();
+
         return Inertia::render('Admin/Directory/GroupsCreate', [
             'availableRoles'  => EnsoRole::orderBy('name')->get()->map(fn($r) => [
                 'value' => (string) $r->id,
                 'label' => $r->name,
             ]),
             'availableTutors' => $this->getTeachers(),
+            'defaultRoleId'   => $studentRole ? (string) $studentRole->id : null,
         ]);
     }
 
@@ -87,6 +91,13 @@ class GroupsController extends Controller
             if (!empty($data['tutorIds'])) {
                 $group->teachers()->sync($data['tutorIds']);
             }
+
+            if (!empty($data['roleId'])) {
+                EnsoRoleGroupAssignation::create([
+                    'enso_group_id' => $group->id,
+                    'role_id'       => $data['roleId'],
+                ]);
+            }
         });
 
         return redirect('/admin/groups')->with('success', 'Grupo creado correctamente.');
@@ -105,8 +116,10 @@ class GroupsController extends Controller
             'adGroupIds'     => 'sometimes|nullable|array',
             'adGroupIds.*'   => 'exists:ad_groups,id',
             'roleId'         => 'sometimes|nullable|exists:enso_roles,id',
-            'members'        => 'sometimes|array',
-            'members.*.id'   => 'exists:enso_users,id',
+            'members'         => 'sometimes|array',
+            'members.*.id'    => 'exists:enso_users,id',
+            'collectionIds'   => 'sometimes|nullable|array',
+            'collectionIds.*' => 'exists:enso_collections,id',
         ]);
 
         DB::transaction(function () use ($numericId, $data) {
@@ -135,6 +148,10 @@ class GroupsController extends Controller
                     ['enso_group_id' => $numericId],
                     ['role_id'       => $data['roleId']]
                 );
+            }
+
+            if (\array_key_exists('collectionIds', $data)) {
+                $group->collections()->sync($data['collectionIds'] ?? []);
             }
 
             if (isset($data['members'])) {

@@ -7,7 +7,7 @@ import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { AsyncSelect, AsyncOption } from "../shared/AsyncSelect";
 import { SelectedItem } from "../shared/SelectedItem";
-import { Search, BookOpen, X, CalendarClock } from "lucide-react";
+import { Search, BookOpen, X, CalendarClock, Loader2, Eye } from "lucide-react";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -17,13 +17,14 @@ export interface GroupSlideOverData {
     id: string;
     name: string;
     tutorIds: string[];
-    tutors: { id: string; name: string }[];
+    tutors: { id: string; name: string; roleName?: string }[];
     members: { id: string; name: string; email: string }[];
     adGroupIds: string[];
     adGroups: { id: string; name: string }[];
     roleId: string;
     roleName: string;
     source: "local" | "ad";
+    collectionIds?: string[];   // para draft de colecciones (se rellena al abrir la pestaña)
 }
 
 interface CollectionSummary {
@@ -45,39 +46,52 @@ interface GroupSlideOverProps {
     loadUsers: (query: string) => Promise<AsyncOption[]>;
     loadAdGroups: (query: string) => Promise<AsyncOption[]>;
     onSave?: (data: GroupSlideOverData) => void;
+    onViewMember?: (userId: string) => void;
     readOnly?: boolean;
+    /** Cuando es false (SOP), no puede quitar a tutores con rol sop/admin */
+    canRemoveAllTutors?: boolean;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function xsrfToken(): string {
-    return decodeURIComponent(
-        document.cookie.split('; ').find(r => r.startsWith('XSRF-TOKEN='))?.split('=').slice(1).join('=') ?? ''
-    );
-}
 
 function numericGroupId(id: string): string {
     return id.startsWith('enso-') ? id.slice(5) : id;
 }
 
-// ─── Buscador de colecciones (inline) ─────────────────────────────────────────
+// ─── Buscador de colecciones ──────────────────────────────────────────────────
 
-function CollectionSearch({ onPick }: { onPick: (c: CollectionSummary) => void }) {
-    const [query, setQuery]     = useState('');
-    const [results, setResults] = useState<CollectionSummary[]>([]);
-    const [open, setOpen]       = useState(false);
-    const timeout               = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    const wrapRef               = useRef<HTMLDivElement>(null);
+function CollectionSearch({
+    onPick,
+    excludeIds = [],
+}: {
+    onPick: (c: CollectionSummary) => void;
+    excludeIds?: string[];
+}) {
+    const [query, setQuery]       = useState('');
+    const [results, setResults]   = useState<CollectionSummary[]>([]);
+    const [open, setOpen]         = useState(false);
+    const [loading, setLoading]   = useState(false);
+    const hasTyped                = useRef(false);
+    const timeout                 = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const wrapRef                 = useRef<HTMLDivElement>(null);
 
     const fetchResults = async (q: string) => {
-        const res  = await fetch(`/api/collections/search?q=${encodeURIComponent(q)}`);
-        const data: { value: string; label: string; meta?: { dueDate?: string } }[] = await res.json();
-        setResults(data.map(d => ({ id: d.value, name: d.label, dueDate: d.meta?.dueDate ?? null, gamesCount: 0 })));
-        setOpen(true);
+        setLoading(true);
+        try {
+            const res  = await fetch(`/api/collections/search?q=${encodeURIComponent(q)}`);
+            const data: { value: string; label: string; meta?: { dueDate?: string } }[] = await res.json();
+            setResults(data.map(d => ({ id: d.value, name: d.label, dueDate: d.meta?.dueDate ?? null, gamesCount: 0 })));
+            setOpen(true);
+        } finally {
+            setLoading(false);
+        }
     };
 
+    // Solo dispara cuando el usuario escribe (no al montar)
     useEffect(() => {
+        if (!hasTyped.current) return;
         clearTimeout(timeout.current);
+        if (!query.trim()) { setResults([]); setOpen(false); return; }
         timeout.current = setTimeout(() => fetchResults(query), 300);
         return () => clearTimeout(timeout.current);
     }, [query]);
@@ -90,28 +104,42 @@ function CollectionSearch({ onPick }: { onPick: (c: CollectionSummary) => void }
         return () => document.removeEventListener('mousedown', handler);
     }, []);
 
+    const available = results.filter(r => !excludeIds.includes(r.id));
+
     return (
         <div ref={wrapRef} className="relative">
             <div className="flex items-center gap-2 bg-bg-card border border-border-line rounded-lg px-3 h-9 focus-within:ring-2 focus-within:ring-brand-primary/30">
-                <Search size={13} className="text-text-muted shrink-0" />
+                {loading
+                    ? <Loader2 size={13} className="text-brand-primary animate-spin shrink-0" />
+                    : <Search size={13} className="text-text-muted shrink-0" />
+                }
                 <input
                     type="text"
                     value={query}
-                    onChange={e => setQuery(e.target.value)}
-                    onFocus={() => { if (results.length === 0) fetchResults(''); else setOpen(true); }}
+                    onChange={e => { hasTyped.current = true; setQuery(e.target.value); }}
+                    onFocus={() => {
+                        if (results.length > 0) { setOpen(true); return; }
+                        fetchResults('');
+                    }}
                     placeholder="Buscar colección..."
                     className="flex-1 text-sm outline-none bg-transparent text-text-main placeholder:text-text-muted"
                 />
             </div>
-            {open && results.length > 0 && (
+            {open && !loading && available.length > 0 && (
                 <div className="absolute z-50 top-full mt-1 w-full bg-bg-card border border-border-line rounded-lg shadow-lg overflow-hidden">
-                    {results.map(c => (
-                        <button key={c.id} type="button" onClick={() => { onPick(c); setQuery(''); setOpen(false); }}
+                    {available.map(c => (
+                        <button key={c.id} type="button"
+                            onClick={() => { onPick(c); setQuery(''); setResults([]); setOpen(false); hasTyped.current = false; }}
                             className="w-full text-left px-3 py-2.5 text-sm text-text-main hover:bg-bg-app flex items-center gap-2 transition-colors">
                             <BookOpen size={13} className="text-text-muted shrink-0" />
                             <span className="flex-1 truncate">{c.name}</span>
                         </button>
                     ))}
+                </div>
+            )}
+            {open && !loading && query.trim() && available.length === 0 && (
+                <div className="absolute z-50 top-full mt-1 w-full bg-bg-card border border-border-line rounded-lg shadow-sm px-3 py-2 text-xs text-text-muted">
+                    Sin resultados
                 </div>
             )}
         </div>
@@ -121,21 +149,15 @@ function CollectionSearch({ onPick }: { onPick: (c: CollectionSummary) => void }
 // ─── Componente principal ─────────────────────────────────────────────────────
 
 export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
-    isOpen,
-    onClose,
-    group,
-    availableRoles,
-    availableTutors,
-    loadUsers,
-    loadAdGroups,
-    onSave,
-    readOnly = false,
+    isOpen, onClose, group, availableRoles, availableTutors,
+    loadUsers, loadAdGroups, onSave, onViewMember, readOnly = false,
+    canRemoveAllTutors = true,
 }) => {
     const [activeTab, setActiveTab]         = useState<GroupTab>("general");
     const [draft, setDraft]                 = useState<GroupSlideOverData>(group);
     const [collections, setCollections]     = useState<CollectionSummary[]>([]);
     const [collectionsLoaded, setColLoaded] = useState(false);
-    const [colSaving, setColSaving]         = useState(false);
+    const [colLoading, setColLoading]       = useState(false);
 
     const isStudentGroup = draft.roleName === 'student';
     const nid            = numericGroupId(draft.id);
@@ -147,40 +169,46 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
         setColLoaded(false);
     }, [group.id, isOpen]);
 
-    // Cargar colecciones al abrir esa pestaña
+    // Cargar colecciones al abrir la pestaña y actualizar el draft
     useEffect(() => {
         if (activeTab !== 'collections' || collectionsLoaded || !nid) return;
+        setColLoading(true);
         fetch(`/api/groups/${nid}/collections`)
             .then(r => r.json())
-            .then((data: CollectionSummary[]) => { setCollections(data); setColLoaded(true); });
+            .then((data: CollectionSummary[]) => {
+                setCollections(data);
+                setColLoaded(true);
+                // Inicializar collectionIds en draft si aún no está
+                setDraft(prev =>
+                    prev.collectionIds === undefined
+                        ? { ...prev, collectionIds: data.map(c => c.id) }
+                        : prev
+                );
+            })
+            .finally(() => setColLoading(false));
     }, [activeTab, collectionsLoaded, nid]);
 
-    // ── Actualizar colecciones inmediatamente ─────────────────────────────────
-
-    const syncCollections = async (newList: CollectionSummary[]) => {
-        setColSaving(true);
-        await fetch(`/api/groups/${nid}/collections`, {
-            method:  'PUT',
-            headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrfToken() },
-            body:    JSON.stringify({ collectionIds: newList.map(c => c.id) }),
-        });
-        setColSaving(false);
-    };
+    // ── Colecciones (draft, sin auto-save) ───────────────────────────────────
 
     const addCollection = (c: CollectionSummary) => {
         if (collections.some(x => x.id === c.id)) return;
         const next = [...collections, c];
         setCollections(next);
-        syncCollections(next);
+        setDraft(prev => ({ ...prev, collectionIds: next.map(x => x.id) }));
     };
 
     const removeCollection = (id: string) => {
         const next = collections.filter(c => c.id !== id);
         setCollections(next);
-        syncCollections(next);
+        setDraft(prev => ({ ...prev, collectionIds: next.map(x => x.id) }));
     };
 
     // ── Tutores ───────────────────────────────────────────────────────────────
+
+    const canRemoveTutor = (t: { roleName?: string }) => {
+        if (canRemoveAllTutors) return true;
+        return (t.roleName?.toLowerCase() ?? '') === 'teacher';
+    };
 
     const addTutor = (value: string) => {
         if (!value || draft.tutorIds.includes(value)) return;
@@ -189,9 +217,8 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
         setDraft(prev => ({ ...prev, tutorIds: [...prev.tutorIds, value], tutors: [...prev.tutors, { id: value, name: option.label }] }));
     };
 
-    const removeTutor = (id: string) => {
+    const removeTutor = (id: string) =>
         setDraft(prev => ({ ...prev, tutorIds: prev.tutorIds.filter(t => t !== id), tutors: prev.tutors.filter(t => t.id !== id) }));
-    };
 
     const unselectedTutors = availableTutors.filter(t => !draft.tutorIds.includes(t.value));
 
@@ -233,15 +260,9 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
     ];
 
     return (
-        <SlideOver
-            isOpen={isOpen}
-            onClose={onClose}
-            title={draft.name || "Nuevo grupo"}
-            description="Gestión del grupo de ensō"
-            width="lg"
-            headerTabs={
-                <Tabs options={tabs} value={activeTab} onChange={v => setActiveTab(v as GroupTab)} />
-            }
+        <SlideOver isOpen={isOpen} onClose={onClose} title={draft.name || "Nuevo grupo"}
+            description="Gestión del grupo de ensō" width="lg"
+            headerTabs={<Tabs options={tabs} value={activeTab} onChange={v => setActiveTab(v as GroupTab)} />}
             footer={
                 readOnly ? (
                     <Button variant="ghost" onClick={onClose}>Cerrar</Button>
@@ -253,14 +274,18 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                 )
             }
         >
-            {/* ── Tab General ── */}
+            {/* ── General ── */}
             {activeTab === "general" && (
                 <div className="flex flex-col gap-6">
-                    <TextInput label="Nombre del grupo" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} disabled={readOnly} />
-
+                    <TextInput label="Nombre del grupo" value={draft.name}
+                        onChange={e => setDraft({ ...draft, name: e.target.value })} disabled={readOnly} />
                     <SelectInput label="Rol del grupo" placeholder="Selecciona un rol..." options={availableRoles}
-                        value={draft.roleId} onChange={e => setDraft({ ...draft, roleId: e.target.value })} disabled={readOnly} />
-
+                        value={draft.roleId}
+                        onChange={e => {
+                            const selectedRole = availableRoles.find(r => r.value === e.target.value);
+                            setDraft({ ...draft, roleId: e.target.value, roleName: selectedRole?.label ?? '' });
+                        }}
+                        disabled={readOnly} />
                     <div className="flex flex-col gap-2">
                         <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">
                             Tutores responsables ({draft.tutors.length})
@@ -274,7 +299,15 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                         <div className="flex flex-col gap-1.5">
                             {draft.tutors.length > 0 ? (
                                 draft.tutors.map(tutor => (
-                                    <SelectedItem key={tutor.id} title={tutor.name} onRemove={readOnly ? undefined : () => removeTutor(tutor.id)} />
+                                    <SelectedItem
+                                        key={tutor.id}
+                                        title={tutor.name}
+                                        badge={tutor.roleName && tutor.roleName !== 'teacher'
+                                            ? <span className="text-xs text-text-muted italic font-sans">{tutor.roleName}</span>
+                                            : undefined
+                                        }
+                                        onRemove={readOnly || !canRemoveTutor(tutor) ? undefined : () => removeTutor(tutor.id)}
+                                    />
                                 ))
                             ) : (
                                 <p className="text-sm text-text-muted italic font-sans py-2">Sin responsables asignados</p>
@@ -284,7 +317,7 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                 </div>
             )}
 
-            {/* ── Tab Membresía ── */}
+            {/* ── Membresía ── */}
             {activeTab === "members" && (
                 <div className="flex flex-col gap-8">
                     <div className="flex flex-col gap-4">
@@ -330,8 +363,19 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                         {draft.members.length > 0 ? (
                             <div className="flex flex-col gap-1.5 max-h-96 overflow-y-auto mt-1">
                                 {draft.members.map(member => (
-                                    <SelectedItem key={member.id} title={member.name} subtitle={member.email}
-                                        onRemove={readOnly ? undefined : () => removeMember(member.id)} />
+                                    <div key={member.id} className="flex items-center gap-2">
+                                        <div className="flex-1 min-w-0">
+                                            <SelectedItem title={member.name} subtitle={member.email}
+                                                onRemove={readOnly ? undefined : () => removeMember(member.id)} />
+                                        </div>
+                                        {onViewMember && (
+                                            <button type="button" onClick={() => onViewMember(member.id)}
+                                                className="p-2 text-text-muted hover:text-brand-primary transition-colors shrink-0 rounded-lg hover:bg-bg-app"
+                                                title="Ver perfil del alumno">
+                                                <Eye size={15} />
+                                            </button>
+                                        )}
+                                    </div>
                                 ))}
                             </div>
                         ) : (
@@ -341,18 +385,22 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                 </div>
             )}
 
-            {/* ── Tab Colecciones (solo grupos de alumnos) ── */}
+            {/* ── Colecciones (solo grupos de alumnos) ── */}
             {activeTab === "collections" && (
                 <div className="flex flex-col gap-4">
                     {!readOnly && (
-                        <CollectionSearch onPick={addCollection} />
+                        <CollectionSearch
+                            onPick={addCollection}
+                            excludeIds={collections.map(c => c.id)}
+                        />
                     )}
 
-                    {colSaving && (
-                        <p className="text-xs text-text-muted text-center animate-pulse">Guardando...</p>
-                    )}
-
-                    {!collectionsLoaded ? (
+                    {colLoading ? (
+                        <div className="flex items-center justify-center py-8 gap-2 text-text-muted">
+                            <Loader2 size={16} className="animate-spin" />
+                            <span className="text-sm">Cargando...</span>
+                        </div>
+                    ) : !collectionsLoaded ? (
                         <p className="text-sm text-text-muted italic py-4 text-center">Cargando...</p>
                     ) : collections.length === 0 ? (
                         <div className="py-12 flex flex-col items-center gap-2 text-text-muted">

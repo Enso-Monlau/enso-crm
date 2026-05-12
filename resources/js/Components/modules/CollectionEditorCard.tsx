@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Pencil, Save, X, Search, Package, Brain, Plus, CalendarClock, Users } from 'lucide-react';
+import { Pencil, Save, X, Search, Package, Brain, Plus, CalendarClock, Users, Loader2 } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
@@ -56,18 +56,28 @@ function GroupSearch({ selected, onAdd }: {
   const [query, setQuery]     = useState('');
   const [results, setResults] = useState<GroupSearchResult[]>([]);
   const [open, setOpen]       = useState(false);
+  const [loading, setLoading] = useState(false);
+  const hasTyped              = useRef(false);
   const timeout               = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const wrapRef               = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    clearTimeout(timeout.current);
-    if (!query.trim()) { setResults([]); setOpen(false); return; }
-    timeout.current = setTimeout(async () => {
-      const res  = await fetch(`/api/groups/search?role=student&q=${encodeURIComponent(query)}`);
+  const fetchGroups = async (q: string) => {
+    setLoading(true);
+    try {
+      const res  = await fetch(`/api/groups/search?role=student&q=${encodeURIComponent(q)}`);
       const data: { value: string; label: string }[] = await res.json();
       setResults(data.map(d => ({ id: d.value, name: d.label })));
       setOpen(true);
-    }, 300);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!hasTyped.current) return;
+    clearTimeout(timeout.current);
+    if (!query.trim()) { setResults([]); setOpen(false); return; }
+    timeout.current = setTimeout(() => fetchGroups(query), 300);
     return () => clearTimeout(timeout.current);
   }, [query]);
 
@@ -94,19 +104,18 @@ function GroupSearch({ selected, onAdd }: {
   return (
     <div ref={wrapRef} className="relative">
       <div className="flex items-center gap-2 bg-bg-card border border-border-line rounded-lg px-3 h-9 focus-within:ring-2 focus-within:ring-brand-primary/30">
-        <Search size={13} className="text-text-muted shrink-0" />
+        {loading
+          ? <Loader2 size={13} className="text-brand-primary animate-spin shrink-0" />
+          : <Search size={13} className="text-text-muted shrink-0" />
+        }
         <input
           type="text"
           value={query}
-          onChange={e => setQuery(e.target.value)}
-          onFocus={async () => {
-          if (results.length > 0) { setOpen(true); return; }
-          const res  = await fetch('/api/groups/search?role=student&q=');
-          const data: { value: string; label: string }[] = await res.json();
-          const mapped = data.map(d => ({ id: d.value, name: d.label }));
-          setResults(mapped);
-          if (mapped.length > 0) setOpen(true);
-        }}
+          onChange={e => { hasTyped.current = true; setQuery(e.target.value); }}
+          onFocus={() => {
+            if (results.length > 0) { setOpen(true); return; }
+            fetchGroups('');
+          }}
           placeholder="Buscar clase de alumnos..."
           className="flex-1 text-sm outline-none bg-transparent text-text-main placeholder:text-text-muted"
         />
@@ -290,14 +299,23 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
 
           <div className="flex flex-wrap gap-2 bg-bg-card p-3 rounded-lg border border-border-line min-h-12">
             {localData.groups.map(group => (
-              <Badge
+              <div
                 key={group.id}
-                variant="green"
-                label={group.name}
-                className={!readOnly && isEditing ? 'cursor-pointer hover:bg-state-error-subtle hover:text-state-error' : ''}
-                onClick={() => !readOnly && isEditing && removeGroup(group.id)}
-                title={!readOnly && isEditing ? 'Clic para eliminar' : ''}
-              />
+                className={`flex items-center gap-1.5 pl-2 pr-1.5 py-1 rounded-md border text-xs font-medium font-sans bg-brand-surface border-brand-primary/20 text-brand-primary ${!readOnly && isEditing ? 'cursor-default' : ''}`}
+              >
+                <Users size={11} className="shrink-0" />
+                <span>{group.name}</span>
+                {!readOnly && isEditing && (
+                  <button
+                    type="button"
+                    onClick={() => removeGroup(group.id)}
+                    className="ml-0.5 rounded hover:bg-brand-primary/10 p-0.5 transition-colors"
+                    aria-label="Eliminar clase"
+                  >
+                    <X size={11} />
+                  </button>
+                )}
+              </div>
             ))}
             {localData.groups.length === 0 && (
               <span className="text-xs text-text-muted m-auto">No hay clases asignadas</span>

@@ -8,6 +8,7 @@ use App\Models\EnsoRole;
 use App\Models\EnsoRoleGroupAssignation;
 use App\Models\EnsoUser;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
@@ -15,8 +16,10 @@ class GroupsController extends Controller
 {
     public function index(Request $request)
     {
+        $myGroupIds = Auth::user()->managedGroups()->pluck('enso_groups.id')->toArray();
+
         $query = EnsoGroup::withCount('ensoUsers')
-            ->with('teachers')
+            ->with(['teachers', 'roleAssignation.role'])
             ->whereNull('deleted_at');
 
         if ($search = $request->input('search')) {
@@ -34,6 +37,8 @@ class GroupsController extends Controller
                 'stage'         => $g->stage ?? null,
                 'year'          => $g->year  ?? null,
                 'studentsCount' => $g->enso_users_count,
+                'roleName'      => $g->roleAssignation?->role?->name ?? null,
+                'isMine'        => in_array($g->id, $myGroupIds),
             ]),
             'pagination'      => [
                 'currentPage' => $groups->currentPage(),
@@ -91,8 +96,10 @@ class GroupsController extends Controller
             'adGroupIds'     => 'sometimes|nullable|array',
             'adGroupIds.*'   => 'exists:ad_groups,id',
             'roleId'         => 'sometimes|nullable|exists:enso_roles,id',
-            'members'        => 'sometimes|array',
-            'members.*.id'   => 'exists:enso_users,id',
+            'members'         => 'sometimes|array',
+            'members.*.id'    => 'exists:enso_users,id',
+            'collectionIds'   => 'sometimes|nullable|array',
+            'collectionIds.*' => 'exists:enso_collections,id',
         ]);
 
         DB::transaction(function () use ($numericId, $data) {
@@ -115,6 +122,10 @@ class GroupsController extends Controller
                     ['enso_group_id' => $numericId],
                     ['role_id'       => $data['roleId']]
                 );
+            }
+
+            if (array_key_exists('collectionIds', $data)) {
+                $group->collections()->sync($data['collectionIds'] ?? []);
             }
 
             if (isset($data['members'])) {

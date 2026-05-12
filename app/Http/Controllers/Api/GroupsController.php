@@ -13,7 +13,7 @@ class GroupsController extends Controller
     {
         $numericId = str_starts_with($id, 'enso-') ? substr($id, 5) : $id;
 
-        $group = EnsoGroup::with(['ensoUsers', 'teachers', 'adGroups', 'roleAssignation.role'])
+        $group = EnsoGroup::with(['ensoUsers', 'teachers.activeRoleAssignation.role', 'adGroups', 'roleAssignation.role'])
             ->findOrFail($numericId);
 
         return response()->json([
@@ -23,8 +23,9 @@ class GroupsController extends Controller
             'year'       => $group->year  ?? '',
             'tutorIds'   => $group->teachers->pluck('id')->map(fn($id) => (string) $id)->values(),
             'tutors'     => $group->teachers->map(fn($u) => [
-                'id'   => (string) $u->id,
-                'name' => $u->fullName(),
+                'id'       => (string) $u->id,
+                'name'     => $u->fullName(),
+                'roleName' => $u->activeRoleAssignation?->role?->name ?? null,
             ]),
             'members'    => $group->ensoUsers->map(fn($u) => [
                 'id'    => (string) $u->id,
