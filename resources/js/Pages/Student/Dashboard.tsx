@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { router } from '@inertiajs/react';
-import { Package, Trophy } from 'lucide-react';
+import { Package, Trophy, CalendarClock } from 'lucide-react';
 import GamifiedLayout from '@/Layouts/GamifiedLayout';
 import { MoodSelector, MoodValue } from '@/Components/shared/MoodSelector';
 import { RecentActivityList, ActivityEntry } from '@/Components/shared/RecentActivityList';
@@ -23,6 +23,13 @@ interface PendingGame {
     params?: GameParams;
 }
 
+interface UpcomingSession {
+    id: string;
+    title: string;
+    date: string;
+    time: string;
+}
+
 interface Props {
     studentName: string;
     todayMood: MoodValue | null;
@@ -30,6 +37,7 @@ interface Props {
     weekActivity: ActivityEntry[];
     monthActivity: ActivityEntry[];
     totalXp: number;
+    upcomingSessions: UpcomingSession[];
 }
 
 // ─── Página principal ─────────────────────────────────────────────────────────
@@ -41,6 +49,7 @@ export default function StudentDashboard({
     weekActivity,
     monthActivity,
     totalXp,
+    upcomingSessions,
 }: Props) {
     const [activeGame, setActiveGame] = useState<PlayableGame | null>(null);
 
@@ -99,6 +108,31 @@ export default function StudentDashboard({
                     initialMood={todayMood}
                     onSelect={handleMoodSelect}
                 />
+
+                {/* Próximas citas */}
+                {upcomingSessions.length > 0 && (
+                    <div className="flex flex-col gap-3">
+                        <h2 className="text-base font-semibold text-text-main font-sans flex items-center gap-2">
+                            <CalendarClock size={16} className="text-brand-primary" />
+                            Próximas citas
+                        </h2>
+                        <div className="flex flex-col gap-2">
+                            {upcomingSessions.map((session) => (
+                                <div
+                                    key={session.id}
+                                    className="flex items-center gap-3 p-3 bg-brand-surface rounded-lg border border-brand-primary/20"
+                                >
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-sm font-medium text-text-main truncate">{session.title}</p>
+                                        <p className="text-xs text-text-muted capitalize">
+                                            {session.date} · {session.time}
+                                        </p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 {/* Actividades pendientes */}
                 {pendingGames.length > 0 && (
