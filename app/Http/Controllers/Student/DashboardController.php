@@ -21,10 +21,16 @@ class DashboardController extends Controller
         // ── 1. Grupos del alumno ──────────────────────────────────────────────────
         $groupIds = $student->ensoGroups()->pluck('enso_groups.id');
 
-        // ── 2. Colecciones asignadas a esos grupos ────────────────────────────────
-        $collectionIds = DB::table('enso_collections_groups')
+        // ── 2. Colecciones: vía grupo + asignación directa ────────────────────────
+        $groupCollectionIds = DB::table('enso_collections_groups')
             ->whereIn('group_id', $groupIds)
             ->pluck('collection_id');
+
+        $directCollectionIds = DB::table('enso_users_collections')
+            ->where('user_id', $student->id)
+            ->pluck('collection_id');
+
+        $collectionIds = $groupCollectionIds->merge($directCollectionIds)->unique();
 
         // ── 3. IDs de collection_games ya jugados ─────────────────────────────────
         $playedIds = EnsoGameSession::where('student_id', $student->id)
