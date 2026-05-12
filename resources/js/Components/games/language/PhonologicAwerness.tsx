@@ -152,7 +152,7 @@ function buildSequence(): TaskType[] {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export const FonologiaGame: React.FC<FonologiaGameProps> = ({ onGameComplete }) => {
+export const PhonologicAwerness: React.FC<FonologiaGameProps> = ({ onGameComplete }) => {
   const [fase, setFase]           = useState<'instrucciones' | 'jugando' | 'feedback' | 'fin'>('instrucciones');
   const [sequence]                = useState<TaskType[]>(buildSequence);
   const [ronda, setRonda]         = useState(0);

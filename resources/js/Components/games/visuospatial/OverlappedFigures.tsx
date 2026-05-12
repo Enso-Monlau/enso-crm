@@ -208,7 +208,7 @@ function generateScene(sceneIndex: number): Scene {
 
   const hiddenShapes = allShapes.slice(0, cfg.hiddenCount);
   const wrongShapes  = allShapes.slice(cfg.hiddenCount, cfg.hiddenCount + cfg.wrongChoices);
-  
+
   const allowedDecoys = allShapes.filter(s => !wrongShapes.includes(s));
 
   const W = 340, H = 260;
@@ -287,7 +287,7 @@ const TIME_LIMIT   = 20; // seconds per scene
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export const EmbeddedFigures: React.FC<EmbeddedFiguresProps> = ({ onGameComplete }) => {
+export const OverlappedFigures: React.FC<EmbeddedFiguresProps> = ({ onGameComplete }) => {
   const [gamePhase, setGamePhase] = useState<'instructions' | 'playing' | 'finished'>('instructions');
   const [sceneIndex, setSceneIndex]         = useState(0);
   const [scene, setScene]                   = useState<Scene | null>(null);

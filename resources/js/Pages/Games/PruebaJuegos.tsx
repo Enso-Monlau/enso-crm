@@ -4,7 +4,7 @@ import { AnyGameDetailSchema } from "@/../schemas/gameSchemas";
 //========LENGUAJE Y LECTURA========
 import { WordsBox } from "@/Components/games/language/WordsBox";
 import { KnownWords } from "@/Components/games/language/KnownWords";
-import { FonologiaGame } from "@/Components/games/language/Fonologiagame";
+import { PhonologicAwerness } from "@/Components/games/language/PhonologicAwerness";
 import { LexicalDecision } from "@/Components/games/language/LexicalDecision";
 
 //========ATENCIÓN Y CONTROL INHIBITORIO========
@@ -27,7 +27,7 @@ import { VisualMemory } from "@/Components/games/memory/VisualMemory";
 //========VISUOESPACIALES Y PERCEPTIVOS========
 import { Ubongo } from "@/Components/games/visuospatial/Ubongo";
 import { ColorDiscrimination } from "@/Components/games/visuospatial/ColorDiscrimination";
-import { EmbeddedFigures } from "@/Components/games/visuospatial/OverlappedFigures";
+import { OverlappedFigures } from "@/Components/games/visuospatial/OverlappedFigures";
 import { VisualSearch } from "@/Components/games/visuospatial/VisualSearch";
 
 //========MUSICALES========
@@ -37,11 +37,11 @@ import { MelodicSequence } from "@/Components/games/musicals/MelodicSequence";
 // ─────────────────────────────────────────────────────────────────────────────
 
 const GAME_CATEGORIES = {
-    Lenguaje: { WordsBox, KnownWords, LexicalDecision, FonologiaGame },
+    Lenguaje: { WordsBox, KnownWords, LexicalDecision, PhonologicAwerness },
     Atención: { GoNoGo, SustainedAttention, StopSignal, VisualSearch, AuditoryAttention, VisualAttention },
     Planificacion: { TowerOfHanoi, LogicalSequences, TrailMaking, HiddenRule },
     Memoria: { ReverseSequence, VisualMemory },
-    Visuoespacial: { Ubongo, ColorDiscrimination, EmbeddedFigures },
+    Visuoespacial: { Ubongo, ColorDiscrimination, OverlappedFigures },
     Musicales: { RhythmMemory, MelodicSequence },
 } as const;
 
