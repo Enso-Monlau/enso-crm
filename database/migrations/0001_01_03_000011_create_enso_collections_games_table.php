@@ -16,10 +16,8 @@ return new class extends Migration {
                 ->constrained('enso_collections', 'id', 'fk_enso_collections_games_collection');
             $table->foreignId('game_id')
                 ->constrained('enso_games', 'id', 'fk_enso_collections_games_game');
-            $table->integer('min_errors')->nullable();
-            $table->integer('max_errors')->nullable();
-            $table->integer('min_time')->nullable();
-            $table->integer('max_time')->nullable();
+            $table->json('risk_rules')->nullable();
+            $table->integer('xp')->nullable();
             $table->timestamps(0);
             $table->unique(['collection_id', 'game_id'], 'uk_collection_id_game_id');
         });

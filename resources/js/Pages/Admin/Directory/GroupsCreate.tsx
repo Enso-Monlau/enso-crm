@@ -11,21 +11,25 @@ import { Head } from '@inertiajs/react';
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
 interface TutorOption { value: string; label: string; }
+interface RoleOption  { value: string; label: string; }
 
 interface Props {
     availableTutors: TutorOption[];
+    availableRoles:  RoleOption[];
+    defaultRoleId?:  string;
 }
 
 interface FormData {
     name: string;
     description: string;
+    roleId: string;
     tutorIds: string[];
 }
 
 // ─── Página ───────────────────────────────────────────────────────────────────
 
-export default function GroupsCreate({ availableTutors }: Props) {
-    const [form, setForm]     = useState<FormData>({ name: '', description: '', tutorIds: [] });
+export default function GroupsCreate({ availableTutors, availableRoles, defaultRoleId = '' }: Props) {
+    const [form, setForm]     = useState<FormData>({ name: '', description: '', roleId: defaultRoleId, tutorIds: [] });
     const [errors, setErrors] = useState<{ name?: string }>({});
 
     const selectedTutors   = availableTutors.filter((t) => form.tutorIds.includes(t.value));
@@ -98,6 +102,14 @@ export default function GroupsCreate({ availableTutors }: Props) {
                             rows={3}
                             value={form.description}
                             onChange={(e) => setForm({ ...form, description: e.target.value })}
+                        />
+
+                        <SelectInput
+                            label="Rol del grupo"
+                            placeholder="Selecciona un rol..."
+                            options={availableRoles}
+                            value={form.roleId}
+                            onChange={(e) => setForm({ ...form, roleId: e.target.value })}
                         />
                     </div>
 

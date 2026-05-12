@@ -129,7 +129,10 @@ Route::prefix('/sop')->name('sop.')->middleware(['auth', 'role:sop', 'slug:dashb
 
     Route::prefix('/cases')->name('cases.')->middleware('slug:support.manage')->group(function () {
         Route::get('/students', [SopStudentsController::class, 'index'])->name('students');
-        Route::get('/groups',   [SopGroupsController::class,   'index'])->name('groups');
+        Route::get('/groups',              [SopGroupsController::class, 'index']  )->name('groups');
+        Route::post('/groups',             [SopGroupsController::class, 'store']  )->name('groups.store');
+        Route::put('/groups/{id}',         [SopGroupsController::class, 'update'] )->name('groups.update');
+        Route::delete('/groups/{id}',      [SopGroupsController::class, 'destroy'])->name('groups.destroy');
     });
 
     Route::get('/chat/{caseId?}', fn(string $caseId = null) => Inertia::render('Sop/Chat', [
@@ -216,16 +219,21 @@ Route::middleware(['auth', 'slug:mail.access'])->group(function () {
 // ─── API JSON (SlideOvers y búsquedas) ───────────────────────────────────────
 
 Route::prefix('/api')->name('api.')->middleware(['auth'])->group(function () {
-    Route::get('/users/search',     [SearchController::class, 'users'])->name('users.search');
-    Route::get('/groups/search',    [SearchController::class, 'groups'])->name('groups.search');
-    Route::get('/ad-groups/search', [SearchController::class, 'adGroups'])->name('ad-groups.search');
-    Route::get('/slugs/search',     [SearchController::class, 'slugs'])->name('slugs.search');
+    Route::get('/users/search',        [SearchController::class, 'users'])->name('users.search');
+    Route::get('/groups/search',       [SearchController::class, 'groups'])->name('groups.search');
+    Route::get('/ad-groups/search',    [SearchController::class, 'adGroups'])->name('ad-groups.search');
+    Route::get('/slugs/search',        [SearchController::class, 'slugs'])->name('slugs.search');
+    Route::get('/collections/search',  [SearchController::class, 'collections'])->name('collections.search');
 
-    Route::get('/users/{id}',                  [ApiUsersController::class,    'show'])->name('users.show');
-    Route::get('/groups/{id}',                 [ApiGroupsController::class,   'show'])->name('groups.show');
-    Route::get('/roles/{id}',                  [ApiRolesController::class,    'show'])->name('roles.show');
-    Route::get('/students/{id}',               [ApiStudentsController::class, 'show'])->name('students.show');
-    Route::post('/students/{id}/tracking',     [ApiStudentsController::class, 'storeTracking'])->name('students.tracking.store');
+    Route::get('/users/{id}',                      [ApiUsersController::class,    'show'])->name('users.show');
+    Route::get('/groups/{id}',                     [ApiGroupsController::class,   'show'])->name('groups.show');
+    Route::get('/groups/{id}/collections',         [ApiGroupsController::class,   'collections'])->name('groups.collections');
+    Route::put('/groups/{id}/collections',         [ApiGroupsController::class,   'updateCollections'])->name('groups.collections.update');
+    Route::get('/roles/{id}',                      [ApiRolesController::class,    'show'])->name('roles.show');
+    Route::get('/students/{id}',                   [ApiStudentsController::class, 'show'])->name('students.show');
+    Route::post('/students/{id}/tracking',         [ApiStudentsController::class, 'storeTracking'])->name('students.tracking.store');
+    Route::get('/students/{id}/collections',       [ApiStudentsController::class, 'collections'])->name('students.collections');
+    Route::put('/students/{id}/collections',       [ApiStudentsController::class, 'updateCollections'])->name('students.collections.update');
 
     // Resultado de juego (JSON — usado por Play.tsx en modo componente React)
     Route::post('/games/{collectionGameId}/result', [ApiGamesController::class, 'result'])->name('games.result');

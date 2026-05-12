@@ -8,6 +8,29 @@ import { ReverseSequence } from './memory/ReverseSequence';
 import { LogicalSequences } from './planning/LogicalSequences';
 import { TrailMaking } from './planning/TrailMaking';
 import { TowerOfHanoi } from './planning/TowerOfHanoi';
+import { FonologiaGame } from './language/Fonologiagame';
+import { VisualAttention } from './attention/VisualAttention';
+import { AuditoryAttention } from './attention/AuditoryAttention';
+import { StopSignal } from './attention/StopSignal';
+import { VisualMemory } from './memory/VisualMemory';
+import { HiddenRule } from './planning/HiddenRule';
+import { Ubongo } from './visuospatial/Ubongo';
+import { EmbeddedFigures } from './visuospatial/EmbeddedFigures';
+import { VisualSearch } from './visuospatial/VisualSearch';
+import { ColorDiscrimination } from './visuospatial/ColorDiscrimination';
+import { MelodicSequence } from './musicals/MelodicSequence';
+
+// ─── Tipos de nivel de riesgo ────────────────────────────────────────────────
+
+export type RiskLevel = 'alto' | 'medio' | 'bajo';
+
+export interface RiskRule {
+    level: RiskLevel;
+    minTime: number | null;
+    maxTime: number | null;
+    minErrors: number | null;
+    maxErrors: number | null;
+}
 
 // ─── Parámetros de configuración del juego ───────────────────────────────────
 //
@@ -16,16 +39,18 @@ import { TowerOfHanoi } from './planning/TowerOfHanoi';
 // Si un parámetro es null, el juego usa su valor por defecto interno.
 
 export interface GameParams {
-    /** Número mínimo de errores esperados — el juego usa esto para calibrar dificultad */
-    minErrors: number | null;
-    /** Número máximo de errores permitidos — el juego usa esto como umbral de dificultad */
-    maxErrors: number | null;
+    /** Número mínimo de errores esperados */
+    minErrors?: number | null;
+    /** Número máximo de errores permitidos */
+    maxErrors?: number | null;
     /** Duración mínima de la sesión en segundos */
-    minTime: number | null;
+    minTime?: number | null;
     /** Duración máxima de la sesión en segundos */
-    maxTime: number | null;
+    maxTime?: number | null;
     /** XP que gana el alumno al completar el juego */
     xp: number | null;
+    /** Reglas de riesgo definidas en el formulario de colección */
+    riskRules?: RiskRule[];
 }
 
 // ─── Resultado que devuelve el juego al terminar ──────────────────────────────
@@ -75,23 +100,26 @@ export interface GameComponentProps {
 const GAME_REGISTRY: Record<string, React.FC<GameComponentProps>> = {
     'known-words': KnownWords as unknown as React.FC<GameComponentProps>,
     'lexical-decision': LexicalDecision as unknown as React.FC<GameComponentProps>,
-    // 'ran': Ran,
-    // 'phonological-awareness': tbd,
+    'phonological-awareness': FonologiaGame as unknown as React.FC<GameComponentProps>,
     'words-box': WordsBox as unknown as React.FC<GameComponentProps>,
-    // 'selective-visual-attention': tbd,
-    // 'selective-auditory-attention': tbd,
+    'selective-visual-attention': VisualAttention as unknown as React.FC<GameComponentProps>,
+    'selective-auditory-attention': AuditoryAttention as unknown as React.FC<GameComponentProps>,
     'sustained-attention': SustainedAttention as unknown as React.FC<GameComponentProps>,
     'go-no-go': GoNoGo as unknown as React.FC<GameComponentProps>,
-    //stop-sginal
-    // visual memory
+    'stop-signal': StopSignal as unknown as React.FC<GameComponentProps>,
+    'visual-memory': VisualMemory as unknown as React.FC<GameComponentProps>,
     'reverse-sequence': ReverseSequence as unknown as React.FC<GameComponentProps>,
-    // n-back
-    // corsi-visuospatial
-    // hidden rule classification
+    'hidden-rule': HiddenRule as unknown as React.FC<GameComponentProps>,
     'logical-sequences': LogicalSequences as unknown as React.FC<GameComponentProps>,
     'trail-making': TrailMaking as unknown as React.FC<GameComponentProps>,
     'tower-of-hanoi': TowerOfHanoi as unknown as React.FC<GameComponentProps>,
-    // resto de juegos aun no implementados...
+    'ubongo': Ubongo as unknown as React.FC<GameComponentProps>,
+    'overlapping-figures': EmbeddedFigures as unknown as React.FC<GameComponentProps>,
+    'visual-search': VisualSearch as unknown as React.FC<GameComponentProps>,
+    'color-discrimination': ColorDiscrimination as unknown as React.FC<GameComponentProps>,
+    'melodic-sequence': MelodicSequence as unknown as React.FC<GameComponentProps>,
+    // regla musical
+    // voice ....
 };
 
 /**

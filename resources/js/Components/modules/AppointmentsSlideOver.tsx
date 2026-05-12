@@ -3,8 +3,8 @@ import { SlideOver } from '../ui/SlideOver';
 import { TextInput } from '../ui/TextInput';
 import { Button } from '../ui/Button';
 import { AsyncSelect, AsyncOption } from '../shared/AsyncSelect';
-import { Badge } from '../ui/Badge';
-import { X } from 'lucide-react';
+import { SelectedItem } from '../shared/SelectedItem';
+import { Trash2 } from 'lucide-react';
 
 export interface AppointmentSlideOverData {
     id?: string;
@@ -96,11 +96,11 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
                 <div className="flex items-center justify-between w-full">
                     {isEditing && onDelete ? (
                         <Button
-                            variant="danger"
+                            variant="danger-icon"
+                            icon={<Trash2 size={16} />}
+                            aria-label="Eliminar cita"
                             onClick={handleDelete}
-                        >
-                            Eliminar cita
-                        </Button>
+                        />
                     ) : (
                         <div />
                     )}
@@ -172,21 +172,13 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
                             <p className="text-xs font-semibold text-text-muted uppercase tracking-wider">
                                 Asistentes ({draft.attendees.length})
                             </p>
-                            <div className="flex flex-wrap gap-2">
+                            <div className="flex flex-col gap-1">
                                 {draft.attendees.map((a) => (
-                                    <div
+                                    <SelectedItem
                                         key={a.id}
-                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-surface text-brand-primary text-xs font-medium"
-                                    >
-                                        {a.name}
-                                        <button
-                                            type="button"
-                                            onClick={() => removeAttendee(a.id)}
-                                            className="hover:text-state-error transition-colors"
-                                        >
-                                            <X size={12} />
-                                        </button>
-                                    </div>
+                                        title={a.name}
+                                        onRemove={() => removeAttendee(a.id)}
+                                    />
                                 ))}
                             </div>
                         </div>

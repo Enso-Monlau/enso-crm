@@ -6,10 +6,11 @@ import { SegmentedControl } from '../shared/SegmentedControl';
 export interface ActivityEntry {
     id: string;
     gameName: string;
-    subtitle: string;       // ej: "Hoy · nivel 3 completado"
+    subtitle: string;
+    xp?: number | null;
     points: number;
-    pointsVariant: 'complete' | 'partial' | 'incomplete'; // verde / amarillo / gris
-    dotColor: string;       // color hex del dot — coincide con el color del juego
+    pointsVariant: 'complete' | 'partial' | 'incomplete';
+    dotColor: string;
 }
 
 interface RecentActivityListProps {
@@ -79,13 +80,19 @@ export const RecentActivityList: React.FC<RecentActivityListProps> = ({
                                 </span>
                             </div>
 
-                            {/* Puntos */}
-                            <span className={`
-                                text-sm font-bold font-sans px-3 py-1 rounded-full shrink-0
-                                ${pointsBadgeStyles[entry.pointsVariant]}
-                            `}>
-                                +{entry.points} pts
-                            </span>
+                            {/* XP o puntos */}
+                            {entry.xp != null && entry.xp > 0 ? (
+                                <span className="text-sm font-bold font-sans px-3 py-1 rounded-full shrink-0 bg-brand-surface text-brand-primary">
+                                    +{entry.xp} XP
+                                </span>
+                            ) : (
+                                <span className={`
+                                    text-sm font-bold font-sans px-3 py-1 rounded-full shrink-0
+                                    ${pointsBadgeStyles[entry.pointsVariant]}
+                                `}>
+                                    +{entry.points} pts
+                                </span>
+                            )}
                         </div>
                     ))}
                 </div>

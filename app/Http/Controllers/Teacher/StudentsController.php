@@ -14,7 +14,7 @@ class StudentsController extends Controller
         $myGroupIds = $this->myManagedGroupIds();
 
         $query = EnsoUser::query()
-            ->with(['activeRoleAssignation.role', 'ensoGroups', 'todayMood'])
+            ->with(['activeRoleAssignation.role', 'ensoGroups', 'todayMood', 'studentMetric'])
             ->whereHas('ensoRoleAssignations.role', fn($q) => $q->where('name', 'student'))
             ->whereHas('ensoGroups', fn($q) => $q->whereIn('enso_groups.id', $myGroupIds))
             ->whereNull('deleted_at');
@@ -39,6 +39,7 @@ class StudentsController extends Controller
                 'source'     => $u->source,
                 'status'     => $u->deleted_at ? 'inactive' : 'active',
                 'group'      => $u->ensoGroups->first()?->name,
+                'risk'       => $u->studentMetric?->risk_level,
                 'mood'       => $u->todayMood?->mood,
             ]),
             'pagination' => $this->paginationMeta($students),

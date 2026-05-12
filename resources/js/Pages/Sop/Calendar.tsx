@@ -3,40 +3,21 @@ import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { CalendarToolbar } from '@/Components/shared/CalendarToolbar';
 import { CalendarMonthGrid, DayData } from '@/Components/modules/Calendar';
+import { CalendarEvent } from '@/Components/shared/CalendarDay';
 import { AppointmentSlideOver, AppointmentSlideOverData } from '@/Components/modules/AppointmentsSlideOver';
 import { AsyncOption } from '@/Components/shared/AsyncSelect';
-import { router } from '@inertiajs/react';
-import { Head } from '@inertiajs/react';
+import { router, Head } from '@inertiajs/react';
 
-// ─── Tipos ────────────────────────────────────────────────────────────────────
 interface Props {
     days: DayData[];
     currentDateLabel: string;
-    currentMonth: number;   // 1–12
+    currentMonth: number;
     currentYear: number;
 }
 
-// ─── Página ───────────────────────────────────────────────────────────────────
-
 export default function Calendar({ days, currentDateLabel, currentMonth, currentYear }: Props) {
-    const [viewMode, setViewMode] = useState('mes');
-
-    // AppointmentSlideOver state
     const [slideOverOpen, setSlideOverOpen] = useState(false);
     const [selectedAppointment, setSelectedAppointment] = useState<AppointmentSlideOverData | undefined>(undefined);
-
-    const handleDayClick = (date: string) => {
-        // Abrir SlideOver vacío para crear cita en esa fecha
-        setSelectedAppointment({
-            title: '',
-            startDate: date,
-            startTime: '09:00',
-            endDate: date,
-            endTime: '10:00',
-            attendees: [],
-        });
-        setSlideOverOpen(true);
-    };
 
     const navigate = (month: number, year: number) => {
         router.get('/sop/calendar', { month, year }, { preserveState: false, replace: true });
@@ -60,7 +41,33 @@ export default function Calendar({ days, currentDateLabel, currentMonth, current
     };
 
     const handleAddEvent = () => {
-        setSelectedAppointment(undefined); // nuevo, sin datos
+        setSelectedAppointment(undefined);
+        setSlideOverOpen(true);
+    };
+
+    const handleDayClick = (date: string) => {
+        setSelectedAppointment({
+            title: '',
+            startDate: date,
+            startTime: '09:00',
+            endDate: date,
+            endTime: '10:00',
+            attendees: [],
+        });
+        setSlideOverOpen(true);
+    };
+
+    const handleEventClick = (event: CalendarEvent) => {
+        if (event.type !== 'appointment') return;
+        setSelectedAppointment({
+            id:         String(event.id),
+            title:      event.label,
+            startDate:  event.startDate  ?? '',
+            startTime:  event.startTime  ?? '',
+            endDate:    event.endDate    ?? '',
+            endTime:    event.endTime    ?? '',
+            attendees:  event.attendees  ?? [],
+        });
         setSlideOverOpen(true);
     };
 
@@ -92,19 +99,16 @@ export default function Calendar({ days, currentDateLabel, currentMonth, current
 
     return (
         <MainLayout>
-            <Head title="Calendar" />
-        
+            <Head title="Calendario" />
+
             <PageHeader
                 title="Calendario"
                 description="Gestión de sesiones y citas del equipo SOP"
             />
 
             <div className="flex flex-col gap-4">
-
                 <CalendarToolbar
                     currentDateLabel={currentDateLabel}
-                    viewMode={viewMode}
-                    onViewModeChange={setViewMode}
                     onTodayClick={handleTodayClick}
                     onPrevClick={handlePrevClick}
                     onNextClick={handleNextClick}
@@ -114,11 +118,10 @@ export default function Calendar({ days, currentDateLabel, currentMonth, current
                 <CalendarMonthGrid
                     days={days}
                     onDayClick={handleDayClick}
+                    onEventClick={handleEventClick}
                 />
-
             </div>
 
-            {/* AppointmentSlideOver */}
             <AppointmentSlideOver
                 isOpen={slideOverOpen}
                 onClose={() => setSlideOverOpen(false)}
