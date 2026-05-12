@@ -6,7 +6,7 @@ import { v4 as uuidv4 } from "uuid";
 import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { Badge } from "../../ui/Badge";
-import { Zap, ShieldOff, Trophy, Volume2, VolumeX } from "lucide-react";
+import { Zap, ShieldOff, Trophy, Volume2, VolumeX, Check, X, AlertTriangle, MoreHorizontal } from "lucide-react";
 
 // ─── Zod schemas ──────────────────────────────────────────────────────────────
 
@@ -516,29 +516,32 @@ export const AuditoryGoNoGo: React.FC<AuditoryGoNoGoProps> = ({
     const isCommission = stimState === "commission";
     const isOmission = stimState === "omission";
 
-    const circleColor = isGo
-        ? GO_COLOR
-        : isNogo
-          ? NOGO_COLOR
-          : isHit
-            ? "#16a34a"
-            : isCommission
-              ? "#dc2626"
-              : isOmission
-                ? "#d97706"
-                : IDLE_COLOR;
+    const circleColor = isHit
+        ? "#16a34a"
+        : isCommission
+          ? "#dc2626"
+          : isOmission
+            ? "#d97706"
+            : IDLE_COLOR;
 
-    const circleLabel = isGo
-        ? "▶ TOCA"
-        : isNogo
-          ? "✋ PARA"
-          : isHit
-            ? "✓"
-            : isCommission
-              ? "✗ Impulsivo"
-              : isOmission
-                ? "⚠ Omisión"
-                : "...";
+    const circleLabel =
+        isGo || isNogo ? (
+            <Volume2 className="w-12 h-12" />
+        ) : isHit ? (
+            <Check className="w-10 h-10" />
+        ) : isCommission ? (
+            <div className="flex flex-col items-center gap-1">
+                <X className="w-8 h-8" />
+                <span className="text-sm font-medium">Impulsivo</span>
+            </div>
+        ) : isOmission ? (
+            <div className="flex flex-col items-center gap-1">
+                <AlertTriangle className="w-8 h-8" />
+                <span className="text-sm font-medium">Omisión</span>
+            </div>
+        ) : (
+            <MoreHorizontal className="w-8 h-8 opacity-50" />
+        );
 
     const lastBlock = blocks[blocks.length - 1];
 
@@ -560,17 +563,17 @@ export const AuditoryGoNoGo: React.FC<AuditoryGoNoGoProps> = ({
                 <div className="flex gap-3 flex-wrap justify-center w-full max-w-sm">
                     <Card className="flex-1 items-center text-center min-w-36 gap-3">
                         <div
-                            className="w-14 h-14 rounded-full flex items-center justify-center shadow-md"
-                            style={{ backgroundColor: GO_COLOR }}
+                            className="w-14 h-14 rounded-full flex items-center justify-center shadow-md bg-brand-primary text-white"
+                            style={{ backgroundColor: "#5d44a6" }}
                         >
-                            <Volume2 className="w-7 h-7 text-white" />
+                            <Volume2 className="w-7 h-7" />
                         </div>
                         <span className="text-xs text-text-muted uppercase tracking-wide font-medium font-sans">
                             Señal GO
                         </span>
                         <span
-                            className="text-sm font-semibold font-sans"
-                            style={{ color: GO_COLOR }}
+                            className="text-sm font-semibold font-sans text-brand-primary"
+                            style={{ color: "#5d44a6" }}
                         >
                             Tono suave → Toca
                         </span>
@@ -581,17 +584,17 @@ export const AuditoryGoNoGo: React.FC<AuditoryGoNoGoProps> = ({
 
                     <Card className="flex-1 items-center text-center min-w-36 gap-3">
                         <div
-                            className="w-14 h-14 rounded-full flex items-center justify-center shadow-md"
-                            style={{ backgroundColor: NOGO_COLOR }}
+                            className="w-14 h-14 rounded-full flex items-center justify-center shadow-md bg-brand-primary text-white"
+                            style={{ backgroundColor: "#5d44a6" }}
                         >
-                            <VolumeX className="w-7 h-7 text-white" />
+                            <VolumeX className="w-7 h-7" />
                         </div>
                         <span className="text-xs text-text-muted uppercase tracking-wide font-medium font-sans">
                             Señal NOGO
                         </span>
                         <span
-                            className="text-sm font-semibold font-sans"
-                            style={{ color: NOGO_COLOR }}
+                            className="text-sm font-semibold font-sans text-brand-primary"
+                            style={{ color: "#5d44a6" }}
                         >
                             Timbre grave → No toques
                         </span>
@@ -783,18 +786,21 @@ export const AuditoryGoNoGo: React.FC<AuditoryGoNoGoProps> = ({
                         transform: isGo || isNogo ? "scale(1.08)" : "scale(1)",
                         boxShadow:
                             isGo || isNogo
-                                ? `0 0 0 12px ${circleColor}44, 0 4px 24px ${circleColor}66`
+                                ? `0 0 0 12px ${IDLE_COLOR}44, 0 4px 24px rgba(0,0,0,0.1)`
                                 : "0 2px 8px rgba(0,0,0,0.15)",
                     }}
                 >
-                    <span
-                        className="text-lg font-bold font-sans text-center px-2 leading-tight"
+                    <div
+                        className="flex flex-col items-center justify-center font-bold font-sans text-center leading-tight"
                         style={{
-                            color: stimState === "idle" ? "#9ca3af" : "white",
+                            color:
+                                stimState === "idle" || isGo || isNogo
+                                    ? "#4b5563"
+                                    : "white",
                         }}
                     >
                         {circleLabel}
-                    </span>
+                    </div>
                 </div>
 
                 <p className="text-xs text-text-muted font-sans text-center max-w-48">
