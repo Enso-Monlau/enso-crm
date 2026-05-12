@@ -8,7 +8,8 @@
       "Bash(Select-Object FullName)",
       "Bash(grep -v \"^--$\")",
       "Bash(npx tsc *)",
-      "Bash(grep -v \"^$\")"
+      "Bash(grep -v \"^$\")",
+      "PowerShell(docker exec enso-crm-postgres-1 psql -U postgres -d enso -c \"ALTER TABLE enso_collections_games ADD COLUMN IF NOT EXISTS risk_rules jsonb;\" 2>&1)"
     ]
   }
 }
