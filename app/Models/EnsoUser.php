@@ -192,4 +192,9 @@ class EnsoUser extends Authenticatable
         return $this->belongsToMany(EnsoCollection::class, 'enso_users_collections', 'user_id', 'collection_id')
             ->withTimestamps();
     }
+
+    public function studentMetric(): HasOne
+    {
+        return $this->hasOne(EnsoStudentMetric::class, 'student_id');
+    }
 }

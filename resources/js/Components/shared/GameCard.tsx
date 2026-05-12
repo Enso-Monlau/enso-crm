@@ -53,7 +53,7 @@ export const GameCard: React.FC<GameCardProps> = ({
         <div className="w-full flex justify-between items-center mt-auto">
           <div className="flex flex-col">
             <h3 className="text-lg font-bold font-sans text-text-main leading-tight truncate">{title}</h3>
-            <span className="text-xs font-normal font-sans text-text-body">Click to play!</span>
+            {category && <span className="text-xs font-normal font-sans text-text-body">{category}</span>}
           </div>
           <Button 
             variant="secondary" 

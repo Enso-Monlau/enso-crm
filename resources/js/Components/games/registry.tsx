@@ -20,6 +20,18 @@ import { VisualSearch } from './visuospatial/VisualSearch';
 import { ColorDiscrimination } from './visuospatial/ColorDiscrimination';
 import { MelodicSequence } from './musicals/MelodicSequence';
 
+// ─── Tipos de nivel de riesgo ────────────────────────────────────────────────
+
+export type RiskLevel = 'alto' | 'medio' | 'bajo';
+
+export interface RiskRule {
+    level: RiskLevel;
+    minTime: number | null;
+    maxTime: number | null;
+    minErrors: number | null;
+    maxErrors: number | null;
+}
+
 // ─── Parámetros de configuración del juego ───────────────────────────────────
 //
 // El SOP define estos valores al añadir un juego a una colección.
@@ -27,16 +39,18 @@ import { MelodicSequence } from './musicals/MelodicSequence';
 // Si un parámetro es null, el juego usa su valor por defecto interno.
 
 export interface GameParams {
-    /** Número mínimo de errores esperados — el juego usa esto para calibrar dificultad */
-    minErrors: number | null;
-    /** Número máximo de errores permitidos — el juego usa esto como umbral de dificultad */
-    maxErrors: number | null;
+    /** Número mínimo de errores esperados */
+    minErrors?: number | null;
+    /** Número máximo de errores permitidos */
+    maxErrors?: number | null;
     /** Duración mínima de la sesión en segundos */
-    minTime: number | null;
+    minTime?: number | null;
     /** Duración máxima de la sesión en segundos */
-    maxTime: number | null;
+    maxTime?: number | null;
     /** XP que gana el alumno al completar el juego */
     xp: number | null;
+    /** Reglas de riesgo definidas en el formulario de colección */
+    riskRules?: RiskRule[];
 }
 
 // ─── Resultado que devuelve el juego al terminar ──────────────────────────────

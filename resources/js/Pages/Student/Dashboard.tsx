@@ -1,26 +1,26 @@
 import { useState } from 'react';
 import { router } from '@inertiajs/react';
-import { Package } from 'lucide-react';
+import { Package, Trophy } from 'lucide-react';
 import GamifiedLayout from '@/Layouts/GamifiedLayout';
 import { MoodSelector, MoodValue } from '@/Components/shared/MoodSelector';
 import { RecentActivityList, ActivityEntry } from '@/Components/shared/RecentActivityList';
 import { GameCard } from '@/Components/shared/GameCard';
 import { Play, PlayableGame, GameResult } from '@/Components/modules/Play';
 import { Head } from '@inertiajs/react';
+import type { GameParams } from '@/Components/games/registry';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
 interface PendingGame {
-    /** collection_game_id — enviado al endpoint POST /student/game/{id}/result */
     id: string;
-    /** Slug del juego — usado por Play.tsx para buscar el componente React en el registry */
     slug?: string;
     name: string;
     collectionName: string;
     dueLabel: string;
     color?: string;
-    /** URL de fallback para iframe si el slug no está en el registry */
     gamePath: string;
+    xp?: number | null;
+    params?: GameParams;
 }
 
 interface Props {
@@ -29,6 +29,7 @@ interface Props {
     pendingGames: PendingGame[];
     weekActivity: ActivityEntry[];
     monthActivity: ActivityEntry[];
+    totalXp: number;
 }
 
 // ─── Página principal ─────────────────────────────────────────────────────────
@@ -39,6 +40,7 @@ export default function StudentDashboard({
     pendingGames,
     weekActivity,
     monthActivity,
+    totalXp,
 }: Props) {
     const [activeGame, setActiveGame] = useState<PlayableGame | null>(null);
 
@@ -48,11 +50,12 @@ export default function StudentDashboard({
 
     const handlePlayGame = (game: PendingGame) => {
         setActiveGame({
-            id:       game.id,           // collection_game_id
-            slug:     game.slug,         // para el registry slug→componente
+            id:       game.id,
+            slug:     game.slug,
             name:     game.name,
             subtitle: game.collectionName,
-            gamePath: game.gamePath,     // fallback iframe
+            gamePath: game.gamePath,
+            params:   game.params,
         });
     };
 
@@ -73,14 +76,22 @@ export default function StudentDashboard({
 
             <div className="flex flex-col gap-6">
 
-                {/* Saludo */}
-                <div>
-                    <h1 className="text-2xl font-bold text-text-main font-sans">
-                        Hola, {studentName} 👋
-                    </h1>
-                    <p className="text-sm text-text-muted font-sans mt-1">
-                        ¿Qué tal estás hoy?
-                    </p>
+                {/* Saludo + XP total */}
+                <div className="flex items-start justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl font-bold text-text-main font-sans">
+                            Hola, {studentName} 👋
+                        </h1>
+                        <p className="text-sm text-text-muted font-sans mt-1">
+                            ¿Qué tal estás hoy?
+                        </p>
+                    </div>
+                    {totalXp > 0 && (
+                        <div className="flex items-center gap-1.5 bg-brand-surface text-brand-primary px-4 py-2 rounded-full font-bold font-sans text-sm shrink-0 shadow-sm">
+                            <Trophy size={16} />
+                            {totalXp} XP
+                        </div>
+                    )}
                 </div>
 
                 {/* Selector de ánimo */}
@@ -110,6 +121,7 @@ export default function StudentDashboard({
                                     category={game.collectionName}
                                     description={game.dueLabel}
                                     icon={<Package size={32} />}
+                                    xpReward={game.xp ?? 0}
                                     onPlay={() => handlePlayGame(game)}
                                 />
                             ))}
