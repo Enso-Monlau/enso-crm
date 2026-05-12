@@ -2,7 +2,7 @@ import React from 'react';
 import { CalendarDay, CalendarEvent } from '../shared/CalendarDay';
 
 export interface DayData {
-  date: string; 
+  date: string;
   dayNumber: number;
   isToday: boolean;
   isCurrentMonth: boolean;
@@ -12,21 +12,23 @@ export interface DayData {
 interface CalendarMonthGridProps {
   days: DayData[];
   onDayClick?: (date: string) => void;
+  onEventClick?: (event: CalendarEvent) => void;
   className?: string;
 }
 
 export const CalendarMonthGrid: React.FC<CalendarMonthGridProps> = ({
   days,
   onDayClick,
+  onEventClick,
   className = ''
 }) => {
-  
+
   const weekDays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
   return (
-    <div 
+    <div
       className={`
-        w-full bg-bg-card rounded-lg 
+        w-full bg-bg-card rounded-lg
         border border-border-line
         overflow-hidden flex flex-col
         ${className}
@@ -34,8 +36,8 @@ export const CalendarMonthGrid: React.FC<CalendarMonthGridProps> = ({
     >
       <div className="grid grid-cols-7 w-full border-b border-border-line bg-bg-app/30">
         {weekDays.map((dayName) => (
-          <div 
-            key={dayName} 
+          <div
+            key={dayName}
             className="py-3 text-center text-sm font-medium font-sans text-text-body"
           >
             {dayName}
@@ -52,11 +54,11 @@ export const CalendarMonthGrid: React.FC<CalendarMonthGridProps> = ({
             isCurrentMonth={day.isCurrentMonth}
             events={day.events}
             onClick={() => onDayClick?.(day.date)}
+            onEventClick={onEventClick}
             className="outline outline-offset-1 outline-border-line"
           />
         ))}
       </div>
-      
     </div>
   );
 };

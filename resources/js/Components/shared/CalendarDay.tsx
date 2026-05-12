@@ -6,6 +6,13 @@ export interface CalendarEvent {
   time?: string;
   label: string;
   theme?: EventTheme;
+  type?: 'appointment' | 'collection';
+  // Full appointment data for click-to-edit
+  startDate?: string;
+  startTime?: string;
+  endDate?: string;
+  endTime?: string;
+  attendees?: { id: string; name: string }[];
 }
 
 interface CalendarDayProps {
@@ -14,6 +21,7 @@ interface CalendarDayProps {
   isCurrentMonth?: boolean;
   events?: CalendarEvent[];
   onClick?: () => void;
+  onEventClick?: (event: CalendarEvent) => void;
   className?: string;
 }
 
@@ -23,27 +31,23 @@ export const CalendarDay: React.FC<CalendarDayProps> = ({
   isCurrentMonth = true,
   events = [],
   onClick,
+  onEventClick,
   className = ''
 }) => {
-  
+
   const getDayNumberStyles = () => {
     const base = "w-7 h-7 flex items-center justify-center text-sm font-medium font-sans rounded-full shrink-0";
-    
-    if (isToday) {
-      return `${base} bg-brand-primary text-brand-surface`;
-    }
-    if (!isCurrentMonth) {
-      return `${base} text-text-muted`;
-    }
+    if (isToday)          return `${base} bg-brand-primary text-brand-surface`;
+    if (!isCurrentMonth)  return `${base} text-text-muted`;
     return `${base} text-text-body`;
   };
 
   return (
-    <div 
+    <div
       onClick={onClick}
       className={`
-        w-full h-35 p-2 
-        bg-bg-card 
+        w-full h-35 p-2
+        bg-bg-card
         outline-1 -outline-offset-1 outline-border-line
         flex flex-col items-end gap-1.5
         overflow-hidden transition-colors
@@ -59,11 +63,17 @@ export const CalendarDay: React.FC<CalendarDayProps> = ({
       {events.length > 0 && (
         <div className="w-full flex flex-col items-start gap-1 overflow-y-auto pr-1 pb-1">
           {events.map((event) => (
-            <EventBadge 
+            <EventBadge
               key={event.id}
               time={event.time}
               label={event.label}
-              theme={event.theme}
+              theme={event.theme ?? (event.type === 'appointment' ? 'brand' : 'gray')}
+              type={event.type}
+              onClick={
+                onEventClick
+                  ? (e) => { e.stopPropagation(); onEventClick(event); }
+                  : undefined
+              }
             />
           ))}
         </div>
