@@ -4,6 +4,7 @@ import { Timer, Search, MousePointerClick } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
+import { SustainedAttentionResult } from '../../../../schemas/gameSchemas';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -37,18 +38,18 @@ interface Ensayo {
   block: number;
 }
 
-interface GoNoGoProps {
-  onGameComplete: (result: unknown) => void;
+interface SustainedAttentionProps {
+  onGameComplete: (result: SustainedAttentionResult) => void;
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-export const SustainedAttention: React.FC<GoNoGoProps> = ({ onGameComplete }) => {
-  const [fase, setFase]             = useState<Fase>('instructions');
-  const [cuenta, setCuenta]         = useState(3);
+export const SustainedAttention: React.FC<SustainedAttentionProps> = ({ onGameComplete }) => {
+  const [fase, setFase]               = useState<Fase>('instructions');
+  const [cuenta, setCuenta]           = useState(3);
   const [letraActual, setLetraActual] = useState<string | null>(null);
-  const [feedback, setFeedback]     = useState<FeedbackType>(null);
-  const [timeLeft, setTimeLeft]     = useState(DURACION);
+  const [feedback, setFeedback]       = useState<FeedbackType>(null);
+  const [timeLeft, setTimeLeft]       = useState(DURACION);
 
   const ensayosRef       = useRef<Ensayo[]>([]);
   const ensayoActualRef  = useRef<{ letra: string; esObjetivo: boolean; inicio: number } | null>(null);
@@ -58,6 +59,7 @@ export const SustainedAttention: React.FC<GoNoGoProps> = ({ onGameComplete }) =>
   const tCuenta          = useRef<ReturnType<typeof setInterval> | null>(null);
   const timerRef         = useRef<ReturnType<typeof setInterval> | null>(null);
   const timeLeftRef      = useRef(DURACION);
+  const gameStartRef     = useRef<number>(0);
 
   // Cleanup on unmount
   useEffect(() => () => {
@@ -121,45 +123,46 @@ export const SustainedAttention: React.FC<GoNoGoProps> = ({ onGameComplete }) =>
       const slice = ensayos.slice(b * BLOQUE, (b + 1) * BLOQUE);
       const bRts  = slice.filter(e => e.responseTime).map(e => e.responseTime as number);
       return {
-        block:       b + 1,
-        hits:        slice.filter(e => e.isTarget && e.correct).length,
-        omissions:   slice.filter(e => e.errorType === 'omission').length,
-        commissions: slice.filter(e => e.errorType === 'commission').length,
-        avgRT:       bRts.length ? bRts.reduce((a, b) => a + b, 0) / bRts.length : null,
+        block:               b + 1,
+        hits:                slice.filter(e => e.isTarget && e.correct).length,
+        omissions:           slice.filter(e => e.errorType === 'omission').length,
+        commissions:         slice.filter(e => e.errorType === 'commission').length,
+        averageResponseTime: bRts.length ? bRts.reduce((a, b) => a + b, 0) / bRts.length : 0,
       };
     });
 
     setTimeout(() => {
       onGameComplete({
-        gameType: 'sustained-attention',
-        summary: {
-          totalAnswers:        ensayos.length,
-          correctAnswers:      aciertos,
-          incorrectAnswers:    omisiones + comisiones,
-          accuracy:            objetivos.length ? (aciertos / objetivos.length) * 100 : 0,
-          averageResponseTime: media,
-          fastestResponse:     rts.length ? Math.min(...rts) : 0,
-          slowestResponse:     rts.length ? Math.max(...rts) : 0,
-          omissionErrors:      omisiones,
-          commissionErrors:    comisiones,
-          omissionRate:        objetivos.length ? (omisiones / objetivos.length) * 100 : 0,
-          commissionRate:      (ensayos.length - objetivos.length) > 0
-            ? (comisiones / (ensayos.length - objetivos.length)) * 100 : 0,
-          responseVariability: std,
-          blockStats,
-        },
-        detailedResults: ensayos.map(e => ({
-          trialNumber:   e.trialNumber,
-          stimulus:      e.letter,
-          response:      e.responded ? 'press' : null,
-          correct:       e.correct,
-          responseTime:  e.responseTime,
-          timestamp:     e.timestamp,
-          stimulusType:  e.isTarget ? 'TARGET' : 'DISTRACTOR',
-          errorType:     e.errorType ?? undefined,
-          type:          e.errorType ?? (e.correct ? (e.isTarget ? 'hit' : 'correct_rejection') : 'unknown'),
-          round:         e.block,
-        })),
+        numErrors: omisiones + comisiones,
+        duration: Date.now() - gameStartRef.current,
+        detail: [
+          {
+            gameType:            'sustained-attention',
+            totalAnswers:        ensayos.length,
+            correctAnswers:      aciertos,
+            incorrectAnswers:    omisiones + comisiones,
+            accuracy:            objetivos.length ? (aciertos / objetivos.length) * 100 : 0,
+            averageResponseTime: media,
+            fastestResponse:     rts.length ? Math.min(...rts) : 0,
+            slowestResponse:     rts.length ? Math.max(...rts) : 0,
+            omissionErrors:      omisiones,
+            commissionErrors:    comisiones,
+            omissionRate:        objetivos.length ? (omisiones / objetivos.length) * 100 : 0,
+            commissionRate:      (ensayos.length - objetivos.length) > 0
+              ? (comisiones / (ensayos.length - objetivos.length)) * 100 : 0,
+            responseVariability: std,
+            blockStats,
+            detailedResults: ensayos.map(e => ({
+              trialNumber:  e.trialNumber,
+              stimulus:     e.letter,
+              response:     e.responded ? 'press' as const : null,
+              correct:      e.correct,
+              responseTime: e.responseTime,
+              timestamp:    e.timestamp,
+              block:        e.block,
+            })),
+          }
+        ],
       });
     }, 100);
   }
@@ -227,6 +230,7 @@ export const SustainedAttention: React.FC<GoNoGoProps> = ({ onGameComplete }) =>
 
   function iniciar() {
     ensayosRef.current = [];
+    gameStartRef.current = Date.now();
     setFase('countdown');
 
     let c = 3;

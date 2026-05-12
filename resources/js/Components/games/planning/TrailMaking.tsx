@@ -4,6 +4,7 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
 import { Hash, Shuffle, Trophy } from 'lucide-react';
+import { TrailMakingResult } from '../../../../schemas/gameSchemas';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -37,7 +38,7 @@ interface GameSummary {
 }
 
 interface TrailMakingProps {
-  onGameComplete: (result: GameSummary) => void;
+onGameComplete: (result: TrailMakingResult) => void;
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -111,6 +112,7 @@ export const TrailMaking: React.FC<TrailMakingProps> = ({ onGameComplete }) => {
   const roundStartTimeRef  = useRef(roundStartTime);
   const resultsRef         = useRef(results);
   const timerRef           = useRef<ReturnType<typeof setInterval> | null>(null);
+  const gameStartRef       = useRef<number>(0);
 
   useEffect(() => { nextOrderRef.current       = nextOrder;       }, [nextOrder]);
   useEffect(() => { nodesRef.current           = nodes;           }, [nodes]);
@@ -162,6 +164,7 @@ export const TrailMaking: React.FC<TrailMakingProps> = ({ onGameComplete }) => {
 
   const startGame = () => {
     setResults([]);
+    gameStartRef.current = Date.now();
     setGamePhase('playing');
     startBasicRound();
   };
@@ -288,15 +291,26 @@ export const TrailMaking: React.FC<TrailMakingProps> = ({ onGameComplete }) => {
         : null;
 
     onGameComplete({
-      gameType: 'trailmaking',
-      summary: {
-        totalAnswers:        2,
-        correctAnswers:      finalResults.filter(r => r.correct).length,
-        accuracy:            finalResults.filter(r => r.correct).length / 2,
-        averageResponseTime: finalResults.reduce((a, r) => a + (r.responseTime ?? 0), 0) / finalResults.length,
-      },
-      detailedResults: finalResults,
-      cognitiveSwitch,
+      numErrors: 2 - finalResults.filter(r => r.correct).length,
+      duration: Date.now() - gameStartRef.current,
+      detail: [
+        {
+          gameType: 'trailmaking',
+          totalAnswers:        2,
+          correctAnswers:      finalResults.filter(r => r.correct).length,
+          accuracy:            Math.round((finalResults.filter(r => r.correct).length / 2) * 100),
+          averageResponseTime: finalResults.reduce((a, r) => a + (r.responseTime ?? 0), 0) / finalResults.length,
+          cognitiveSwitch: cognitiveSwitch ?? 0,
+          detailedResults: finalResults.map((r, i) => ({
+            trialNumber:  i + 1,
+            mode:         r.mode,
+            correct:      r.correct,
+            responseTime: r.responseTime ?? null,
+            errors:       r.errors,
+            timestamp:    undefined,
+          })),
+        }
+      ],
     });
   };
 

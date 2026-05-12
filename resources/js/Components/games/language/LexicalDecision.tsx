@@ -5,6 +5,7 @@ import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
 import { Tag } from '../../ui/Tag';
 import { BookOpen, Zap, BarChart2, CheckCircle, XCircle } from 'lucide-react';
+import { LexicalDecisionResult } from '../../../../schemas/gameSchemas';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -51,7 +52,7 @@ interface GameSummary {
 }
 
 interface LexicalDecisionProps {
-  onGameComplete: (result: GameSummary) => void;
+onGameComplete: (result: LexicalDecisionResult) => void;
 }
 
 // ─── Word bank ────────────────────────────────────────────────────────────────
@@ -122,6 +123,7 @@ export const LexicalDecision: React.FC<LexicalDecisionProps> = ({ onGameComplete
   const trialIndexRef  = useRef(0);
   const trialsRef      = useRef<Trial[]>([]);
   const respondedRef   = useRef(false); // prevent double-response in same trial
+  const gameStartRef   = useRef<number>(0);
 
   useEffect(() => { resultsRef.current  = results;    }, [results]);
   useEffect(() => { trialIndexRef.current = trialIndex; }, [trialIndex]);
@@ -136,6 +138,7 @@ export const LexicalDecision: React.FC<LexicalDecisionProps> = ({ onGameComplete
     setTrials(list);
     setResults([]);
     setTrialIndex(0);
+    gameStartRef.current = Date.now();
     setGamePhase('playing');
     // Small delay so state settles before first trial
     setTimeout(() => runTrial(list, 0), 300);
@@ -241,22 +244,26 @@ export const LexicalDecision: React.FC<LexicalDecisionProps> = ({ onGameComplete
       arr.length ? Math.round((arr.filter(r => r.correct).length / arr.length) * 100) : 0;
 
     onGameComplete({
-      gameType: 'lexical-decision',
-      summary: {
-        totalAnswers:        finalResults.length,
-        correctAnswers:      correct.length,
-        accuracy:            Math.round((correct.length / (finalResults.length || 1)) * 100),
-        averageResponseTime: avgRT(finalResults),
-        realWordAccuracy:    accuracy(realTrials),
-        pseudoWordAccuracy:  accuracy(pseudo),
-        highFreqAvgRT:       avgRT(highFreq),
-        lowFreqAvgRT:        avgRT(lowFreq),
-        highFreqErrors:      highFreq.filter(r => !r.correct).length,
-        lowFreqErrors:       lowFreq.filter(r => !r.correct && r.wordType === 'real').length,
-        rtDelta:             avgRT(pseudo) - avgRT(realTrials),
-        timeouts:            finalResults.filter(r => r.timeout).length,
-      },
-      detailedResults: finalResults,
+      numErrors: finalResults.length - correct.length,
+      duration: Date.now() - gameStartRef.current,
+      detail: [
+        {
+          gameType: 'lexical-decision',
+          totalAnswers:        finalResults.length,
+          correctAnswers:      correct.length,
+          accuracy:            Math.round((correct.length / (finalResults.length || 1)) * 100),
+          averageResponseTime: avgRT(finalResults),
+          realWordAccuracy:    accuracy(realTrials),
+          pseudoWordAccuracy:  accuracy(pseudo),
+          highFreqAvgRT:       avgRT(highFreq),
+          lowFreqAvgRT:        avgRT(lowFreq),
+          highFreqErrors:      highFreq.filter(r => !r.correct).length,
+          lowFreqErrors:       lowFreq.filter(r => !r.correct && r.wordType === 'real').length,
+          rtDelta:             avgRT(pseudo) - avgRT(realTrials),
+          timeouts:            finalResults.filter(r => r.timeout).length,
+          detailedResults: finalResults,
+        }
+      ],
     });
   };
 
