@@ -6,6 +6,9 @@ import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
 import { Volume2, VolumeX, Ear, Repeat, Timer, Target } from 'lucide-react';
 
+import { AuditoryAttentionResult } from '@/../schemas/gameSchemas';
+
+
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const TOTAL_ROUNDS = 20;
@@ -53,7 +56,7 @@ interface GameSummary {
 }
 
 interface AuditoryAttentionProps {
-  onGameComplete: (result: GameSummary) => void;
+onGameComplete: (result: AuditoryAttentionResult) => void;
 }
 
 // ─── Helpers: Audio ───────────────────────────────────────────────────────────
@@ -152,6 +155,7 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
   const ruidoHowlRef = useRef<Howl | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const corriendo = useRef(false);
+  const gameStartRef = useRef<number>(0);
 
   useEffect(() => { resultadosRef.current = resultados; }, [resultados]);
 
@@ -187,19 +191,23 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
 
     setTimeout(() => {
       onGameComplete({
-        gameType: 'auditoryattention',
-        summary: {
-          totalAnswers: res.length,
-          correctAnswers: correctos,
-          accuracy: Math.round((correctos / res.length) * 100),
-          averageResponseTime: avgRT,
-          omisiones,
-          comisiones,
-          erroresConRuido,
-          erroresSinRuido,
-          patronRuido,
-        },
-        detailedResults: res,
+        numErrors: omisiones + comisiones,
+        duration: Date.now() - gameStartRef.current,
+        detail: [
+          {
+            gameType: 'auditoryattention',
+            totalAnswers: res.length,
+            correctAnswers: correctos,
+            accuracy: Math.round((correctos / res.length) * 100),
+            averageResponseTime: avgRT,
+            omisiones,
+            comisiones,
+            erroresConRuido,
+            erroresSinRuido,
+            patronRuido,
+            detailedResults: res,
+          }
+        ],
       });
     }, 0);
   }, [onGameComplete]);
@@ -349,6 +357,7 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
     secuenciaRef.current = generarSecuencia();
     resultadosRef.current = [];
     setResultados([]);
+    gameStartRef.current = Date.now();
 
     // Pre-generar ruido blanco (3 segundos en loop)
     const ruidoDataUrl = await generarRuidoBlanco(3);

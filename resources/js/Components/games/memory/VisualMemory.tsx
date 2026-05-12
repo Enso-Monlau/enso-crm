@@ -13,6 +13,7 @@ import {
   Target,
   TrendingUp,
 } from 'lucide-react';
+import { VisualMemoryResult } from '../../../../schemas/gameSchemas';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -74,7 +75,7 @@ interface GameSummary {
 }
 
 interface VisualMemoryProps {
-  onGameComplete: (result: GameSummary) => void;
+    onGameComplete: (result: VisualMemoryResult) => void;
 }
 
 type Phase = 'instrucciones' | 'exposicion' | 'recuerdo' | 'feedback' | 'fin';
@@ -121,6 +122,7 @@ export const VisualMemory: React.FC<VisualMemoryProps> = ({ onGameComplete }) =>
 
   const timerRef     = useRef<ReturnType<typeof setInterval> | null>(null);
   const startTimeRef = useRef<number>(0);
+  const gameStartRef = useRef<number>(0);
 
   // ── Build a round ──────────────────────────────────────────────────────────
 
@@ -164,6 +166,7 @@ export const VisualMemory: React.FC<VisualMemoryProps> = ({ onGameComplete }) =>
   const beginGame = () => {
     setRound(0);
     setResults([]);
+    gameStartRef.current = Date.now();
     startRound(0);
   };
 
@@ -203,18 +206,22 @@ export const VisualMemory: React.FC<VisualMemoryProps> = ({ onGameComplete }) =>
         setPhase('fin');
         setTimeout(() => {
           onGameComplete({
-            gameType: 'visualmemory',
-            summary: {
-              totalAnswers:        TOTAL_ROUNDS,
-              totalRounds:         TOTAL_ROUNDS,
-              correctAnswers:      totalCorrect,
-              accuracy:            Math.round((totalCorrect / TOTAL_ROUNDS) * 100),
-              averageResponseTime: avgTime,
-              spatialErrors:       newResults.filter(r => r.spatialError).length,
-              maxCapacity:         maxCap,
-              stabilityScore:      Math.round((totalCorrect / TOTAL_ROUNDS) * 100),
-            },
-            detailedResults: newResults,
+            numErrors: TOTAL_ROUNDS - totalCorrect,
+            duration: Date.now() - gameStartRef.current,
+            detail: [
+              {
+                gameType: 'visualmemory',
+                totalAnswers:        TOTAL_ROUNDS,
+                totalRounds:         TOTAL_ROUNDS,
+                correctAnswers:      totalCorrect,
+                accuracy:            Math.round((totalCorrect / TOTAL_ROUNDS) * 100),
+                averageResponseTime: avgTime,
+                spatialErrors:       newResults.filter(r => r.spatialError).length,
+                maxCapacity:         maxCap,
+                stabilityScore:      Math.round((totalCorrect / TOTAL_ROUNDS) * 100),
+                detailedResults: newResults,
+              }
+            ],
           });
         }, 0);
       } else {

@@ -4,6 +4,7 @@ import { Target, Timer, MousePointerClick, StopCircle, Zap } from 'lucide-react'
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
+import { StopSignalResult } from '../../../../schemas/gameSchemas';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -44,7 +45,7 @@ interface GameSummary {
 }
 
 interface StopSignalProps {
-  onGameComplete: (result: GameSummary) => void;
+onGameComplete: (result: StopSignalResult) => void;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -86,6 +87,7 @@ export const StopSignal: React.FC<StopSignalProps> = ({ onGameComplete }) => {
   const indiceRef     = useRef(0);
   const ssdRef        = useRef(SSD_INITIAL);
   const showStopRef   = useRef(false);  // mirrors showStop for closure access
+  const gameStartRef  = useRef<number>(0);
 
   const t1 = useRef<ReturnType<typeof setTimeout> | null>(null);
   const t2 = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -163,23 +165,28 @@ export const StopSignal: React.FC<StopSignalProps> = ({ onGameComplete }) => {
 
     setTimeout(() => {
       onGameComplete({
-        gameType: 'stopsignal',
-        summary: {
-          totalTrials:          res.length,
-          goTrials:             goTrials.length,
-          stopTrials:           stopTrials.length,
-          correctAnswers:       res.filter(r => r.correct).length,
-          accuracy:             res.length ? Math.round((res.filter(r => r.correct).length / res.length) * 100) : 0,
-          goAccuracy:           goTrials.length ? Math.round((goTrials.filter(r => r.correct).length / goTrials.length) * 100) : 0,
-          inhibitionRate:       stopTrials.length ? Math.round((inhibited / stopTrials.length) * 100) : 0,
-          failedStops:          failedStop,
-          omissions,
-          meanGoRT,
-          finalSSD:             ssdRef.current,
-          ssrt:                 ssrt > 0 ? ssrt : 0,
-          impulsivityIndex:     failedStop > inhibited ? 'high' : 'normal',
-        },
-        detailedResults: res,
+        numErrors: failedStop + omissions,
+        duration: Date.now() - gameStartRef.current,
+        detail: [
+          {
+            gameType:     'stopsignal',
+            totalTrials:  res.length,
+            totalAnswers: res.length,
+            goTrials:             goTrials.length,
+            stopTrials:           stopTrials.length,
+            correctAnswers:       res.filter(r => r.correct).length,
+            accuracy:             res.length ? Math.round((res.filter(r => r.correct).length / res.length) * 100) : 0,
+            goAccuracy:           goTrials.length ? Math.round((goTrials.filter(r => r.correct).length / goTrials.length) * 100) : 0,
+            inhibitionRate:       stopTrials.length ? Math.round((inhibited / stopTrials.length) * 100) : 0,
+            failedStops:          failedStop,
+            omissions,
+            meanGoRT,
+            finalSSD:             ssdRef.current,
+            ssrt:                 ssrt > 0 ? ssrt : 0,
+            impulsivityIndex:     failedStop > inhibited ? 'high' : 'normal',
+            detailedResults: res,
+          }
+        ],
       });
     }, 100);
   }
@@ -271,6 +278,7 @@ export const StopSignal: React.FC<StopSignalProps> = ({ onGameComplete }) => {
     secuenciaRef.current = seq;
     resultsRef.current   = [];
     ssdRef.current       = SSD_INITIAL;
+    gameStartRef.current = Date.now();
     setFase('countdown');
 
     let c = 3;

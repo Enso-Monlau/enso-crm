@@ -7,6 +7,7 @@ import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { Badge } from "../../ui/Badge";
 import { Target, Zap, Trophy, MousePointer2 } from "lucide-react";
+import { VisualSearchResult } from "../../../../schemas/gameSchemas";
 
 // --- Esquema de Validación con Zod ---
 const TrialResultSchema = z.object({
@@ -32,10 +33,9 @@ const GameSummarySchema = z.object({
 });
 
 type TrialResult = z.infer<typeof TrialResultSchema>;
-type GameSummary = z.infer<typeof GameSummarySchema>;
 
 interface VisualSearchProps {
-    onGameComplete: (result: GameSummary) => void;
+onGameComplete: (result: VisualSearchResult) => void;
 }
 
 // --- Constantes del Juego ---
@@ -61,6 +61,7 @@ export const VisualSearch: React.FC<VisualSearchProps> = ({
     const requestRef = useRef<number | null>(null);
     const trialStartTime = useRef<number>(0);
     const gameId = useRef(uuidv4());
+    const gameStartRef = useRef<number>(0);
 
     // --- Lógica de Finalización ---
     const finishGame = useCallback(
@@ -82,21 +83,23 @@ export const VisualSearch: React.FC<VisualSearchProps> = ({
                     .reduce((a, b) => a + b.responseTime, 0) /
                 (finalResults.length - half);
 
-            const summaryData = {
-                gameId: gameId.current,
-                gameType: "visualsearch" as const,
-                summary: {
-                    totalTrials: finalResults.length,
-                    correctAnswers: correct,
-                    accuracy: correct / finalResults.length,
-                    averageResponseTime: avgRT,
-                    fatigueIndex: secondHalfRT - firstHalfRT,
-                },
-                detailedResults: finalResults,
-            };
-
-            const validatedData = GameSummarySchema.parse(summaryData);
-            onGameComplete(validatedData);
+            onGameComplete({
+                numErrors: finalResults.filter((r) => r.omission).length,
+                duration: Date.now() - gameStartRef.current,
+                detail: [
+                    {
+                        gameType:     'visualsearch',
+                        gameId:       gameId.current,
+                        totalTrials:  finalResults.length,
+                        totalAnswers: finalResults.length,
+                        correctAnswers: correct,
+                        accuracy: correct / finalResults.length,
+                        averageResponseTime: avgRT,
+                        fatigueIndex: secondHalfRT - firstHalfRT,
+                        detailedResults: finalResults,
+                    },
+                ],
+            });
             setGamePhase("finished");
         },
         [onGameComplete],
@@ -255,6 +258,9 @@ export const VisualSearch: React.FC<VisualSearchProps> = ({
 
     useEffect(() => {
         if (gamePhase === "playing") {
+            if (trialIndex === 0) {
+                gameStartRef.current = Date.now();
+            }
             const cleanup = initThreeScene((found) => {
                 if (found) handleResult(true);
             });

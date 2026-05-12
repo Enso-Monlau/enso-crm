@@ -4,6 +4,7 @@ import { Timer, Repeat, RotateCw, RefreshCw, Lightbulb, ArrowRight, Target } fro
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
+import { UbongoResult } from '../../../../schemas/gameSchemas';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -310,7 +311,7 @@ interface UbongoSummary {
 }
 
 interface UbongoProps {
-  onGameComplete: (result: UbongoSummary) => void;
+onGameComplete: (result: UbongoResult) => void;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -543,6 +544,7 @@ export const Ubongo: React.FC<UbongoProps> = ({ onGameComplete }) => {
   const placedRef = useRef(placed);
   const tiempoRef = useRef(tiempo);
   const rmRef     = useRef(roundMetrics);
+  const gameStartRef = useRef<number>(0);
 
   useEffect(() => { placedRef.current = placed; },        [placed]);
   useEffect(() => { tiempoRef.current = tiempo; },        [tiempo]);
@@ -596,6 +598,7 @@ export const Ubongo: React.FC<UbongoProps> = ({ onGameComplete }) => {
   const startGame = () => {
     setRound(0);
     setMetrics([]);
+    gameStartRef.current = Date.now();
     setFase('jugando');
     initRound(0);
   };
@@ -708,16 +711,20 @@ export const Ubongo: React.FC<UbongoProps> = ({ onGameComplete }) => {
         setFase('fin');
         setTimeout(() => {
           onGameComplete({
-            gameType: 'ubongo',
-            summary: {
-              totalAnswers:        next.length,
-              correctAnswers:      next.filter(r => r.solved).length,
-              accuracy:            Math.round(next.filter(r => r.solved).length / next.length * 100),
-              averageResponseTime: Math.round(next.reduce((s, r) => s + r.timeUsed, 0) / next.length),
-              totalRotations:      next.reduce((s, r) => s + r.rotations, 0),
-              totalAttempts:       next.reduce((s, r) => s + r.attempts, 0),
-            },
-            detailedResults: next,
+            numErrors: next.filter(r => !r.solved).length,
+            duration: Date.now() - gameStartRef.current,
+            detail: [
+              {
+                gameType: 'ubongo',
+                totalAnswers:        next.length,
+                correctAnswers:      next.filter(r => r.solved).length,
+                accuracy:            Math.round(next.filter(r => r.solved).length / next.length * 100),
+                averageResponseTime: Math.round(next.reduce((s, r) => s + r.timeUsed, 0) / next.length),
+                totalRotations:      next.reduce((s, r) => s + r.rotations, 0),
+                totalAttempts:       next.reduce((s, r) => s + r.attempts, 0),
+                detailedResults: next,
+              }
+            ],
           });
         }, 0);
       } else {

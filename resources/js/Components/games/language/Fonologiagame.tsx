@@ -8,6 +8,9 @@ import {
   ChevronRight,
 } from 'lucide-react';
 
+import { FonologiaResult } from '@/../schemas/gameSchemas';
+
+
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const TOTAL_ROUNDS   = 12;   // 3 rounds × 4 task types
@@ -127,7 +130,7 @@ interface GameSummary {
 }
 
 interface FonologiaGameProps {
-  onGameComplete: (result: GameSummary) => void;
+onGameComplete: (result: FonologiaResult) => void;
 }
 
 // ─── Task metadata ────────────────────────────────────────────────────────────
@@ -172,6 +175,7 @@ export const FonologiaGame: React.FC<FonologiaGameProps> = ({ onGameComplete }) 
   const timerRef    = useRef<ReturnType<typeof setInterval> | null>(null);
   const tiempoRef   = useRef(TIME_PER_ROUND);
   const startTimeRef= useRef(Date.now());
+  const gameStartRef= useRef<number>(0);
 
   function pickUnused<T>(arr: T[], used: number[]): { item: T; idx: number } {
     const available = arr.map((_, i) => i).filter(i => !used.includes(i));
@@ -223,6 +227,7 @@ export const FonologiaGame: React.FC<FonologiaGameProps> = ({ onGameComplete }) 
   const empezarJuego = () => {
     setRonda(0);
     setResultados([]);
+    gameStartRef.current = Date.now();
     prepareRound(0);
     setFase('jugando');
   };
@@ -255,15 +260,19 @@ export const FonologiaGame: React.FC<FonologiaGameProps> = ({ onGameComplete }) 
           });
           setTimeout(() => {
             onGameComplete({
-              gameType: 'fonologia',
-              summary: {
-                totalAnswers:        nuevos.length,
-                correctAnswers:      nuevos.filter(r => r.correcto).length,
-                accuracy:            Math.round((nuevos.filter(r => r.correcto).length / nuevos.length) * 100),
-                averageResponseTime: Math.round(nuevos.reduce((s, r) => s + r.tiempoUsado, 0) / nuevos.length),
-                byTask,
-              },
-              detailedResults: nuevos,
+              numErrors: nuevos.filter(r => !r.correcto).length,
+              duration: Date.now() - gameStartRef.current,
+              detail: [
+                {
+                  gameType: 'fonologia',
+                  totalAnswers:        nuevos.length,
+                  correctAnswers:      nuevos.filter(r => r.correcto).length,
+                  accuracy:            Math.round((nuevos.filter(r => r.correcto).length / nuevos.length) * 100),
+                  averageResponseTime: Math.round(nuevos.reduce((s, r) => s + r.tiempoUsado, 0) / nuevos.length),
+                  byTask,
+                  detailedResults: nuevos,
+                }
+              ],
             });
           }, 0);
         } else {

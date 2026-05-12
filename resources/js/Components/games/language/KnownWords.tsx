@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { BookOpen, Timer, Target, CheckCircle, ArrowRight, Repeat } from 'lucide-react';
+import { BookOpen, Timer, CheckCircle, ArrowRight, Repeat } from 'lucide-react';
 
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
-
-// ─── Constants ───────────────────────────────────────────────────────────────
+import { KnownWordsResult } from '../../../../schemas/gameSchemas';
 
 const TOTAL_ROUNDS = 5;
 const TIME_PER_ROUND = 20;
@@ -14,8 +13,6 @@ const WORDS_POOL = {
   real:   ['casa', 'perro', 'agua', 'libro', 'mesa', 'árbol', 'niño', 'sol', 'luna', 'ventana', 'jardín', 'nube', 'flor', 'tierra', 'espejo', 'puente'],
   pseudo: ['breno', 'timal', 'freso', 'plino', 'zarte', 'ventala', 'camiso', 'arbolo', 'liembro', 'espilo', 'fremis', 'torbe', 'disvo', 'creno'],
 };
-
-// ─── Types ───────────────────────────────────────────────────────────────────
 
 interface Word {
   id: string;
@@ -29,22 +26,10 @@ interface Decision extends Word {
   responseTime: number;
 }
 
-interface GameSummary {
-  gameType: string;
-  summary: {
-    totalAnswers: number;
-    correctAnswers: number;
-    accuracy: number;
-    averageResponseTime: number;
-  };
-  detailedResults: Decision[];
-}
+interface KnownWordsProps {onGameComplete: (result: KnownWordsResult) => void;
 
-interface KnownWordsProps {
-  onGameComplete: (result: GameSummary) => void;
-}
 
-// ─── Component ───────────────────────────────────────────────────────────────
+}
 
 export const KnownWords: React.FC<KnownWordsProps> = ({ onGameComplete }) => {
   const [fase, setFase] = useState<'instrucciones' | 'jugando' | 'fin'>('instrucciones');
@@ -59,11 +44,12 @@ export const KnownWords: React.FC<KnownWordsProps> = ({ onGameComplete }) => {
   const batchRef                = useRef<Word[]>([]);
   const decisionesRef           = useRef<Decision[]>([]);
   const resultadosAcumuladosRef = useRef<Decision[]>([]);
+  const startTimeRef            = useRef<number>(0);
 
   useEffect(() => {
-    rondaRef.current     = ronda;
-    batchRef.current     = currentBatch;
-    decisionesRef.current= decisiones;
+    rondaRef.current      = ronda;
+    batchRef.current      = currentBatch;
+    decisionesRef.current = decisiones;
   }, [ronda, currentBatch, decisiones]);
 
   useEffect(() => {
@@ -83,8 +69,6 @@ export const KnownWords: React.FC<KnownWordsProps> = ({ onGameComplete }) => {
     return () => clearInterval(timerRef.current!);
   }, [ronda, fase]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Helpers ──────────────────────────────────────────────────────────────
-
   const nuevaRonda = () => {
     const reals   = [...WORDS_POOL.real].sort(() => Math.random() - 0.5).slice(0, 4);
     const pseudos = [...WORDS_POOL.pseudo].sort(() => Math.random() - 0.5).slice(0, 4);
@@ -102,6 +86,7 @@ export const KnownWords: React.FC<KnownWordsProps> = ({ onGameComplete }) => {
   const empezarJuego = () => {
     setRonda(0);
     resultadosAcumuladosRef.current = [];
+    startTimeRef.current = Date.now();
     setFase('jugando');
     nuevaRonda();
   };
@@ -138,17 +123,29 @@ export const KnownWords: React.FC<KnownWordsProps> = ({ onGameComplete }) => {
     if (rondaActual + 1 >= TOTAL_ROUNDS) {
       setFase('fin');
       setTimeout(() => {
-        const todos    = resultadosAcumuladosRef.current;
-        const aciertos = todos.filter(r => r.correct).length;
+        const todos       = resultadosAcumuladosRef.current;
+        const aciertos    = todos.filter(r => r.correct).length;
+        const errores     = todos.length - aciertos;
+        const totalTimeMs = Date.now() - startTimeRef.current;
+
         onGameComplete({
-          gameType: 'knownwords',
-          summary: {
-            totalAnswers:        todos.length,
-            correctAnswers:      aciertos,
-            accuracy:            Math.round((aciertos / todos.length) * 100),
-            averageResponseTime: 0,
-          },
-          detailedResults: todos,
+          numErrors: errores,
+          duration:  totalTimeMs,
+          detail: [
+            {
+              gameType:      'knownwords' as const,
+              totalAnswers:   todos.length,
+              correctAnswers: aciertos,
+              accuracy:       Math.round((aciertos / todos.length) * 100),
+              detailedResults: todos.map(r => ({
+                text:         r.text,
+                isReal:       r.isReal,
+                userAccepted: r.userAccepted,
+                correct:      r.correct,
+                responseTime: r.responseTime,
+              })),
+            }
+          ],
         });
       }, 100);
     } else {
@@ -157,11 +154,7 @@ export const KnownWords: React.FC<KnownWordsProps> = ({ onGameComplete }) => {
     }
   };
 
-  // ── Timer colour ─────────────────────────────────────────────────────────
-
   const timerVariant = tiempo <= 5 ? 'red' : tiempo <= 10 ? 'yellow' : 'blue';
-
-  // ── RENDER: Instrucciones ─────────────────────────────────────────────────
 
   if (fase === 'instrucciones') {
     return (
@@ -173,20 +166,17 @@ export const KnownWords: React.FC<KnownWordsProps> = ({ onGameComplete }) => {
           </p>
         </div>
 
-        {/* Info cards */}
         <div className="flex gap-4 flex-wrap justify-center">
           <Card className="items-center text-center min-w-36">
             <Repeat className="w-7 h-7 text-brand-primary" />
-            <span className="text-xs text-text-muted uppercase tracking-wide font-medium font-sans"> Total de Rondas</span>
+            <span className="text-xs text-text-muted uppercase tracking-wide font-medium font-sans">Total de Rondas</span>
             <span className="text-2xl font-bold text-brand-primary font-sans">{TOTAL_ROUNDS}</span>
           </Card>
-
           <Card className="items-center text-center min-w-36">
             <Timer className="w-7 h-7 text-brand-primary" />
             <span className="text-xs text-text-muted uppercase tracking-wide font-medium font-sans">Tiempo</span>
             <span className="text-2xl font-bold text-brand-primary font-sans">{TIME_PER_ROUND}s</span>
           </Card>
-
           <Card className="items-center text-center min-w-36">
             <BookOpen className="w-7 h-7 text-brand-primary" />
             <span className="text-xs text-text-muted uppercase tracking-wide font-medium font-sans">Palabras</span>
@@ -194,7 +184,6 @@ export const KnownWords: React.FC<KnownWordsProps> = ({ onGameComplete }) => {
           </Card>
         </div>
 
-        {/* Tip */}
         <div className="flex items-center gap-2 px-4 py-3 rounded-lg bg-brand-surface border border-brand-primary/20 text-sm text-text-body max-w-sm text-center">
           <CheckCircle className="w-4 h-4 text-brand-primary shrink-0" />
           <span>Solo pulsa las palabras que existen. Las inventadas no las toques.</span>
@@ -207,8 +196,6 @@ export const KnownWords: React.FC<KnownWordsProps> = ({ onGameComplete }) => {
     );
   }
 
-  // ── RENDER: Fin ───────────────────────────────────────────────────────────
-
   if (fase === 'fin') {
     return (
       <div className="flex flex-col items-center justify-center gap-4 min-h-96 p-6">
@@ -219,34 +206,14 @@ export const KnownWords: React.FC<KnownWordsProps> = ({ onGameComplete }) => {
     );
   }
 
-  // ── RENDER: Jugando ───────────────────────────────────────────────────────
-
   return (
     <div className="flex flex-col gap-4 p-4">
-
-      {/* Header bar */}
       <div className="flex justify-between items-center">
-        <Badge
-          label={`Ronda ${ronda + 1} / ${TOTAL_ROUNDS}`}
-          variant="blue"
-          withDot={false}
-          className="h-7 px-3 text-sm font-semibold"
-        />
-        <Badge
-          label={`${tiempo}s`}
-          variant={timerVariant}
-          withDot={false}
-          className="h-7 px-3 text-sm font-semibold tabular-nums"
-        />
-        <Badge
-          label={`${decisiones.length} marcadas`}
-          variant="green"
-          withDot={false}
-          className="h-7 px-3 text-sm font-semibold"
-        />
+        <Badge label={`Ronda ${ronda + 1} / ${TOTAL_ROUNDS}`} variant="blue" withDot={false} className="h-7 px-3 text-sm font-semibold" />
+        <Badge label={`${tiempo}s`} variant={timerVariant} withDot={false} className="h-7 px-3 text-sm font-semibold tabular-nums" />
+        <Badge label={`${decisiones.length} marcadas`} variant="green" withDot={false} className="h-7 px-3 text-sm font-semibold" />
       </div>
 
-      {/* Progress strip */}
       <div className="w-full h-1.5 bg-border-line rounded-full overflow-hidden">
         <div
           className="h-full bg-brand-primary rounded-full transition-all duration-1000 ease-linear"
@@ -254,16 +221,14 @@ export const KnownWords: React.FC<KnownWordsProps> = ({ onGameComplete }) => {
         />
       </div>
 
-      {/* Instruction bar */}
       <div className="text-center px-4 py-2.5 rounded-lg bg-brand-surface border border-brand-primary/20 text-sm text-text-body font-sans">
         Pulsa las palabras <strong className="text-brand-primary">reales</strong> en español
       </div>
 
-      {/* Words grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {currentBatch.map(word => {
-          const isSelected = decisiones.some(d => d.id === word.id);
-          const isFlashing = flashId?.id === word.id;
+          const isSelected   = decisiones.some(d => d.id === word.id);
+          const isFlashing   = flashId?.id === word.id;
           const flashCorrect = flashId?.correct;
 
           return (
@@ -297,7 +262,6 @@ export const KnownWords: React.FC<KnownWordsProps> = ({ onGameComplete }) => {
         })}
       </div>
 
-      {/* Confirm button */}
       <div className="pt-2 border-t border-border-line flex justify-center">
         <Button
           onClick={() => finalizarRonda(false)}

@@ -4,6 +4,7 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
 import { Eye, Trophy, Palette } from 'lucide-react';
+import { ColorDiscriminationResult } from '../../../../schemas/gameSchemas';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -30,7 +31,7 @@ interface GameSummary {
 }
 
 interface ColorDiscriminationProps {
-  onGameComplete: (result: GameSummary) => void;
+onGameComplete: (result: ColorDiscriminationResult) => void;
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -140,6 +141,7 @@ export const ColorDiscrimination: React.FC<ColorDiscriminationProps> = ({
   const resultsRef      = useRef<TrialResult[]>([]);
   const trialIndexRef   = useRef(0);
   const currentTrialRef = useRef<ReturnType<typeof generateTrial> | null>(null);
+  const gameStartRef    = useRef<number>(0);
 
   useEffect(() => { resultsRef.current     = results;      }, [results]);
   useEffect(() => { trialIndexRef.current  = trialIndex;   }, [trialIndex]);
@@ -210,6 +212,7 @@ export const ColorDiscrimination: React.FC<ColorDiscriminationProps> = ({
   const startGame = () => {
     setResults([]);
     setTrialIndex(0);
+    gameStartRef.current = Date.now();
     setGamePhase('playing');
     setTimeout(() => loadTrial(0), 50);
   };
@@ -268,16 +271,26 @@ export const ColorDiscrimination: React.FC<ColorDiscriminationProps> = ({
     }
 
     onGameComplete({
-      gameType: 'colorDiscrimination',
-      summary: {
-        totalAnswers: finalResults.length,
-        correctAnswers: correct,
-        accuracy: correct / finalResults.length,
-        averageResponseTime:
-          finalResults.reduce((a, r) => a + r.responseTime, 0) / finalResults.length,
-      },
-      detailedResults: finalResults,
-      errorsByFamily,
+      numErrors: finalResults.length - correct,
+      duration: Date.now() - gameStartRef.current,
+      detail: [
+        {
+          gameType: 'colorDiscrimination',
+          totalAnswers: finalResults.length,
+          correctAnswers: correct,
+          accuracy: correct / finalResults.length,
+          averageResponseTime:
+            finalResults.reduce((a, r) => a + r.responseTime, 0) / finalResults.length,
+          errorsByFamily,
+          detailedResults: finalResults.map((r, i) => ({
+            trialNumber:  i + 1,
+            stimulus:     { targetHue: r.targetHue, targetFamily: r.targetFamily, distractorHues: r.distractorHues },
+            response:     r.selectedHue !== null ? String(r.selectedHue) : null,
+            correct:      r.correct,
+            responseTime: r.responseTime,
+          })),
+        }
+      ],
     });
   };
 

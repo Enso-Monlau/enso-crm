@@ -4,6 +4,7 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
 import { Eye, Layers, Trophy, CheckCircle } from 'lucide-react';
+import { EmbeddedFiguresResult } from '../../../../schemas/gameSchemas';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -38,7 +39,7 @@ interface GameSummary {
 }
 
 interface EmbeddedFiguresProps {
-  onGameComplete: (result: GameSummary) => void;
+onGameComplete: (result: EmbeddedFiguresResult) => void;
 }
 
 // ─── Shape definitions ────────────────────────────────────────────────────────
@@ -301,6 +302,7 @@ export const EmbeddedFigures: React.FC<EmbeddedFiguresProps> = ({ onGameComplete
   const sceneIndexRef   = useRef(0);
   const selectionLogRef = useRef<SelectionEvent[]>([]);
   const confirmedRef    = useRef<Set<ShapeId>>(new Set());
+  const gameStartRef    = useRef<number>(0);
 
   useEffect(() => { resultsRef.current      = results;      }, [results]);
   useEffect(() => { sceneRef.current        = scene;        }, [scene]);
@@ -371,6 +373,7 @@ export const EmbeddedFigures: React.FC<EmbeddedFiguresProps> = ({ onGameComplete
   const startGame = () => {
     setResults([]);
     setSceneIndex(0);
+    gameStartRef.current = Date.now();
     setGamePhase('playing');
     setTimeout(() => loadScene(0), 50);
   };
@@ -488,15 +491,24 @@ export const EmbeddedFigures: React.FC<EmbeddedFiguresProps> = ({ onGameComplete
     const totalTime     = finalResults.reduce((a, r) => a + r.totalTime,  0);
 
     onGameComplete({
-      gameType: 'embeddedFigures',
-      summary: {
-        totalAnswers: totalHidden,
-        correctAnswers: totalDetected,
-        accuracy: totalHidden > 0 ? totalDetected / totalHidden : 0,
-        averageResponseTime: finalResults.length > 0 ? totalTime / finalResults.length : 0,
-      },
-      detailedResults: finalResults,
-      confusionsByShape,
+      numErrors: totalHidden - totalDetected,
+      duration: Date.now() - gameStartRef.current,
+      detail: [
+        {
+          gameType: 'embeddedFigures',
+          totalAnswers: totalHidden,
+          correctAnswers: totalDetected,
+          accuracy: totalHidden > 0 ? totalDetected / totalHidden : 0,
+          averageResponseTime: finalResults.length > 0 ? totalTime / finalResults.length : 0,
+          confusionsByShape,
+          detailedResults: finalResults.map((r, i) => ({
+            sceneIndex:   i,
+            figureId:     r.sceneId,
+            detected:     r.detected > 0,
+            responseTime: r.totalTime,
+          })),
+        }
+      ],
     });
   };
 

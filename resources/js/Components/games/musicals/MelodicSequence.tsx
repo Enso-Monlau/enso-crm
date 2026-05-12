@@ -5,6 +5,7 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
 import { Music, Repeat, ArrowLeftRight } from 'lucide-react';
+import { MelodicSequenceResult } from '../../../../schemas/gameSchemas';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -70,13 +71,13 @@ interface GameSummary {
     mediaNotasCorrectas: number;
     directoAciertos: number;
     inversoAciertos: number;
-    diferenciaDirectoInverso: string;
+    diferenciaDirectoInverso: number; // diferencia porcentual directo-inverso × 100
   };
   detailedResults: RoundResult[];
 }
 
 interface MelodicSequenceProps {
-  onGameComplete: (result: GameSummary) => void;
+  onGameComplete: (result: MelodicSequenceResult) => void;
 }
 
 // ─── Tone.js helpers ──────────────────────────────────────────────────────────
@@ -135,6 +136,7 @@ export const MelodicSequence: React.FC<MelodicSequenceProps> = ({ onGameComplete
   const [tiempoInicio, setTiempoInicio] = useState(0);
 
   const resultadosRef = useRef<RoundResult[]>([]);
+  const gameStartRef  = useRef<number>(0);
   useEffect(() => { resultadosRef.current = resultados; }, [resultados]);
 
   // ── Terminar ──────────────────────────────────────────────────────────────
@@ -156,24 +158,26 @@ export const MelodicSequence: React.FC<MelodicSequenceProps> = ({ onGameComplete
     const pctDirecto = directos.length > 0 ? directoAciertos / directos.length : 0;
     const pctInverso = inversos.length > 0 ? inversoAciertos / inversos.length : 0;
     const diferencia = pctDirecto - pctInverso;
-    const diferenciaDirectoInverso = diferencia > 0.3
-      ? 'Mejor en modo directo — posible limitación en manipulación activa de información'
-      : 'Rendimiento similar en ambos modos';
+    const diferenciaDirectoInverso = Math.round((pctDirecto - pctInverso) * 100); // positivo = mejor en directo
 
     setTimeout(() => {
       onGameComplete({
-        gameType: 'melodicsequence',
-        summary: {
-          totalAnswers: res.length,
-          correctAnswers: correctos,
-          accuracy: Math.round((correctos / res.length) * 100),
-          averageResponseTime: avgRT,
-          mediaNotasCorrectas,
-          directoAciertos,
-          inversoAciertos,
-          diferenciaDirectoInverso,
-        },
-        detailedResults: res,
+        numErrors: res.length - correctos,
+        duration: Date.now() - gameStartRef.current,
+        detail: [
+          {
+            gameType: 'melodicsequence',
+            totalAnswers: res.length,
+            correctAnswers: correctos,
+            accuracy: Math.round((correctos / res.length) * 100),
+            averageResponseTime: avgRT,
+            mediaNotasCorrectas,
+            directoAciertos,
+            inversoAciertos,
+            diferenciaDirectoInverso,
+            detailedResults: res,
+          }
+        ],
       });
     }, 0);
   }, [onGameComplete]);
@@ -210,6 +214,7 @@ export const MelodicSequence: React.FC<MelodicSequenceProps> = ({ onGameComplete
     await Tone.start();
     setResultados([]);
     resultadosRef.current = [];
+    gameStartRef.current = Date.now();
     iniciarRonda(0);
   };
 

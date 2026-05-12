@@ -6,6 +6,7 @@ import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
 import { Tag } from '../../ui/Tag';
 import { Target, Timer, Layers, RotateCcw, Trophy } from 'lucide-react';
+import { TowerOfHanoiResult } from '../../../../schemas/gameSchemas';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -55,7 +56,7 @@ interface GameSummary {
 }
 
 interface TowerOfHanoiProps {
-  onGameComplete: (result: GameSummary) => void;
+onGameComplete: (result: TowerOfHanoiResult) => void;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -83,6 +84,7 @@ export const TowerOfHanoi: React.FC<TowerOfHanoiProps> = ({ onGameComplete }) =>
   const historialRef        = useRef<Movimiento[]>([]);
   const reintentosRef       = useRef(0);
   const discoSeleccionadoRef= useRef<number | null>(null);
+  const gameStartRef        = useRef<number>(0);
 
   useEffect(() => { torreRef.current             = torres;              }, [torres]);
   useEffect(() => { discosRef.current            = discos;              }, [discos]);
@@ -220,6 +222,7 @@ export const TowerOfHanoi: React.FC<TowerOfHanoiProps> = ({ onGameComplete }) =>
     setHistorialMovimientos([]);
     setReintentos(0);
     setTiempo(TIEMPO_TOTAL);
+    gameStartRef.current = Date.now();
   };
 
   const seleccionarTorre = (indiceTorre: number) => {
@@ -371,28 +374,32 @@ export const TowerOfHanoi: React.FC<TowerOfHanoiProps> = ({ onGameComplete }) =>
 
     setTimeout(() => {
       onGameComplete({
-        gameType: 'tower-of-hanoi',
-        summary: {
-          totalAnswers:        totalMovimientos,
-          correctAnswers:      completado ? 1 : 0,
-          accuracy:            completado ? 100 : 0,
-          averageResponseTime: 0,
-          extraMoves:          Math.max(0, totalMovimientos - MIN_MOVIMIENTOS),
-          retries:             reintentosFinales,
-          minMoves:            MIN_MOVIMIENTOS,
-          efficiency:          Math.round(eficiencia * 100),
-          strategy:            estrategia,
-          completed:           completado,
-        },
-        detailedResults: historialRef.current.map((mov, idx) => ({
-          trialNumber: idx + 1,
-          response:    `Disco ${mov.idDisco + 1}: ${mov.desde + 1}→${mov.hasta + 1}`,
-          correct:     true,
-          responseTime: idx > 0
-            ? mov.timestamp - historialRef.current[idx - 1].timestamp
-            : 0,
-          timestamp: mov.timestamp,
-        })),
+        numErrors: Math.max(0, totalMovimientos - MIN_MOVIMIENTOS),
+        duration: Date.now() - gameStartRef.current,
+        detail: [
+          {
+            gameType: 'tower-of-hanoi',
+            totalAnswers:        totalMovimientos,
+            correctAnswers:      completado ? 1 : 0,
+            accuracy:            completado ? 100 : 0,
+            averageResponseTime: 0,
+            extraMoves:          Math.max(0, totalMovimientos - MIN_MOVIMIENTOS),
+            retries:             reintentosFinales,
+            minMoves:            MIN_MOVIMIENTOS,
+            efficiency:          Math.round(eficiencia * 100),
+            strategy:            estrategia,
+            completed:           completado,
+            detailedResults: historialRef.current.map((mov, idx) => ({
+              trialNumber: idx + 1,
+              response:    `Disco ${mov.idDisco + 1}: ${mov.desde + 1}→${mov.hasta + 1}`,
+              correct:     true,
+              responseTime: idx > 0
+                ? mov.timestamp - historialRef.current[idx - 1].timestamp
+                : 0,
+              timestamp: mov.timestamp,
+            })),
+          }
+        ],
       });
     }, 0);
   };

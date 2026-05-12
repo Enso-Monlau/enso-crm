@@ -4,6 +4,7 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
 import { Timer, Target, Repeat, Eye } from 'lucide-react';
+import { VisualAttentionResult } from '../../../../schemas/gameSchemas';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -41,13 +42,13 @@ interface GameSummary {
     averageResponseTime: number;
     omisiones: number;
     comisiones: number;
-    fatigaAtencional: string; // 'alta' | 'media' | 'baja'
+    fatigaAtencional: number; // diferencia de aciertos primera-segunda mitad (positivo = fatiga)
   };
   detailedResults: RoundResult[];
 }
 
 interface VisualAttentionProps {
-  onGameComplete: (result: GameSummary) => void;
+onGameComplete: (result: VisualAttentionResult) => void;
 }
 
 // ─── Distractors config ───────────────────────────────────────────────────────
@@ -129,6 +130,7 @@ export const VisualAttention: React.FC<VisualAttentionProps> = ({ onGameComplete
   const respondioRef = useRef(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resultadosRef = useRef<RoundResult[]>([]);
+  const gameStartRef = useRef<number>(0);
 
   useEffect(() => { resultadosRef.current = resultados; }, [resultados]);
 
@@ -150,7 +152,7 @@ export const VisualAttention: React.FC<VisualAttentionProps> = ({ onGameComplete
     const primeraM = resultadosFinales.slice(0, mitad).filter(r => r.correcto).length;
     const segundaM = resultadosFinales.slice(mitad).filter(r => r.correcto).length;
     const caida = primeraM - segundaM;
-    const fatigaAtencional = caida >= 4 ? 'alta' : caida >= 2 ? 'media' : 'baja';
+    const fatigaAtencional = caida; // índice numérico: diferencia de aciertos primera-segunda mitad
 
     const tiemposReaccion = resultadosFinales
       .filter(r => r.tiempoReaccion !== null)
@@ -161,17 +163,21 @@ export const VisualAttention: React.FC<VisualAttentionProps> = ({ onGameComplete
 
     setTimeout(() => {
       onGameComplete({
-        gameType: 'visualattention',
-        summary: {
-          totalAnswers: resultadosFinales.length,
-          correctAnswers: correctos,
-          accuracy: Math.round((correctos / resultadosFinales.length) * 100),
-          averageResponseTime: avgRT,
-          omisiones,
-          comisiones,
-          fatigaAtencional,
-        },
-        detailedResults: resultadosFinales,
+        numErrors: omisiones + comisiones,
+        duration: Date.now() - gameStartRef.current,
+        detail: [
+          {
+            gameType: 'visualattention',
+            totalAnswers: resultadosFinales.length,
+            correctAnswers: correctos,
+            accuracy: Math.round((correctos / resultadosFinales.length) * 100),
+            averageResponseTime: avgRT,
+            omisiones,
+            comisiones,
+            fatigaAtencional,
+            detailedResults: resultadosFinales,
+          }
+        ],
       });
     }, 0);
   }, [onGameComplete]);
@@ -231,6 +237,7 @@ export const VisualAttention: React.FC<VisualAttentionProps> = ({ onGameComplete
     secuenciaRef.current = generateSequence();
     setResultados([]);
     resultadosRef.current = [];
+    gameStartRef.current = Date.now();
     setFase('jugando');
     setTimeout(() => mostrarSiguienteEstimulo(0), 500);
   };

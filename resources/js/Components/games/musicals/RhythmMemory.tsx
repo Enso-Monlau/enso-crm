@@ -6,6 +6,7 @@ import { Button } from "../../ui/Button";
 import { Card } from "../../ui/Card";
 import { Badge } from "../../ui/Badge";
 import { Music, Zap, MousePointer2 } from "lucide-react";
+import { RhythmMemoryResult } from "../../../../schemas/gameSchemas";
 
 interface RhythmAttempt {
     id: string;
@@ -36,7 +37,7 @@ interface GameSummary {
 }
 
 interface RhythmMemoryProps {
-    onGameComplete: (result: GameSummary) => void;
+onGameComplete: (result: RhythmMemoryResult) => void;
 }
 
 const TOTAL_ROUNDS = 5;
@@ -57,6 +58,7 @@ export const RhythmMemory: React.FC<RhythmMemoryProps> = ({
     const patternStartTime = useRef<number>(0);
     const currentPattern = useRef<number[]>([]);
     const userAttempts = useRef<RhythmAttempt[]>([]);
+    const gameStartRef = useRef<number>(0);
 
     // --- Three.js Setup (Visual) ---
     useEffect(() => {
@@ -141,6 +143,10 @@ export const RhythmMemory: React.FC<RhythmMemoryProps> = ({
         setGamePhase("playing");
         userAttempts.current = [];
 
+        if (gameStartRef.current === 0) {
+            gameStartRef.current = Date.now();
+        }
+
         const length = 3 + round;
         const pattern: number[] = [];
         let accumulated = 0;
@@ -223,17 +229,21 @@ export const RhythmMemory: React.FC<RhythmMemoryProps> = ({
             const avgOffsetOverall = newResults.reduce((acc, r) => acc + r.avgOffset, 0) / TOTAL_ROUNDS;
 
             onGameComplete({
-                gameType: "rhythmMemory",
-                summary: {
-                    totalRounds: TOTAL_ROUNDS,
-                    completedRounds: completed,
-                    avgPrecision: avgOffsetOverall,
-                    totalAnswers: TOTAL_ROUNDS,
-                    correctAnswers: completed,
-                    accuracy: Math.round((completed / TOTAL_ROUNDS) * 100),
-                    averageResponseTime: avgOffsetOverall,
-                },
-                detailedResults: newResults,
+                numErrors: TOTAL_ROUNDS - completed,
+                duration: Date.now() - gameStartRef.current,
+                detail: [
+                    {
+                        gameType: "rhythmMemory",
+                        totalRounds: TOTAL_ROUNDS,
+                        completedRounds: completed,
+                        avgPrecision: avgOffsetOverall,
+                        totalAnswers: TOTAL_ROUNDS,
+                        correctAnswers: completed,
+                        accuracy: Math.round((completed / TOTAL_ROUNDS) * 100),
+                        averageResponseTime: avgOffsetOverall,
+                        detailedResults: newResults,
+                    }
+                ],
             });
             setGamePhase("finished");
         }

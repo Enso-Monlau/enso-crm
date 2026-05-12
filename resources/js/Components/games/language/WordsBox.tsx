@@ -7,6 +7,7 @@ import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
 import { Tag } from '../../ui/Tag';
 import { Utensils, PawPrint, Palette, ArmchairIcon, Repeat, Target, Timer, CheckSquare, Folder } from 'lucide-react';
+import { WordsBoxResult } from '../../../../schemas/gameSchemas';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -43,7 +44,7 @@ interface GameSummary {
 }
 
 interface WordsBoxProps {
-  onGameComplete: (result: GameSummary) => void;
+onGameComplete: (result: WordsBoxResult) => void;
 }
 
 // ─── Category emoji map ───────────────────────────────────────────────────────
@@ -71,6 +72,7 @@ export const WordsBox: React.FC<WordsBoxProps> = ({ onGameComplete }) => {
   const palabrasRef     = useRef<string[]>([]);
   const categoriaRef    = useRef('');
   const seleccionadasRef= useRef<string[]>([]);
+  const gameStartRef    = useRef<number>(0);
 
   useEffect(() => { rondaRef.current        = ronda;           }, [ronda]);
   useEffect(() => { palabrasRef.current     = palabrasMostradas; }, [palabrasMostradas]);
@@ -123,6 +125,7 @@ export const WordsBox: React.FC<WordsBoxProps> = ({ onGameComplete }) => {
   const empezarJuego = () => {
     setRonda(0);
     setResultados([]);
+    gameStartRef.current = Date.now();
     setFase('jugando');
     nuevaRonda();
   };
@@ -162,14 +165,18 @@ export const WordsBox: React.FC<WordsBoxProps> = ({ onGameComplete }) => {
         setFase('fin');
         setTimeout(() => {
           onGameComplete({
-            gameType: 'wordsbox',
-            summary: {
-              totalAnswers:        nuevos.length,
-              correctAnswers:      nuevos.filter(r => r.correcto).length,
-              accuracy:            Math.round((nuevos.filter(r => r.correcto).length / nuevos.length) * 100),
-              averageResponseTime: 0,
-            },
-            detailedResults: nuevos,
+            numErrors: nuevos.filter(r => !r.correcto).length,
+            duration: Date.now() - gameStartRef.current,
+            detail: [
+              {
+                gameType: 'wordsbox',
+                totalAnswers:        nuevos.length,
+                correctAnswers:      nuevos.filter(r => r.correcto).length,
+                accuracy:            Math.round((nuevos.filter(r => r.correcto).length / nuevos.length) * 100),
+                averageResponseTime: 0,
+                detailedResults: nuevos,
+              }
+            ],
           });
         }, 0);
       } else {

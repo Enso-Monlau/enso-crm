@@ -14,6 +14,7 @@ import {
   Lightbulb,
   BarChart2,
 } from 'lucide-react';
+import { HiddenRuleResult } from '../../../../schemas/gameSchemas';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -64,7 +65,7 @@ interface GameSummary {
 }
 
 interface HiddenRuleProps {
-  onGameComplete: (result: GameSummary) => void;
+onGameComplete: (result: HiddenRuleResult) => void;
 }
 
 // ─── Card visuals ─────────────────────────────────────────────────────────────
@@ -204,6 +205,7 @@ export const HiddenRule: React.FC<HiddenRuleProps> = ({ onGameComplete }) => {
 
   // Timing
   const trialStartRef = useRef<number>(Date.now());
+  const gameStartRef  = useRef<number>(0);
 
   // Previous rule (for perseverative error detection)
   const prevRuleRef   = useRef<Rule | null>(null);
@@ -218,6 +220,7 @@ export const HiddenRule: React.FC<HiddenRuleProps> = ({ onGameComplete }) => {
     setRulePhases([]);
     setPhaseStart(0);
     prevRuleRef.current = null;
+    gameStartRef.current = Date.now();
     trialStartRef.current = Date.now();
     setFase('jugando');
   };
@@ -296,17 +299,36 @@ export const HiddenRule: React.FC<HiddenRuleProps> = ({ onGameComplete }) => {
         setFase('fin');
         setTimeout(() => {
           onGameComplete({
-            gameType: 'hiddenrule',
-            summary: {
-              totalTrials:         newTrials.length,
-              correctTrials:       totalCorrect,
-              accuracy:            Math.round((totalCorrect / newTrials.length) * 100),
-              averageResponseTime: avgTime,
-              perseverativeErrors: persCount,
-              ruleChanges:         newRulePhases.length,
-              rulePhases:          newRulePhases,
-            },
-            detailedResults: newTrials,
+            numErrors: newTrials.length - totalCorrect,
+            duration: Date.now() - gameStartRef.current,
+            detail: [
+              {
+                gameType:       'hiddenrule',
+                totalTrials:    newTrials.length,
+                totalAnswers:   newTrials.length,
+                correctTrials:  totalCorrect,
+                correctAnswers: totalCorrect,
+                accuracy:            Math.round((totalCorrect / newTrials.length) * 100),
+                averageResponseTime: avgTime,
+                perseverativeErrors: persCount,
+                ruleChanges:         newRulePhases.length,
+                rulePhases:          newRulePhases.map((p, i) => ({
+                  rule:       String(p.rule),
+                  startTrial: p.startTrial,
+                  endTrial:   i + 1 < newRulePhases.length
+                    ? newRulePhases[i + 1].startTrial - 1
+                    : newTrials.length,
+                })),
+                detailedResults: newTrials.map((t, i) => ({
+                  trialNumber:  i + 1,
+                  stimulus:     t.card,
+                  response:     t.chosenPile ?? 'none',
+                  correct:      t.correct ?? false,
+                  responseTime: t.responseTimeMs,
+                  errorType:    t.perseverativeError ? 'perseverative' : undefined,
+                })),
+              }
+            ],
           });
         }, 0);
       } else {

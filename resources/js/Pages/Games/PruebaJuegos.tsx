@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AnyGameResult, validateGameResult } from "@/../../resources/schemas/gameSchemas";
+import { AnyGameDetailSchema } from "@/../schemas/gameSchemas";
 
 //========LENGUAJE Y LECTURA========
 import { WordsBox } from "@/Components/games/language/WordsBox";
@@ -11,7 +11,7 @@ import { LexicalDecision } from "@/Components/games/language/LexicalDecision";
 import { GoNoGo } from "@/Components/games/attention/Gonogo";
 import { StopSignal } from "@/Components/games/attention/StopSignal";
 import { SustainedAttention } from "@/Components/games/attention/SustainedAttention";
-import {AuditoryAttention} from "@/Components/games/attention/AuditoryAttention";
+import { AuditoryAttention } from "@/Components/games/attention/AuditoryAttention";
 import { VisualAttention } from "@/Components/games/attention/VisualAttention";
 
 //========FUNCIONES EJECUTIVAS FLEXIBILIDAD Y PLANIFICACIÓN========
@@ -34,95 +34,79 @@ import { VisualSearch } from "@/Components/games/visuospatial/VisualSearch";
 import { RhythmMemory } from "@/Components/games/musicals/RhythmMemory";
 import { MelodicSequence } from "@/Components/games/musicals/MelodicSequence";
 
+// ─────────────────────────────────────────────────────────────────────────────
 
 const GAME_CATEGORIES = {
-
-    Lenguaje: {
-        WordsBox,
-        KnownWords,
-        LexicalDecision,
-        FonologiaGame,
-    },
-
-    Atención: {
-        GoNoGo,
-        SustainedAttention,
-        StopSignal,
-        VisualSearch,
-        AuditoryAttention,
-        VisualAttention,
-    },
-
-    Planificacion: {
-        TowerOfHanoi,
-        LogicalSequences,
-        TrailMaking,
-        HiddenRule
-    },
-
-    Memoria: {
-        ReverseSequence,
-        VisualMemory,
-    },
-
-    Visuoespacial: {
-        Ubongo,
-        ColorDiscrimination,
-        EmbeddedFigures,
-    },
-
-    Musicales: {
-        RhythmMemory,
-        MelodicSequence,
-    },
+    Lenguaje: { WordsBox, KnownWords, LexicalDecision, FonologiaGame },
+    Atención: { GoNoGo, SustainedAttention, StopSignal, VisualSearch, AuditoryAttention, VisualAttention },
+    Planificacion: { TowerOfHanoi, LogicalSequences, TrailMaking, HiddenRule },
+    Memoria: { ReverseSequence, VisualMemory },
+    Visuoespacial: { Ubongo, ColorDiscrimination, EmbeddedFigures },
+    Musicales: { RhythmMemory, MelodicSequence },
 } as const;
 
 const ALL_GAMES = Object.values(GAME_CATEGORIES).reduce(
     (acc, cat) => ({ ...acc, ...cat }),
-    {} as Record<
-        string,
-        React.ComponentType<{ onGameComplete: (result: unknown) => void }>
-    >,
+    {} as Record<string, React.ComponentType<{ onGameComplete: (result: unknown) => void }>>,
 );
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 export default function DevPlayground() {
     const [active, setActive] = useState<string | null>(null);
 
     const handleComplete = (raw: unknown) => {
-        const result: AnyGameResult = validateGameResult(raw);
+        // raw tiene forma { numErrors, duration, detail: [{ gameType, ... }] }
+        const payload = raw as { numErrors: number; duration: number; detail: unknown[] };
 
-        console.log("Juego:", result.gameType);
-        console.log("Aciertos:", result.summary.correctAnswers);
-        console.log("Total:", result.summary.totalAnswers);
-        console.log("Precisión:", result.summary.accuracy, "%");
+        // Validamos el objeto de resumen (detail[0]) con el schema discriminado
+        const detail = AnyGameDetailSchema.parse(payload.detail[0]);
 
-        if (result.gameType === "gonogo") {
-            console.log(
-                "Errores de comisión:",
-                result.summary.commissionErrors,
-            );
-            console.log(
-                "Índice de impulsividad:",
-                result.summary.impulsivityIndex,
-            );
+        console.log("Juego:", detail.gameType);
+        console.log("Errores:", payload.numErrors);
+        console.log("Duración (ms):", payload.duration);
+        console.log("Aciertos:", detail.correctAnswers);
+        console.log("Total:", detail.totalAnswers);
+        console.log("Precisión:", detail.accuracy, detail.gameType === "colorDiscrimination" || detail.gameType === "embeddedFigures" || detail.gameType === "visualsearch" ? "(0–1)" : "%");
+
+        // Campos específicos por juego (TypeScript los infiere correctamente gracias al discriminatedUnion)
+        if (detail.gameType === "gonogo") {
+            console.log("Errores de comisión:", detail.commissionErrors);
+            console.log("Índice de impulsividad:", detail.impulsivityIndex);
         }
 
-        if (result.gameType === "tower-of-hanoi") {
-            console.log("Eficiencia:", result.summary.efficiency, "%");
-            console.log("Completado:", result.summary.completed);
+        if (detail.gameType === "tower-of-hanoi") {
+            console.log("Eficiencia:", detail.efficiency, "%");
+            console.log("Completado:", detail.completed);
+            console.log("Movimientos extra:", detail.extraMoves);
         }
 
-        if (result.gameType === "trailmaking") {
-            console.log("Cambio cognitivo:", result.cognitiveSwitch);
+        if (detail.gameType === "trailmaking") {
+            console.log("Cambio cognitivo:", detail.cognitiveSwitch);
         }
 
-        // 4. Aquí enviarías el resultado a Laravel vía Inertia o fetch
-        // router.post('/resultados', { resultado: result });
+        if (detail.gameType === "stopsignal") {
+            console.log("SSRT:", detail.ssrt, "ms");
+            console.log("Tasa de inhibición:", detail.inhibitionRate, "%");
+        }
+
+        if (detail.gameType === "hiddenrule") {
+            console.log("Errores perseverativos:", detail.perseverativeErrors);
+            console.log("Cambios de regla:", detail.ruleChanges);
+        }
+
+        if (detail.gameType === "visualsearch") {
+            console.log("Índice de fatiga:", detail.fatigueIndex);
+        }
+
+        // Aquí enviarías el resultado a Laravel vía Inertia o fetch:
+        // router.post('/resultados', { resultado: payload });
 
         alert(
             `Juego completado ✓\n` +
-                `Aciertos: ${result.summary.correctAnswers}/${result.summary.totalAnswers}\n` +
-                `Precisión: ${result.summary.accuracy}%`,
+            `Aciertos: ${detail.correctAnswers} / ${detail.totalAnswers}\n` +
+            `Precisión: ${detail.accuracy}${detail.gameType === "colorDiscrimination" || detail.gameType === "embeddedFigures" || detail.gameType === "visualsearch" ? "" : "%"}\n` +
+            `Duración: ${(payload.duration / 1000).toFixed(1)}s`
         );
 
         setActive(null);
@@ -138,30 +122,28 @@ export default function DevPlayground() {
                 </h1>
 
                 <div className="space-y-4">
-                    {Object.entries(GAME_CATEGORIES).map(
-                        ([category, games]) => (
-                            <div key={category}>
-                                <h2 className="text-xs font-semibold uppercase tracking-widest text-text-muted mb-2">
-                                    {category}
-                                </h2>
-                                <div className="flex gap-2 flex-wrap">
-                                    {Object.keys(games).map((key) => (
-                                        <button
-                                            key={key}
-                                            onClick={() => setActive(key)}
-                                            className={`px-4 py-2 rounded-md text-sm font-medium transition-opacity ${
-                                                active === key
-                                                    ? "bg-brand-primary text-white opacity-100 ring-2 ring-brand-primary ring-offset-2"
-                                                    : "bg-brand-primary text-white hover:opacity-90"
-                                            }`}
-                                        >
-                                            {key}
-                                        </button>
-                                    ))}
-                                </div>
+                    {Object.entries(GAME_CATEGORIES).map(([category, games]) => (
+                        <div key={category}>
+                            <h2 className="text-xs font-semibold uppercase tracking-widest text-text-muted mb-2">
+                                {category}
+                            </h2>
+                            <div className="flex gap-2 flex-wrap">
+                                {Object.keys(games).map((key) => (
+                                    <button
+                                        key={key}
+                                        onClick={() => setActive(key)}
+                                        className={`px-4 py-2 rounded-md text-sm font-medium transition-opacity ${
+                                            active === key
+                                                ? "bg-brand-primary text-white opacity-100 ring-2 ring-brand-primary ring-offset-2"
+                                                : "bg-brand-primary text-white hover:opacity-90"
+                                        }`}
+                                    >
+                                        {key}
+                                    </button>
+                                ))}
                             </div>
-                        ),
-                    )}
+                        </div>
+                    ))}
                 </div>
 
                 {ActiveGame && (

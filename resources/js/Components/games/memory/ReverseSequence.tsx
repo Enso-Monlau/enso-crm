@@ -5,6 +5,7 @@ import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
 import { Tag } from '../../ui/Tag';
 import { Brain, RotateCcw, Timer as TimerIcon, Trophy } from 'lucide-react';
+import { ReverseSequenceResult } from '../../../../schemas/gameSchemas';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -39,7 +40,7 @@ interface GameSummary {
 }
 
 interface ReverseSequenceProps {
-  onGameComplete: (result: GameSummary) => void;
+onGameComplete: (result: ReverseSequenceResult) => void;
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -79,6 +80,7 @@ export const ReverseSequence: React.FC<ReverseSequenceProps> = ({ onGameComplete
   const orderErrorsRef          = useRef(orderErrors);
   const totalAttemptsRef        = useRef(totalAttempts);
   const resultsRef              = useRef(results);
+  const gameStartRef            = useRef<number>(0);
 
   useEffect(() => { currentSequenceLengthRef.current = currentSequenceLength; }, [currentSequenceLength]);
   useEffect(() => { consecutiveCorrectRef.current    = consecutiveCorrect;    }, [consecutiveCorrect]);
@@ -153,6 +155,7 @@ export const ReverseSequence: React.FC<ReverseSequenceProps> = ({ onGameComplete
     setMaxLengthAchieved(GAME_CONFIG.initialSequenceLength);
     setOrderErrors(0);
     setTotalAttempts(0);
+    gameStartRef.current = Date.now();
 
     let count = 3;
     setCountdown(count);
@@ -293,17 +296,21 @@ export const ReverseSequence: React.FC<ReverseSequenceProps> = ({ onGameComplete
       : 0;
 
     onGameComplete({
-      gameType: 'reverse-sequence-memory',
-      summary: {
-        totalAnswers:        res.length,
-        correctAnswers:      correctResults.length,
-        incorrectAnswers:    res.length - correctResults.length,
-        accuracy:            res.length > 0 ? (correctResults.length / res.length) * 100 : 0,
-        averageResponseTime: avgResponseTime,
-        fastestResponse:     responseTimes.length ? Math.min(...responseTimes) : 0,
-        slowestResponse:     responseTimes.length ? Math.max(...responseTimes) : 0,
-      },
-      detailedResults: res,
+      numErrors: res.length - correctResults.length,
+      duration: Date.now() - gameStartRef.current,
+      detail: [
+        {
+          gameType: 'reverse-sequence-memory',
+          totalAnswers:        res.length,
+          correctAnswers:      correctResults.length,
+          incorrectAnswers:    res.length - correctResults.length,
+          accuracy:            res.length > 0 ? (correctResults.length / res.length) * 100 : 0,
+          averageResponseTime: avgResponseTime,
+          fastestResponse:     responseTimes.length ? Math.min(...responseTimes) : 0,
+          slowestResponse:     responseTimes.length ? Math.max(...responseTimes) : 0,
+          detailedResults: res,
+        }
+      ],
     });
   }, [onGameComplete]); // eslint-disable-line react-hooks/exhaustive-deps
 
