@@ -4,6 +4,7 @@ import { Target, Timer, MousePointerClick, Check, X } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
+import { GonogoResult } from '../../../../schemas/gameSchemas';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -37,7 +38,7 @@ interface GameSummary {
 }
 
 interface GoNoGoProps {
-  onGameComplete: (result: GameSummary) => void;
+onGameComplete: (result: GonogoResult) => void;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -73,6 +74,7 @@ export const GoNoGo: React.FC<GoNoGoProps> = ({ onGameComplete }) => {
   const indiceRef    = useRef(0);
   const secuenciaRef = useRef<('GO' | 'NOGO')[]>([]);
   const resultsRef   = useRef<TrialResult[]>([]);
+  const gameStartRef = useRef<number>(0);
 
   // Cleanup on unmount
   useEffect(() => () => {
@@ -137,25 +139,29 @@ export const GoNoGo: React.FC<GoNoGoProps> = ({ onGameComplete }) => {
 
     setTimeout(() => {
       onGameComplete({
-        gameType: 'gonogo',
-        summary: {
-          totalTrials:         res.length,
-          totalAnswers:        res.length,
-          correctAnswers,
-          accuracy:            res.length ? Math.round((correctAnswers / res.length) * 100) : 0,
-          commissionErrors:    comision,
-          omissionErrors:      omision,
-          commissionRate:      nogoTrials.length ? (comision / nogoTrials.length) * 100 : 0,
-          omissionRate:        goTrials.length   ? (omision  / goTrials.length)   * 100 : 0,
-          goAccuracy:          goTrials.length   ? (goTrials.filter(r => r.correct).length  / goTrials.length)   * 100 : 0,
-          nogoAccuracy:        nogoTrials.length ? (nogoTrials.filter(r => r.correct).length / nogoTrials.length) * 100 : 0,
-          averageResponseTime: media,
-          fastestResponse:     rts.length ? Math.min(...rts) : 0,
-          slowestResponse:     rts.length ? Math.max(...rts) : 0,
-          responseVariability: std,
-          impulsivityIndex:    comision > omision ? 'high' : 'normal',
-        },
-        detailedResults: res,
+        numErrors: comision + omision,
+        duration: Date.now() - gameStartRef.current,
+        detail: [
+          {
+            gameType: 'gonogo',
+            totalTrials:         res.length,
+            totalAnswers:        res.length,
+            correctAnswers,
+            accuracy:            res.length ? Math.round((correctAnswers / res.length) * 100) : 0,
+            commissionErrors:    comision,
+            omissionErrors:      omision,
+            commissionRate:      nogoTrials.length ? (comision / nogoTrials.length) * 100 : 0,
+            omissionRate:        goTrials.length   ? (omision  / goTrials.length)   * 100 : 0,
+            goAccuracy:          goTrials.length   ? (goTrials.filter(r => r.correct).length  / goTrials.length)   * 100 : 0,
+            nogoAccuracy:        nogoTrials.length ? (nogoTrials.filter(r => r.correct).length / nogoTrials.length) * 100 : 0,
+            averageResponseTime: media,
+            fastestResponse:     rts.length ? Math.min(...rts) : 0,
+            slowestResponse:     rts.length ? Math.max(...rts) : 0,
+            responseVariability: std,
+            impulsivityIndex:    comision > omision ? 'high' : 'normal',
+            detailedResults: res,
+          }
+        ],
       });
     }, 100);
   }
@@ -210,6 +216,7 @@ export const GoNoGo: React.FC<GoNoGoProps> = ({ onGameComplete }) => {
     const seq = generarSecuencia();
     secuenciaRef.current = seq;
     resultsRef.current   = [];
+    gameStartRef.current = Date.now();
     setFase('countdown');
 
     let c = 3;
