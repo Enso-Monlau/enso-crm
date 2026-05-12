@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
-import { Eye, Trophy, Palette } from 'lucide-react';
+import { Eye, Trophy, Palette, Check, X, Lightbulb } from 'lucide-react';
 import { ColorDiscriminationResult } from '../../../../schemas/gameSchemas';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -339,7 +339,7 @@ export const ColorDiscrimination: React.FC<ColorDiscriminationProps> = ({
         </div>
 
         <div className="flex items-start gap-2.5 bg-bg-app border border-border-line rounded-md px-4 py-3 max-w-md text-sm text-text-body font-sans">
-          <span>💡</span>
+          <Lightbulb className="w-5 h-5 shrink-0 mt-0.5 text-brand-primary" />
           <span>
             Tienes <strong>{GAME_CONFIG.timeLimit} segundos</strong> por pregunta.
             Observa bien el color modelo y luego elige la opción idéntica entre las 4 que aparecen.
@@ -411,7 +411,7 @@ export const ColorDiscrimination: React.FC<ColorDiscriminationProps> = ({
           Modelo
         </span>
         <div
-          className="w-24 h-24 rounded-xl shadow-md border-2 border-border-line"
+          className="w-20 h-20 rounded-xl shadow-md border-2 border-border-line"
           style={{
             backgroundColor: hsl(
               currentTrial.targetHue,
@@ -423,7 +423,7 @@ export const ColorDiscrimination: React.FC<ColorDiscriminationProps> = ({
       </div>
 
       {/* Options grid */}
-      <div className="grid grid-cols-2 gap-3 mt-1">
+      <div className="grid grid-cols-2 gap-3 mt-1 max-w-64 mx-auto w-full">
         {currentTrial.options.map((option, idx) => {
           const isSelected = selectedOption === idx;
           const showCorrect = feedbackState !== 'idle' && option.isTarget;
@@ -447,13 +447,13 @@ export const ColorDiscrimination: React.FC<ColorDiscriminationProps> = ({
               style={{ aspectRatio: '1', backgroundColor: hsl(option.hue, option.saturation, option.lightness) }}
             >
               {showCorrect && (
-                <span className="absolute inset-0 flex items-center justify-center text-2xl">
-                  ✓
+                <span className="absolute inset-0 flex items-center justify-center text-white">
+                  <Check className="w-10 h-10 drop-shadow-md" />
                 </span>
               )}
               {showWrong && (
-                <span className="absolute inset-0 flex items-center justify-center text-2xl">
-                  ✗
+                <span className="absolute inset-0 flex items-center justify-center text-white opacity-80">
+                  <X className="w-10 h-10 drop-shadow-md" />
                 </span>
               )}
             </button>

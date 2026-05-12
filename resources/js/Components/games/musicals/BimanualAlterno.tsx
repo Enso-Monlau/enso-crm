@@ -86,14 +86,14 @@ function initSynths() {
             oscillator: { type: "triangle" },
             envelope: { attack: 0.01, decay: 0.1, sustain: 0.3, release: 0.2 },
         }).toDestination();
-        synths.left.volume.value = -6;
+        synths.left.volume.value = 0;
     }
     if (!synths.right) {
         synths.right = new Tone.Synth({
             oscillator: { type: "sine" },
             envelope: { attack: 0.02, decay: 0.15, sustain: 0.4, release: 0.3 },
         }).toDestination();
-        synths.right.volume.value = -4;
+        synths.right.volume.value = 2;
     }
 }
 
@@ -503,8 +503,7 @@ export const BimanualAlterno: React.FC<BimanualAlternoProps> = ({
                         Coordinación Bimanual
                     </h2>
                     <p className="text-text-body text-sm font-sans max-w-sm">
-                        Mantén dos patrones simultáneos: un ritmo constante con
-                        la mano izquierda y una melodía con la mano derecha.
+                        Tu objetivo es usar ambas manos a la vez haciendo ritmos distintos. ¡Concéntrate y no pierdas el pulso!
                     </p>
                 </div>
 
@@ -526,7 +525,7 @@ export const BimanualAlterno: React.FC<BimanualAlternoProps> = ({
                             className="text-sm font-semibold font-sans"
                             style={{ color: LEFT_COLOR }}
                         >
-                            Ritmo constante — cada pulso
+                            Toca en todos los golpes
                         </span>
                         <span className="text-xs text-text-muted font-sans">
                             Tecla ← o F
@@ -549,7 +548,7 @@ export const BimanualAlterno: React.FC<BimanualAlternoProps> = ({
                             className="text-sm font-semibold font-sans"
                             style={{ color: RIGHT_COLOR }}
                         >
-                            Melodía — patrón 1-1-2 tiempos
+                            Melodía: 2 golpes cortos, 1 largo
                         </span>
                         <span className="text-xs text-text-muted font-sans">
                             Tecla → o J
@@ -560,9 +559,8 @@ export const BimanualAlterno: React.FC<BimanualAlternoProps> = ({
                 <div className="flex items-start gap-2.5 bg-bg-app border border-border-line rounded-md px-4 py-3 max-w-md text-sm text-text-body font-sans">
                     <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-state-warning" />
                     <span>
-                        El metrónomo te guía con un pulso visual y sonoro.{" "}
-                        <strong>No abandones ninguna mano</strong>. El sistema
-                        detecta si una mano deja de tocar.
+                        El metrónomo te ayudará a seguir el ritmo.{" "}
+                        <strong>Sigue moviendo ambas manos</strong>. Si te equivocas no pasa nada, ¡pero intenta no detenerte!
                     </span>
                 </div>
 
@@ -887,7 +885,7 @@ export const BimanualAlterno: React.FC<BimanualAlternoProps> = ({
                             />
                         ))}
                     </div>
-                    <span>cada pulso</span>
+                    <span>todos los golpes</span>
                 </div>
                 <div className="flex-1 flex items-center gap-1.5 bg-bg-app rounded-md px-2.5 py-1.5 border border-border-line">
                     <div className="flex items-center gap-0.5">
@@ -904,7 +902,7 @@ export const BimanualAlterno: React.FC<BimanualAlternoProps> = ({
                             style={{ backgroundColor: RIGHT_COLOR + "cc" }}
                         />
                     </div>
-                    <span>1 – 1 – 2</span>
+                    <span>2 cortos, 1 largo</span>
                 </div>
             </div>
 
