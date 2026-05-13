@@ -51,7 +51,6 @@ const GAME_CATEGORIES = {
         GoNoGo,
         SustainedAttention,
         StopSignal,
-        VisualSearch,
         AuditoryAttention,
         VisualAttention,
     },
@@ -71,7 +70,8 @@ const GAME_CATEGORIES = {
     Visuoespacial: {
         Ubongo,
         ColorDiscrimination,
-        OverlappedFigures
+        OverlappedFigures,
+        VisualSearch
     },
 
     Musicales: {
