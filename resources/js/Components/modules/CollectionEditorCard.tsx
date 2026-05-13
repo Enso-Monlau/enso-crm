@@ -176,7 +176,7 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
   const beforeEditRef               = useRef<CollectionMeta>(data);
   const [searchTerm, setSearchTerm] = useState('');
   const [tagInput, setTagInput]     = useState('');
-  const [showTagInput, setShowTagInput] = useState(false);
+  const [tagOpen, setTagOpen]       = useState(false);
   const tagInputRef                 = useRef<HTMLInputElement>(null);
 
   const filteredGames = games.filter(game =>
@@ -221,15 +221,15 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
 
   const addTag = () => {
     const trimmed = tagInput.trim().toLowerCase().replace(/\s+/g, '-');
-    if (!trimmed || localData.tags.includes(trimmed)) { setTagInput(''); return; }
+    if (!trimmed || localData.tags.includes(trimmed)) { setTagInput(''); setTagOpen(false); return; }
     update({ ...localData, tags: [...localData.tags, trimmed] });
     setTagInput('');
-    setShowTagInput(false);
+    setTagOpen(false);
   };
 
   const handleTagKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') { e.preventDefault(); addTag(); }
-    if (e.key === 'Escape') { setShowTagInput(false); setTagInput(''); }
+    if (e.key === 'Escape') { setTagOpen(false); setTagInput(''); }
   };
 
   return (
@@ -343,37 +343,45 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
 
         {/* Tags */}
         <div className="flex-1 flex flex-col gap-3">
-          <div className="flex justify-between items-center">
-            <h3 className="text-sm font-medium font-sans text-text-main">Etiquetas</h3>
-            {isEditing && !showTagInput && (
-              <Button
-                variant="ghost"
-                icon={<Plus size={14} />}
-                className="h-6 px-2 text-xs"
-                onClick={() => { setShowTagInput(true); setTimeout(() => tagInputRef.current?.focus(), 50); }}
-              >
-                Nueva
-              </Button>
-            )}
-          </div>
+          <h3 className="text-sm font-medium font-sans text-text-main">Etiquetas</h3>
 
-          {isEditing && showTagInput && (
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1.5 flex-1 bg-bg-card border border-brand-primary/40 rounded-lg px-3 h-8 focus-within:ring-2 focus-within:ring-brand-primary/30">
+          {isEditing && (
+            <div className="relative">
+              <div className="flex items-center gap-1.5 bg-bg-card border border-border-line rounded-lg px-3 h-9 focus-within:ring-2 focus-within:ring-brand-primary/30">
                 <Tag size={12} className="text-brand-primary shrink-0" />
                 <input
                   ref={tagInputRef}
                   type="text"
                   value={tagInput}
-                  onChange={e => setTagInput(e.target.value)}
+                  onChange={e => {
+                    const val = e.target.value;
+                    setTagInput(val);
+                    const normalized = val.trim().toLowerCase().replace(/\s+/g, '-');
+                    setTagOpen(normalized.length > 0 && !localData.tags.includes(normalized));
+                  }}
                   onKeyDown={handleTagKeyDown}
-                  placeholder="nombre-del-tag"
+                  onFocus={() => {
+                    const normalized = tagInput.trim().toLowerCase().replace(/\s+/g, '-');
+                    if (normalized && !localData.tags.includes(normalized)) setTagOpen(true);
+                  }}
+                  onBlur={() => setTimeout(() => setTagOpen(false), 150)}
+                  placeholder="Añadir etiqueta..."
                   className="flex-1 text-xs outline-none bg-transparent text-text-main placeholder:text-text-muted"
                   maxLength={50}
                 />
               </div>
-              <Button variant="primary" className="h-8 px-3 text-xs" onClick={addTag}>Añadir</Button>
-              <Button variant="ghost" className="h-8 px-2" icon={<X size={14} />} onClick={() => { setShowTagInput(false); setTagInput(''); }} />
+              {tagOpen && (
+                <div className="absolute z-50 top-full mt-1 w-full bg-bg-card border border-border-line rounded-lg shadow-lg overflow-hidden">
+                  <button
+                    type="button"
+                    onMouseDown={e => { e.preventDefault(); addTag(); }}
+                    className="w-full text-left px-3 py-2.5 text-sm text-text-main hover:bg-bg-app flex items-center gap-2 transition-colors"
+                  >
+                    <Plus size={13} className="text-brand-primary shrink-0" />
+                    <span>Crear <span className="font-medium">#{tagInput.trim().toLowerCase().replace(/\s+/g, '-')}</span></span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

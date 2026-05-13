@@ -175,6 +175,7 @@ export default function Users({ users, pagination, filters, availableRoles, avai
                         role="admin"
                         onEdit={handleEditUser}
                         onDelete={(id) => router.delete(`/admin/users/${id}`)}
+                        onReport={(id) => router.get(`/admin/users/${id}/report`)}
                     />
                     <Pagination
                         currentPage={pagination.currentPage}

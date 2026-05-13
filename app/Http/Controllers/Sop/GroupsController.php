@@ -57,6 +57,20 @@ class GroupsController extends Controller
         ]);
     }
 
+    public function create()
+    {
+        $studentRole = EnsoRole::where('name', 'student')->first();
+
+        return Inertia::render('Sop/Cases/GroupsCreate', [
+            'availableRoles'  => EnsoRole::orderBy('name')->get()->map(fn($r) => [
+                'value' => (string) $r->id,
+                'label' => $r->name,
+            ]),
+            'availableTutors' => $this->getTeachers(),
+            'defaultRoleId'   => $studentRole ? (string) $studentRole->id : null,
+        ]);
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -85,7 +99,7 @@ class GroupsController extends Controller
             }
         });
 
-        return back();
+        return redirect('/sop/cases/groups');
     }
 
     public function update(Request $request, string $id)

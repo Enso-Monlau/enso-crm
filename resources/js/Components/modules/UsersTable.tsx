@@ -197,14 +197,12 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                                         onClick={() => onView?.(user.id)}
                                     />
                                 )}
-                                {isSop && (
-                                    <Button
-                                        variant="icon-only"
-                                        icon={<FileText size={16} />}
-                                        aria-label="Ver informe"
-                                        onClick={() => onReport?.(user.id)}
-                                    />
-                                )}
+                                <Button
+                                    variant="icon-only"
+                                    icon={<FileText size={16} />}
+                                    aria-label="Ver informe"
+                                    onClick={() => onReport?.(user.id)}
+                                />
                                 {isAdmin && (
                                     <>
                                         <Button
