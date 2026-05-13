@@ -35,12 +35,18 @@ import { RhythmMemory } from "@/Components/games/musicals/RhythmMemory";
 import { MelodicSequence } from "@/Components/games/musicals/MelodicSequence";
 
 //========Reconocimiento de voz y fluidez oral multilingüe========
-import { VoiceFlow } from "@/Components/games/VoiceFlow/VoiceFlow";
+//import { VoiceFlow } from "@/Components/games/VoiceFlow/VoiceFlow";
 
 // ─────────────────────────────────────────────────────────────────────────────
 
 const GAME_CATEGORIES = {
-    Lenguaje: { WordsBox, KnownWords, LexicalDecision, PhonologicAwerness },
+    Lenguaje: {
+        WordsBox,
+        KnownWords,
+        LexicalDecision,
+        PhonologicAwerness
+    },
+
     Atención: {
         GoNoGo,
         SustainedAttention,
@@ -49,13 +55,34 @@ const GAME_CATEGORIES = {
         AuditoryAttention,
         VisualAttention,
     },
-    Planificacion: { TowerOfHanoi, LogicalSequences, TrailMaking, HiddenRule },
-    Memoria: { ReverseSequence, VisualMemory },
-    Visuoespacial: { Ubongo, ColorDiscrimination, OverlappedFigures },
-    Musicales: { RhythmMemory, MelodicSequence },
-    FluidezOral: {
-        VoiceFlow,
+
+    Planificacion: {
+        TowerOfHanoi,
+        LogicalSequences,
+        TrailMaking,
+        HiddenRule
     },
+
+    Memoria: {
+        ReverseSequence,
+        VisualMemory
+    },
+
+    Visuoespacial: {
+        Ubongo,
+        ColorDiscrimination,
+        OverlappedFigures
+    },
+
+    Musicales: {
+        RhythmMemory,
+        MelodicSequence
+    },
+
+    //FluidezOral: {
+    //    VoiceFlow,
+    //},
+
 } as const;
 
 const ALL_GAMES = Object.values(GAME_CATEGORIES).reduce(

@@ -6,7 +6,7 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
 import { Tag } from '../../ui/Tag';
-import { Utensils, PawPrint, Palette, ArmchairIcon, Repeat, Target, Timer, CheckSquare, Folder } from 'lucide-react';
+import { Utensils, PawPrint, Palette, ArmchairIcon, Repeat, Target, Timer, CheckSquare, Folder, PartyPopper, Trophy } from 'lucide-react';
 import { WordsBoxResult } from '../../../../schemas/gameSchemas';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -199,8 +199,11 @@ export const WordsBox: React.FC<WordsBoxProps> = ({ onGameComplete }) => {
       <div className="flex flex-col items-center justify-center gap-8 min-h-96 p-6">
         <div className="text-center space-y-2">
           <h2 className="text-2xl font-bold text-text-main font-sans">WordsBox</h2>
-          <p className="text-text-body text-sm font-sans">
-            Selecciona las 3 palabras que pertenezcan a la categoría indicada antes de que se acabe el tiempo.
+          <p className="text-text-body text-sm font-sans max-w-sm mx-auto">
+            En cada ronda verás 6 palabras y una categoría.
+            Tienes que encontrar las <strong className="text-text-main">3 palabras</strong> que
+            pertenecen a esa categoría antes de que se acabe el tiempo.
+            ¡Cuidado con las trampas!
           </p>
         </div>
 
@@ -253,7 +256,7 @@ export const WordsBox: React.FC<WordsBoxProps> = ({ onGameComplete }) => {
   if (fase === 'fin') {
     return (
       <div className="flex flex-col items-center justify-center gap-4 min-h-96 p-6">
-        <span className="text-5xl">🎉</span>
+        <Trophy className="w-14 h-14 text-brand-primary" />
         <h2 className="text-xl font-bold text-text-main font-sans">¡Juego completado!</h2>
         <p className="text-text-muted text-sm font-sans">Procesando resultados…</p>
       </div>

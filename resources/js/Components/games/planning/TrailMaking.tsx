@@ -3,7 +3,7 @@ import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
-import { Hash, Shuffle, Trophy } from 'lucide-react';
+import { Hash, Shuffle, PartyPopper, Lightbulb } from 'lucide-react';
 import { TrailMakingResult } from '../../../../schemas/gameSchemas';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -329,8 +329,10 @@ export const TrailMaking: React.FC<TrailMakingProps> = ({ onGameComplete }) => {
       <div className="flex flex-col items-center justify-center gap-8 min-h-96 p-6">
         <div className="text-center space-y-2">
           <h2 className="text-2xl font-bold text-text-main font-sans">Trail Making</h2>
-          <p className="text-text-body text-sm font-sans">
-            Conecta los elementos en orden lo más rápido posible. Primero solo números, luego alternando número y letra.
+          <p className="text-text-body text-sm font-sans max-w-sm mx-auto">
+            Toca los círculos en orden lo más rápido posible.
+            Primero solo números, luego alternando número y letra.
+            ¡Sin errores y sin parar!
           </p>
         </div>
 
@@ -359,7 +361,7 @@ export const TrailMaking: React.FC<TrailMakingProps> = ({ onGameComplete }) => {
 
         {/* Tip */}
         <div className="flex items-start gap-2.5 bg-bg-app border border-border-line rounded-md px-4 py-3 max-w-md text-sm text-text-body font-sans">
-          <span>💡</span>
+          <Lightbulb className="w-5 h-5 shrink-0 mt-0.5 text-brand-primary" />
           <span>Toca los nodos en el orden correcto. ¡Sin errores y lo más rápido posible!</span>
         </div>
 
@@ -377,9 +379,11 @@ export const TrailMaking: React.FC<TrailMakingProps> = ({ onGameComplete }) => {
   if (gamePhase === 'finished') {
     return (
       <div className="flex flex-col items-center justify-center gap-4 min-h-96 p-6">
-        <Trophy className="w-12 h-12 text-brand-primary" />
-        <h2 className="text-xl font-bold text-text-main font-sans">¡Prueba completada!</h2>
-        <p className="text-text-muted text-sm font-sans">Procesando resultados…</p>
+        <div className="flex items-center justify-center w-16 h-16 rounded-full bg-brand-surface">
+          <PartyPopper className="w-8 h-8 text-brand-primary" />
+        </div>
+        <h2 className="text-xl font-bold text-text-main font-sans">¡Lo has conseguido!</h2>
+        <p className="text-text-muted text-sm font-sans">Calculando tu puntuación…</p>
       </div>
     );
   }
@@ -394,7 +398,7 @@ export const TrailMaking: React.FC<TrailMakingProps> = ({ onGameComplete }) => {
       {/* Header bar */}
       <div className="flex justify-between items-center flex-wrap gap-2">
         <Badge
-          label={mode === 'basic' ? '🔢 Nivel Básico' : '🔀 Nivel Avanzado'}
+          label={mode === 'basic' ? 'Nivel Básico' : 'Nivel Avanzado'}
           variant={mode === 'basic' ? 'blue' : 'green'}
           withDot={false}
           className="h-7 px-3 text-sm font-semibold"
@@ -402,21 +406,21 @@ export const TrailMaking: React.FC<TrailMakingProps> = ({ onGameComplete }) => {
         <div className="flex items-center gap-2">
           {/* Errors */}
           <Badge
-            label={`❌ ${errors}`}
+            label={`Fallos: ${errors}`}
             variant={errors > 0 ? 'red' : 'gray'}
             withDot={false}
             className="h-7 px-3 text-sm font-semibold tabular-nums"
           />
           {/* Corrections */}
           <Badge
-            label={`🔄 ${corrections}`}
+            label={`Correcciones: ${corrections}`}
             variant="gray"
             withDot={false}
             className="h-7 px-3 text-sm tabular-nums"
           />
           {/* Timer */}
           <Badge
-            label={`⏱ ${timeLeft}s`}
+            label={`${timeLeft}s`}
             variant={timerVariant}
             withDot={false}
             className="h-7 px-3 text-sm font-semibold tabular-nums"

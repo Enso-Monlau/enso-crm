@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Target, Timer, MousePointerClick, StopCircle, Zap } from 'lucide-react';
+import { Target, Timer, MousePointerClick, StopCircle, Zap, Trophy, OctagonAlert } from 'lucide-react';
 
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
@@ -317,8 +317,9 @@ export const StopSignal: React.FC<StopSignalProps> = ({ onGameComplete }) => {
           <p className="text-text-body text-sm font-sans max-w-sm mx-auto">
             Pulsa <strong className="text-text-main">ESPACIO</strong> o haz{' '}
             <strong className="text-text-main">click</strong> cuando veas el círculo verde.
-            Pero si aparece una señal de stop encima (⛔), <strong className="text-text-main">no pulses</strong>.
-            ¡La señal puede llegar tarde!
+            Pero si aparece una señal de stop encima,{' '}
+            <strong className="text-text-main">frena y no pulses</strong>.
+            ¡La señal puede llegar justo después de que aparezca el círculo!
           </p>
         </div>
 
@@ -335,7 +336,7 @@ export const StopSignal: React.FC<StopSignalProps> = ({ onGameComplete }) => {
           </Card>
           <Card className="items-center text-center min-w-36">
             <StopCircle className="w-7 h-7 text-brand-primary" />
-            <span className="text-xs text-text-muted uppercase tracking-wide font-medium font-sans">Stop trials</span>
+            <span className="text-xs text-text-muted uppercase tracking-wide font-medium font-sans">Con stop</span>
             <span className="text-2xl font-bold text-brand-primary font-sans">{Math.round(TOTAL * STOP_RATIO)}</span>
           </Card>
         </div>
@@ -351,10 +352,10 @@ export const StopSignal: React.FC<StopSignalProps> = ({ onGameComplete }) => {
             <div className="relative w-20 h-20">
               <div className="w-20 h-20 rounded-full bg-state-success shadow-lg opacity-60" />
               <div className="absolute inset-0 flex items-center justify-center">
-                <StopCircle className="w-14 h-14 text-state-error drop-shadow-lg" strokeWidth={2.5} />
+                <OctagonAlert className="w-14 h-14 text-state-error drop-shadow-lg" strokeWidth={2.5} />
               </div>
             </div>
-            <p className="text-sm font-bold text-text-main text-center">+ señal ⛔ → <span className="text-state-error">FRENA</span></p>
+            <p className="text-sm font-bold text-text-main text-center">+ señal de stop → <span className="text-state-error">FRENA</span></p>
           </div>
         </div>
 
@@ -401,7 +402,7 @@ export const StopSignal: React.FC<StopSignalProps> = ({ onGameComplete }) => {
   if (fase === 'finished') {
     return (
       <div className="flex flex-col items-center justify-center gap-4 min-h-96 p-6">
-        <span className="text-5xl">🎉</span>
+        <Trophy className="w-14 h-14 text-brand-primary" />
         <h2 className="text-xl font-bold text-text-main font-sans">¡Juego completado!</h2>
         <p className="text-text-muted text-sm font-sans">Procesando resultados…</p>
       </div>
@@ -466,7 +467,7 @@ export const StopSignal: React.FC<StopSignalProps> = ({ onGameComplete }) => {
                 className="absolute inset-0 flex items-center justify-center"
                 style={{ animation: 'stimulusAppear 0.1s ease-out' }}
               >
-                <StopCircle
+                <OctagonAlert
                   className="text-state-error drop-shadow-2xl"
                   style={{ width: '7rem', height: '7rem' }}
                   strokeWidth={2.5}
@@ -486,7 +487,7 @@ export const StopSignal: React.FC<StopSignalProps> = ({ onGameComplete }) => {
           Presiona{' '}
           <kbd className="mx-1 px-2 py-0.5 rounded bg-text-main text-white text-xs font-bold">ESPACIO</kbd>
           o haz <strong className="text-text-main">click</strong> al verde —{' '}
-          <StopCircle className="inline w-4 h-4 text-state-error mx-0.5 align-text-bottom" /> frena si aparece la señal
+          <OctagonAlert className="inline w-4 h-4 text-state-error mx-0.5 align-text-bottom" /> frena si aparece la señal
         </span>
       </div>
 
