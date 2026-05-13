@@ -398,8 +398,8 @@ export const RhythmMemory: React.FC<RhythmMemoryProps> = ({ onGameComplete }) =>
             : 'bg-bg-card border-border-line text-text-muted cursor-not-allowed opacity-50',
         ].join(' ')}
       >
-        {fase === 'escuchando'    && '👂 Escuchando…'}
-        {fase === 'listo'         && '⏳ Prepárate…'}
+        {fase === 'escuchando'    && 'Escuchando…'}
+        {fase === 'listo'         && 'Prepárate…'}
         {fase === 'reproduciendo' && (hitFlash ? '●' : '○  Pulsar aquí  ○')}
       </button>
       <p className="text-center text-xs text-text-muted font-sans">
