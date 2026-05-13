@@ -5,7 +5,7 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
 import { Tag } from '../../ui/Tag';
-import { Target, Timer, Layers, RotateCcw, Trophy } from 'lucide-react';
+import { Target, Timer, Layers, RotateCcw, PartyPopper, Hand, ArrowRight, Ban, CircleDot } from 'lucide-react';
 import { TowerOfHanoiResult } from '../../../../schemas/gameSchemas';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -421,8 +421,9 @@ export const TowerOfHanoi: React.FC<TowerOfHanoiProps> = ({ onGameComplete }) =>
       <div className="flex flex-col items-center justify-center gap-8 min-h-96 p-6">
         <div className="text-center space-y-2">
           <h2 className="text-2xl font-bold text-text-main font-sans">Torre de Hanoi</h2>
-          <p className="text-text-body text-sm font-sans">
-            Mueve todos los discos desde la torre de <strong>Origen</strong> hasta la torre de <strong>Destino </strong>(la de la derecha) sin colocar un disco grande sobre uno pequeño.
+          <p className="text-text-body text-sm font-sans max-w-sm mx-auto">
+            Mueve todos los discos desde la torre de <strong className="text-text-main">Origen</strong> hasta la torre de <strong className="text-text-main">Destino</strong> (la de la derecha).
+            ¡Nunca puedes poner un disco grande encima de uno pequeño!
           </p>
         </div>
 
@@ -458,16 +459,16 @@ export const TowerOfHanoi: React.FC<TowerOfHanoiProps> = ({ onGameComplete }) =>
           <span className="text-sm font-semibold text-text-main font-sans">Reglas del juego</span>
           <ul className="flex flex-col gap-2 w-full">
             {[
-              { icon: '👆', text: 'Haz clic en una torre para seleccionar el disco superior' },
-              { icon: '➡️', text: 'Haz clic en otra torre para moverlo ahí' },
-              { icon: '🚫', text: 'No puedes colocar un disco grande sobre uno pequeño' },
-              { icon: '🎯', text: 'Mueve todos los discos a la torre de la derecha' },
+              { icon: <Hand className="w-4 h-4 shrink-0 text-brand-primary" />,      text: 'Haz clic en una torre para seleccionar el disco de arriba' },
+              { icon: <ArrowRight className="w-4 h-4 shrink-0 text-brand-primary" />, text: 'Haz clic en otra torre para moverlo ahí' },
+              { icon: <Ban className="w-4 h-4 shrink-0 text-state-error" />,          text: 'No puedes poner un disco grande encima de uno pequeño' },
+              { icon: <CircleDot className="w-4 h-4 shrink-0 text-brand-primary" />,  text: 'Mueve todos los discos a la torre de la derecha' },
             ].map(({ icon, text }) => (
               <li
                 key={text}
                 className="flex items-start gap-2.5 text-sm text-text-body font-sans bg-bg-app rounded-md px-3 py-2"
               >
-                <span>{icon}</span>
+                {icon}
                 <span>{text}</span>
               </li>
             ))}
@@ -488,9 +489,11 @@ export const TowerOfHanoi: React.FC<TowerOfHanoiProps> = ({ onGameComplete }) =>
   if (fase === 'fin') {
     return (
       <div className="flex flex-col items-center justify-center gap-4 min-h-96 p-6">
-        <Trophy className="w-12 h-12 text-brand-primary" />
-        <h2 className="text-xl font-bold text-text-main font-sans">¡Juego completado!</h2>
-        <p className="text-text-muted text-sm font-sans">Procesando resultados…</p>
+        <div className="flex items-center justify-center w-16 h-16 rounded-full bg-brand-surface">
+          <PartyPopper className="w-8 h-8 text-brand-primary" />
+        </div>
+        <h2 className="text-xl font-bold text-text-main font-sans">¡Lo has conseguido!</h2>
+        <p className="text-text-muted text-sm font-sans">Calculando tu puntuación…</p>
       </div>
     );
   }
@@ -529,7 +532,7 @@ export const TowerOfHanoi: React.FC<TowerOfHanoiProps> = ({ onGameComplete }) =>
           )}
         </div>
         <Badge
-          label={`⏱ ${tiempo}s`}
+          label={`${tiempo}s`}
           variant={timerVariant}
           withDot={false}
           className="h-7 px-3 text-sm font-semibold tabular-nums"

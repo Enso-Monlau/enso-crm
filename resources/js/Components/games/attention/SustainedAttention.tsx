@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Timer, Search, MousePointerClick } from 'lucide-react';
+import { Timer, Search, MousePointerClick, Trophy } from 'lucide-react';
 
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
@@ -268,13 +268,14 @@ export const SustainedAttention: React.FC<SustainedAttentionProps> = ({ onGameCo
         <div className="space-y-2">
           <h2 className="text-2xl font-bold text-text-main font-sans">Atención Sostenida</h2>
           <p className="text-text-body text-sm font-sans leading-relaxed">
-            Aparecerán letras una a una en la pantalla.{' '}
+            Verás letras aparecer una a una en la pantalla.{' '}
             <strong className="text-text-main">
-              Solo pulsa cuando veas la letra{' '}
+              Pulsa solo cuando veas la letra{' '}
               <span className="inline-block px-1.5 py-0.5 rounded bg-brand-surface text-brand-primary font-bold">
                 {LETRA_OBJETIVO}
               </span>
-            </strong>
+            </strong>.
+            Con todas las demás letras, no hagas nada y espera.
           </p>
         </div>
 
@@ -298,7 +299,7 @@ export const SustainedAttention: React.FC<SustainedAttentionProps> = ({ onGameCo
             <div className="w-16 h-16 flex items-center justify-center rounded-xl bg-brand-surface border-2 border-brand-primary/30 text-4xl font-black font-mono text-brand-primary">
               {LETRA_OBJETIVO}
             </div>
-            <span className="text-xs text-text-body font-sans">← PULSA</span>
+            <span className="text-xs text-text-body font-sans font-semibold text-state-success">← ¡PULSA!</span>
           </div>
           <div className="flex flex-col items-center gap-2">
             <div className="w-16 h-16 flex items-center justify-center rounded-xl bg-bg-app border-2 border-dashed border-border-line text-4xl font-black font-mono text-text-muted">
@@ -356,7 +357,7 @@ export const SustainedAttention: React.FC<SustainedAttentionProps> = ({ onGameCo
   if (fase === 'finished') {
     return (
       <div className="flex flex-col items-center justify-center gap-4 min-h-96 p-6">
-        <span className="text-5xl">🎉</span>
+        <Trophy className="w-14 h-14 text-brand-primary" />
         <h2 className="text-xl font-bold text-text-main font-sans">¡Prueba completada!</h2>
         <p className="text-text-muted text-sm font-sans">Procesando resultados…</p>
       </div>

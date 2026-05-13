@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { Timer, Repeat, RotateCw, RefreshCw, Lightbulb, ArrowRight, Target } from 'lucide-react';
+import { Timer, Repeat, RotateCw, RefreshCw, Lightbulb, ArrowRight, Target, PartyPopper } from 'lucide-react';
 
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
@@ -749,8 +749,10 @@ export const Ubongo: React.FC<UbongoProps> = ({ onGameComplete }) => {
       <div className="flex flex-col items-center justify-center gap-8 min-h-96 p-6">
         <div className="text-center space-y-2">
           <h2 className="text-2xl font-bold text-text-main font-sans">Ubongo</h2>
-          <p className="text-text-body text-sm font-sans max-w-sm">
-            Encaja todas las piezas dentro de la zona resaltada. Puedes rotar las piezas antes de colocarlas. ¡Sin superposiciones!
+          <p className="text-text-body text-sm font-sans max-w-sm mx-auto">
+            Encaja todas las piezas dentro de la zona resaltada del tablero.
+            Puedes girar las piezas antes de colocarlas.
+            ¡Las piezas no pueden superponerse ni salirse de la zona!
           </p>
         </div>
 
@@ -793,9 +795,11 @@ export const Ubongo: React.FC<UbongoProps> = ({ onGameComplete }) => {
   if (fase === 'fin') {
     return (
       <div className="flex flex-col items-center justify-center gap-4 min-h-96 p-6">
-        <span className="text-5xl">🧩</span>
-        <h2 className="text-xl font-bold text-text-main font-sans">¡Juego completado!</h2>
-        <p className="text-text-muted text-sm font-sans">Procesando resultados…</p>
+        <div className="flex items-center justify-center w-16 h-16 rounded-full bg-brand-surface">
+          <PartyPopper className="w-8 h-8 text-brand-primary" />
+        </div>
+        <h2 className="text-xl font-bold text-text-main font-sans">¡Lo has conseguido!</h2>
+        <p className="text-text-muted text-sm font-sans">Calculando tu puntuación…</p>
       </div>
     );
   }

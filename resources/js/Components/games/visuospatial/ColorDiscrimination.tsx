@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
-import { Eye, Trophy, Palette, Check, X, Lightbulb } from 'lucide-react';
+import { Eye, PartyPopper, Palette, Check, X, Lightbulb } from 'lucide-react';
 import { ColorDiscriminationResult } from '../../../../schemas/gameSchemas';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -310,9 +310,10 @@ export const ColorDiscrimination: React.FC<ColorDiscriminationProps> = ({
           <h2 className="text-2xl font-bold text-text-main font-sans">
             Discriminación de Color
           </h2>
-          <p className="text-text-body text-sm font-sans max-w-sm">
-            Identifica el tono exacto que coincide con el modelo. Los colores pueden
-            ser muy similares entre sí, ¡presta mucha atención!
+          <p className="text-text-body text-sm font-sans max-w-sm mx-auto">
+            Verás un color modelo y cuatro opciones muy parecidas.
+            Tienes que encontrar cuál de las cuatro es <strong className="text-text-main">exactamente igual</strong> al modelo.
+            ¡Presta mucha atención a los tonos!
           </p>
         </div>
 
@@ -360,9 +361,11 @@ export const ColorDiscrimination: React.FC<ColorDiscriminationProps> = ({
   if (gamePhase === 'finished') {
     return (
       <div className="flex flex-col items-center justify-center gap-4 min-h-96 p-6">
-        <Trophy className="w-12 h-12 text-brand-primary" />
-        <h2 className="text-xl font-bold text-text-main font-sans">¡Prueba completada!</h2>
-        <p className="text-text-muted text-sm font-sans">Procesando resultados…</p>
+        <div className="flex items-center justify-center w-16 h-16 rounded-full bg-brand-surface">
+          <PartyPopper className="w-8 h-8 text-brand-primary" />
+        </div>
+        <h2 className="text-xl font-bold text-text-main font-sans">¡Lo has conseguido!</h2>
+        <p className="text-text-muted text-sm font-sans">Calculando tu puntuación…</p>
       </div>
     );
   }
@@ -379,13 +382,13 @@ export const ColorDiscrimination: React.FC<ColorDiscriminationProps> = ({
       {/* Header bar */}
       <div className="flex justify-between items-center flex-wrap gap-2">
         <Badge
-          label={`🎨 Pregunta ${trialIndex + 1} / ${GAME_CONFIG.totalTrials}`}
+          label={`Pregunta ${trialIndex + 1} / ${GAME_CONFIG.totalTrials}`}
           variant="blue"
           withDot={false}
           className="h-7 px-3 text-sm font-semibold"
         />
         <Badge
-          label={`⏱ ${timeLeft}s`}
+          label={`${timeLeft}s`}
           variant={timerVariant}
           withDot={false}
           className="h-7 px-3 text-sm font-semibold tabular-nums"

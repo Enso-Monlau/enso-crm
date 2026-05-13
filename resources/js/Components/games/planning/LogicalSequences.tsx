@@ -4,7 +4,7 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
 import { Tag } from '../../ui/Tag';
-import { Target, Timer as TimerIcon, Repeat,  RefreshCw, ChevronRight } from 'lucide-react';
+import { Target, Timer as TimerIcon, Repeat, RefreshCw, ChevronRight, PartyPopper } from 'lucide-react';
 import { LogicalSequencesResult } from '../../../../schemas/gameSchemas';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -346,8 +346,10 @@ export const LogicalSequences: React.FC<LogicalSequencesProps> = ({ onGameComple
       <div className="flex flex-col items-center justify-center gap-8 min-h-96 p-6">
         <div className="text-center space-y-2">
           <h2 className="text-2xl font-bold text-text-main font-sans">Secuencias Lógicas</h2>
-          <p className="text-text-body text-sm font-sans">
-            Descubre la regla de cada secuencia y escribe el número que falta. Tienes varios intentos por ronda.
+          <p className="text-text-body text-sm font-sans max-w-sm mx-auto">
+            Verás una serie de números con un patrón oculto.
+            Descubre la regla y escribe el número que viene a continuación.
+            ¡Tienes varios intentos por pregunta!
           </p>
         </div>
 
@@ -392,9 +394,11 @@ export const LogicalSequences: React.FC<LogicalSequencesProps> = ({ onGameComple
   if (gamePhase === 'finished') {
     return (
       <div className="flex flex-col items-center justify-center gap-4 min-h-96 p-6">
-        <span className="text-5xl">🧠</span>
-        <h2 className="text-xl font-bold text-text-main font-sans">¡Juego completado!</h2>
-        <p className="text-text-muted text-sm font-sans">Procesando resultados cognitivos…</p>
+        <div className="flex items-center justify-center w-16 h-16 rounded-full bg-brand-surface">
+          <PartyPopper className="w-8 h-8 text-brand-primary" />
+        </div>
+        <h2 className="text-xl font-bold text-text-main font-sans">¡Lo has conseguido!</h2>
+        <p className="text-text-muted text-sm font-sans">Calculando tu puntuación…</p>
       </div>
     );
   }
@@ -415,7 +419,7 @@ export const LogicalSequences: React.FC<LogicalSequencesProps> = ({ onGameComple
           className="h-7 px-3 text-sm font-semibold"
         />
         <Badge
-          label={`⏱ ${timeLeft}s`}
+          label={`${timeLeft}s`}
           variant={timerVariant}
           withDot={false}
           className="h-7 px-3 text-sm font-semibold tabular-nums"
