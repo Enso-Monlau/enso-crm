@@ -22,7 +22,17 @@ class GamesController extends Controller
                     $query->where('category_id', $category);
                 })
                 ->with('category')
-                ->get(),
+                ->get()
+                ->map(fn($g) => [
+                    'id'          => (string) $g->id,
+                    'name'        => $g->name,
+                    'description' => $g->description,
+                    'path'        => $g->path,
+                    'slug'        => $g->slug,
+                    'icon'        => $g->icon,
+                    'color'       => $g->color,
+                    'category'    => $g->category ? ['id' => (string) $g->category->id, 'name' => $g->category->name] : null,
+                ]),
 
             'categories' => EnsoGameCategory::all()->map(fn($cat) => [
                 'value' => $cat->id,
@@ -49,6 +59,8 @@ class GamesController extends Controller
             ],
             'description' => 'nullable|string',
             'category_id' => 'required|exists:enso_game_categories,id',
+            'icon'        => 'nullable|string|max:50',
+            'color'       => 'nullable|string|max:7',
         ]);
 
         DB::transaction(function () use ($game, $data) {

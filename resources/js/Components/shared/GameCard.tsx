@@ -21,6 +21,7 @@ interface GameCardProps {
   onEdit?: () => void;
   viewOnly?: boolean;
   className?: string;
+  color?: string;
 }
 
 export const GameCard: React.FC<GameCardProps> = ({
@@ -35,7 +36,8 @@ export const GameCard: React.FC<GameCardProps> = ({
   onPlay,
   onEdit,
   viewOnly = false,
-  className = ''
+  className = '',
+  color = '00519f'
 }) => {
   
   const baseCardStyles = `
@@ -43,10 +45,12 @@ export const GameCard: React.FC<GameCardProps> = ({
     border border-border-line overflow-hidden flex flex-col
   `;
 
+  const hexColor = color ? color : `#${color}`;
+
   if (variant === 'reduced') {
     return (
       <div className={`${baseCardStyles} p-4 gap-4 ${className}`}>
-        <div className="w-full flex justify-center py-2 text-brand-primary">
+        <div className={`w-full flex justify-center py-4`} style={{ color: hexColor }}>
           <div className="[&>svg]:w-16 [&>svg]:h-16">{icon}</div>
         </div>
         
@@ -70,7 +74,7 @@ export const GameCard: React.FC<GameCardProps> = ({
   if (variant === 'normal') {
     return (
       <div className={`${baseCardStyles} p-5 gap-4 ${className}`}>
-        <div className="w-full flex justify-center py-4 text-brand-primary">
+        <div className={`w-full flex justify-center py-4`} style={{ color: hexColor }}>
           <div className="[&>svg]:w-20 [&>svg]:h-20">{icon}</div>
         </div>
         
@@ -121,7 +125,7 @@ export const GameCard: React.FC<GameCardProps> = ({
       )}
 
       <div className="w-full bg-brand-surface/50 p-6 flex flex-col items-center justify-center gap-3 border-b border-border-line">
-        <IconWrapper icon={icon} variant="circle" theme="brand" className="w-16 h-16 [&>svg]:w-8 [&>svg]:h-8 shadow-sm" />
+        <IconWrapper icon={icon} variant="circle" stylesName={ hexColor } className="w-16 h-16 [&>svg]:w-8 [&>svg]:h-8 shadow-sm" />
         
         <div className="flex items-center gap-1.5 text-brand-primary font-bold font-sans text-sm bg-white px-3 py-1 rounded-full shadow-sm">
           <Trophy size={14} />

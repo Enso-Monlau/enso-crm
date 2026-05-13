@@ -19,6 +19,8 @@ return new class extends Migration
                 ->constrained('enso_game_categories', 'id', 'fk_enso_games_category');
             $table->text('path');
             $table->string('slug')->unique('uk_enso_games_slug');
+            $table->string('icon', 50)->nullable();
+            $table->string('color', 7)->nullable()->default('#00519f');
             $table->timestamps(0);
         });
     }
