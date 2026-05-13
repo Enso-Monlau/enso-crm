@@ -91,11 +91,11 @@ class CalendarController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'title'     => 'required|string|max:255',
+            'title' => 'required|string|max:255',
             'startDate' => 'required|date',
             'startTime' => 'required',
-            'endDate'   => 'required|date',
-            'endTime'   => 'required',
+            'endDate' => 'required|date|after_or_equal:startDate',
+            'endTime' => 'required|after_or_equal:startTime',
             'attendees' => 'nullable|array',
         ]);
 
@@ -125,11 +125,11 @@ class CalendarController extends Controller
     public function update(Request $request, $id)
     {
         $data = $request->validate([
-            'title'     => 'required|string|max:255',
+            'title' => 'required|string|max:255',
             'startDate' => 'required|date',
             'startTime' => 'required',
-            'endDate'   => 'required|date',
-            'endTime'   => 'required',
+            'endDate' => 'required|date|after_or_equal:startDate',
+            'endTime' => 'required|after_or_equal:startTime',
             'attendees' => 'nullable|array',
         ]);
 
