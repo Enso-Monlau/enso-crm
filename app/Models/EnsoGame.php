@@ -16,6 +16,8 @@ class EnsoGame extends Model
         'category_id',
         'path',
         'slug',
+        'icon',
+        'color',
     ];
 
     // Un juego puede estar en muchas colecciones (pivot)

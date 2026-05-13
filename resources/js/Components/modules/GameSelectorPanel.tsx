@@ -2,12 +2,14 @@ import React from 'react';
 import { GameListItem } from '../shared/GameListItem';
 import { SearchBar } from '../shared/SearchBar';
 import { Card } from '../ui/Card';
-import { Package, Brain, Puzzle } from 'lucide-react';
+import { Package } from 'lucide-react';
+import { getGameIcon } from '@/Components/shared/gameIconMap';
 
 export interface GameOption {
   id: string | number;
   name: string;
-  iconType?: 'box' | 'brain' | 'puzzle';
+  icon?: string | null;
+  color?: string | null;
 }
 
 interface GameSelectorPanelProps {
@@ -24,14 +26,6 @@ export const GameSelectorPanel: React.FC<GameSelectorPanelProps> = ({
   className = ''
 }) => {
 
-  const renderIcon = (type?: string) => {
-    switch (type) {
-      case 'brain': return <Brain size={24} />;
-      case 'puzzle': return <Puzzle size={24} />;
-      default: return <Package size={24} />;
-    }
-  };
-
   return (
     <Card noPadding className={`w-full max-w-lg p-4 gap-4 h-fit ${className}`}>
 
@@ -44,12 +38,13 @@ export const GameSelectorPanel: React.FC<GameSelectorPanelProps> = ({
 
         {availableGames.length > 0 ? (
           availableGames.map((game) => (
-            <div key={game.id} className="shrink-0"> {/* Evita que los items se aplasten */}
+            <div key={game.id} className="shrink-0">
               <GameListItem
                 variant="reduced"
                 title={game.name}
-                icon={renderIcon(game.iconType)}
+                icon={getGameIcon(game.icon, 24)}
                 onAdd={() => onAddGame?.(game.id)}
+                color={game.color ? game.color : '00519f'}
               />
             </div>
           ))

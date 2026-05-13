@@ -53,7 +53,7 @@ export default function CollectionFormPage({ collection, availableGames: initial
     const addGame = (gameId: string | number) => {
         const game = available.find((g) => g.id === gameId);
         if (!game) return;
-        setGames((prev) => [...prev, { id: String(game.id), name: game.name, iconType: game.iconType }]);
+        setGames((prev) => [...prev, { id: String(game.id), name: game.name, icon: game.icon, color: game.color }]);
         setAvailable((prev) => prev.filter((g) => g.id !== gameId));
         setHasUnsavedChanges(true);
     };
@@ -62,7 +62,7 @@ export default function CollectionFormPage({ collection, availableGames: initial
         const game = games.find((g) => g.id === gameId);
         setGames((prev) => prev.filter((g) => g.id !== gameId));
         if (game) {
-            setAvailable((prev) => [...prev, { id: game.id, name: game.name, iconType: game.iconType }]);
+            setAvailable((prev) => [...prev, { id: game.id, name: game.name, iconType: game.icon }]);
         }
         setHasUnsavedChanges(true);
     };
@@ -80,6 +80,7 @@ export default function CollectionFormPage({ collection, availableGames: initial
             name:        editorData.name,
             description: editorData.description,
             dueDate:     editorData.dueDate || null,
+            tags:        editorData.tags,
             groups:      editorData.groups,
             games: games.map((g) => ({
                 id:        g.id,

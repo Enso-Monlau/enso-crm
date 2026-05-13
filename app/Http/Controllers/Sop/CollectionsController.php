@@ -5,18 +5,42 @@ namespace App\Http\Controllers\Sop;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoCollection;
 use App\Models\EnsoGame;
-use App\Models\EnsoGroup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+
 
 class CollectionsController extends Controller
 {
     public function index(Request $request)
     {
+        $query = EnsoCollection::query()->whereNull('deleted_at');
+
+        if ($search = $request->input('search')) {
+            $query->where('name', 'ilike', "%{$search}%");
+        }
+
+        if ($tag = $request->input('tag')) {
+            $query->whereJsonContains('tags', $tag);
+        }
+
+        $collections = $query->get();
+
+        $availableTags = $collections
+            ->flatMap(fn($c) => $c->tags ?? [])
+            ->unique()->sort()->values();
+
         return Inertia::render('Sop/Library/Collections', [
-            'collections' => EnsoCollection::all(),
-            'filters'     => $request->only(['search']),
+            'collections'   => $collections->map(fn($c) => [
+                'id'          => (string) $c->id,
+                'name'        => $c->name,
+                'description' => $c->description ?? '',
+                'tags'        => $c->tags ?? [],
+                'stages'      => [],
+                'gamesCount'  => 0,
+            ]),
+            'filters'       => $request->only(['search', 'tag']),
+            'availableTags' => $availableTags,
         ]);
     }
 
@@ -27,9 +51,10 @@ class CollectionsController extends Controller
         $availableGames = EnsoGame::whereNotIn('id', $collection->games->pluck('id'))
             ->get()
             ->map(fn($game) => [
-                'id'       => $game->id,
-                'name'     => $game->name,
-                'iconType' => $game->category ?? 'box',
+                'id'    => $game->id,
+                'name'  => $game->name,
+                'icon'  => $game->icon,
+                'color' => $game->color,
             ]);
 
         return Inertia::render('Sop/Library/CollectionForm', [
@@ -38,12 +63,13 @@ class CollectionsController extends Controller
                 'name'        => $collection->name,
                 'description' => $collection->description,
                 'dueDate'     => $collection->due_date?->format('Y-m-d\TH:i'),
+                'tags'        => $collection->tags ?? [],
                 'groups'      => $collection->groups->map(fn($g) => ['id' => (string) $g->id, 'name' => $g->name])->values()->toArray(),
-                'tags'        => [],
                 'games'       => $collection->games->map(fn($g) => [
                     'id'        => (string) $g->id,
                     'name'      => $g->name,
-                    'iconType'  => $g->category ?? 'box',
+                    'icon'      => $g->icon,
+                    'color'     => $g->color,
                     'riskRules' => json_decode($g->pivot->risk_rules ?? '[]', true) ?? [],
                     'xp'        => $g->pivot->xp,
                 ]),
@@ -60,6 +86,8 @@ class CollectionsController extends Controller
             'name'                              => 'required|string|max:255',
             'description'                       => 'nullable|string',
             'dueDate'                           => 'nullable|date',
+            'tags'                              => 'nullable|array',
+            'tags.*'                            => 'string|max:50',
             'groups'                            => 'array',
             'groups.*.id'                       => 'required|exists:enso_groups,id',
             'games'                             => 'array',
@@ -78,6 +106,7 @@ class CollectionsController extends Controller
                 'name'        => $validate['name'],
                 'description' => $validate['description'],
                 'due_date'    => $validate['dueDate'] ?? null,
+                'tags'        => $validate['tags'] ?? [],
             ]);
 
             $groupIds = collect($validate['groups'] ?? [])->pluck('id');
@@ -99,8 +128,8 @@ class CollectionsController extends Controller
     public function create()
     {
         return Inertia::render('Sop/Library/CollectionForm', [
-            'availableGames' => EnsoGame::select('id', 'name')->get()
-                ->map(fn($g) => ['id' => $g->id, 'name' => $g->name, 'iconType' => 'box']),
+            'availableGames' => EnsoGame::select('id', 'name', 'icon', 'color')->get()
+                ->map(fn($g) => ['id' => $g->id, 'name' => $g->name, 'icon' => $g->icon, 'color' => $g->color]),
         ]);
     }
 
@@ -110,6 +139,8 @@ class CollectionsController extends Controller
             'name'                              => 'required|string|max:255',
             'description'                       => 'nullable|string',
             'dueDate'                           => 'nullable|date',
+            'tags'                              => 'nullable|array',
+            'tags.*'                            => 'string|max:50',
             'groups'                            => 'array',
             'groups.*.id'                       => 'required|exists:enso_groups,id',
             'games'                             => 'array',
@@ -128,6 +159,7 @@ class CollectionsController extends Controller
                 'name'        => $data['name'],
                 'description' => $data['description'],
                 'due_date'    => $data['dueDate'] ?? null,
+                'tags'        => $data['tags'] ?? [],
             ]);
 
             $groupIds = collect($data['groups'] ?? [])->pluck('id');
