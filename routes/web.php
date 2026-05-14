@@ -2,7 +2,11 @@
 
 use App\Http\Controllers\Admin\CollectionsController as AdminCollectionsController;
 use App\Http\Controllers\Admin\GamesController as AdminGamesController;
+use App\Http\Controllers\Admin\StudentReportController as AdminStudentReportController;
+use App\Http\Controllers\Api\GameSessionsController as ApiGameSessionsController;
 use App\Http\Controllers\Sop\CalendarController;
+use App\Http\Controllers\Sop\StudentReportController as SopStudentReportController;
+use App\Http\Controllers\Teacher\StudentReportController as TeacherStudentReportController;
 use App\Http\Controllers\Sop\CollectionsController as SopCollectionsController;
 use App\Http\Controllers\Sop\GamesController as SopGamesController;
 use App\Http\Controllers\Teacher\CollectionsController as TeacherCollectionsController;
@@ -25,9 +29,11 @@ use App\Http\Controllers\Student\GamesController as StudentGamesController;
 use App\Http\Controllers\Student\MoodController as StudentMoodController;
 use App\Http\Controllers\Teacher\ClassesController as TeacherClassesController;
 use App\Http\Controllers\Teacher\StudentsController as TeacherStudentsController;
+use App\Models\EnsoFile;
 use App\Models\EnsoGame;
 use App\Models\EnsoUser;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 
@@ -58,6 +64,17 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', fn() => Inertia::render('Dashboard'))->name('dashboard');
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    Route::get('/files/tracking/{fileId}', function (string $fileId) {
+        $file     = EnsoFile::where('table_name', 'enso_sop_tracking')->findOrFail($fileId);
+        $tracking = \App\Models\EnsoSopTracking::with('ensoUser')->find($file->fk_id);
+        $ext      = pathinfo($file->name, PATHINFO_EXTENSION);
+        $date     = $tracking?->tracking_date?->format('Y-m-d') ?? '';
+        $student  = $tracking?->ensoUser?->fullName() ?? '';
+        $title    = trim("Seguimiento {$date} - {$student}") ?: $file->name;
+        abort_unless(Storage::disk('public')->exists($file->path), 404);
+        return Storage::disk('public')->response($file->path, "{$title}.{$ext}");
+    })->name('files.tracking.download');
 });
 
 // ─── Admin ────────────────────────────────────────────────────────────────────
@@ -99,6 +116,15 @@ Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin', 'slug
         Route::delete('/{id}', [RolesController::class, 'destroySlug'])->name('destroy');
     });
 
+    Route::prefix('/users/{id}/report')->name('users.report.')->middleware('slug:users.manage')->group(function () {
+        Route::get('/',                           [AdminStudentReportController::class, 'show'])->name('show');
+        Route::get('/trackings/create',           [AdminStudentReportController::class, 'createTracking'])->name('trackings.create');
+        Route::post('/trackings',                 [AdminStudentReportController::class, 'storeTracking'])->name('trackings.store');
+        Route::put('/trackings/{trackingId}',                      [AdminStudentReportController::class, 'updateTracking'])->name('trackings.update');
+        Route::delete('/trackings/{trackingId}',                   [AdminStudentReportController::class, 'destroyTracking'])->name('trackings.destroy');
+        Route::delete('/trackings/{trackingId}/files/{fileId}',    [AdminStudentReportController::class, 'destroyFile'])->name('trackings.files.destroy');
+    });
+
     Route::prefix('/exercises')->name('exercises.')->middleware('slug:exercises.manage')->group(function () {
         Route::get('/', [AdminGamesController::class, 'index'])->name('index');
         Route::put('/{id}', [AdminGamesController::class, 'update'])->name('update');
@@ -127,9 +153,19 @@ Route::prefix('/sop')->name('sop.')->middleware(['auth', 'role:sop', 'slug:dashb
 
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar');
 
+    Route::prefix('/students/{id}/report')->name('students.report.')->middleware('slug:support.manage')->group(function () {
+        Route::get('/',                          [SopStudentReportController::class, 'show'])->name('show');
+        Route::get('/trackings/create',          [SopStudentReportController::class, 'createTracking'])->name('trackings.create');
+        Route::post('/trackings',                [SopStudentReportController::class, 'storeTracking'])->name('trackings.store');
+        Route::put('/trackings/{trackingId}',                     [SopStudentReportController::class, 'updateTracking'])->name('trackings.update');
+        Route::delete('/trackings/{trackingId}',                  [SopStudentReportController::class, 'destroyTracking'])->name('trackings.destroy');
+        Route::delete('/trackings/{trackingId}/files/{fileId}',   [SopStudentReportController::class, 'destroyFile'])->name('trackings.files.destroy');
+    });
+
     Route::prefix('/cases')->name('cases.')->middleware('slug:support.manage')->group(function () {
         Route::get('/students', [SopStudentsController::class, 'index'])->name('students');
         Route::get('/groups',              [SopGroupsController::class, 'index']  )->name('groups');
+        Route::get('/groups/create',       [SopGroupsController::class, 'create'] )->name('groups.create');
         Route::post('/groups',             [SopGroupsController::class, 'store']  )->name('groups.store');
         Route::put('/groups/{id}',         [SopGroupsController::class, 'update'] )->name('groups.update');
         Route::delete('/groups/{id}',      [SopGroupsController::class, 'destroy'])->name('groups.destroy');
@@ -172,6 +208,10 @@ Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher',
 
 
 
+    Route::get('/students/{id}/report', [TeacherStudentReportController::class, 'show'])
+        ->middleware('slug:students.view')
+        ->name('students.report');
+
     Route::prefix('/exercises')->name('exercises.')->middleware('slug:exercises.view')->group(function () {
         Route::get('/', [TeacherGamesController::class, 'index'])->name('index');
     });
@@ -208,13 +248,6 @@ Route::prefix('/family')->name('family.')->middleware(['auth', 'role:tutor', 'sl
     ]))->name('dashboard');
 });
 
-// ─── Correo interno (admin, sop, teacher, tutor) ──────────────────────────────
-
-Route::middleware(['auth', 'slug:mail.access'])->group(function () {
-    Route::get('/inbox', fn() => Inertia::render('Shared/Inbox', [
-        'messages' => [],
-    ]))->name('inbox');
-});
 
 // ─── API JSON (SlideOvers y búsquedas) ───────────────────────────────────────
 
@@ -237,6 +270,9 @@ Route::prefix('/api')->name('api.')->middleware(['auth'])->group(function () {
 
     // Resultado de juego (JSON — usado por Play.tsx en modo componente React)
     Route::post('/games/{collectionGameId}/result', [ApiGamesController::class, 'result'])->name('games.result');
+
+    // Sesiones de juego
+    Route::patch('/game-sessions/{sessionId}/is-valid', [ApiGameSessionsController::class, 'toggleValidity'])->name('game-sessions.toggle-validity');
 
     Route::post('/appointments', [CalendarController::class, 'store']);
     Route::put('/appointments/{id}', [CalendarController::class, 'update']);

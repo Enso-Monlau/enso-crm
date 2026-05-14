@@ -203,7 +203,6 @@ class UsersController extends Controller
     public function destroy(string $id)
     {
         EnsoUser::findOrFail($id)->delete();
-        return redirect('/admin/users');
     }
 
     protected function paginationMeta($paginator): array

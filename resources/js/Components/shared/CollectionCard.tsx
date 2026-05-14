@@ -10,7 +10,6 @@ interface CollectionCardProps {
   
   onPlay?: () => void;
   onEdit?: () => void;
-  onDelete?: () => void;
   viewOnly?: boolean;
 
   className?: string;
@@ -22,7 +21,6 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
   icon = <Library size={48} />,
   onPlay,
   onEdit,
-  onDelete,
   viewOnly = false,
   className = ''
 }) => {
@@ -50,15 +48,7 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
       </div>
 
       <div className="w-full flex justify-end gap-2 pt-2 mt-auto">
-        {onDelete && (
-          <Button
-            variant="danger-icon"
-            icon={<Trash2 size={16} />}
-            onClick={onDelete}
-            aria-label="Borrar colección"
-          />
-        )}
-        
+
         {onEdit && (
           <Button
             variant="secondary"

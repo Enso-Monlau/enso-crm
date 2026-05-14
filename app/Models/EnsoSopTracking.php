@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\EnsoFile;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class EnsoSopTracking extends Model
@@ -25,8 +27,15 @@ class EnsoSopTracking extends Model
 
     public $timestamps = true;
 
-    public function ensoUser(): BelongsTo{
+    public function ensoUser(): BelongsTo
+    {
         return $this->belongsTo(EnsoUser::class, 'student_id');
     }
 
+    public function files(): HasMany
+    {
+        return $this->hasMany(EnsoFile::class, 'fk_id')
+            ->where('table_name', 'enso_sop_tracking')
+            ->whereNull('deleted_at');
+    }
 }

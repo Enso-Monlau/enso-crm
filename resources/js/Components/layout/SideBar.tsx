@@ -63,7 +63,7 @@ const getNavItems = (role?: Role): NavItem[] => {
                         { name: "Colecciones", path: "/admin/collections" },
                     ],
                 },
-                { name: "Inbox", path: "/inbox", icon: Inbox },
+               
                 { name: "Settings", path: "/settings", icon: Settings },
             ];
         case "sop":
@@ -86,7 +86,7 @@ const getNavItems = (role?: Role): NavItem[] => {
                         { name: "Colecciones", path: "/sop/collections" },
                     ],
                 },
-                { name: "Inbox", path: "/inbox", icon: Inbox },
+               
             ];
         case "teacher":
             return [
@@ -107,7 +107,7 @@ const getNavItems = (role?: Role): NavItem[] => {
                         { name: "Colecciones", path: "/teacher/collections" },
                     ],
                 },
-                { name: "Inbox", path: "/inbox", icon: Inbox },
+               
             ];
         default:
             return [];

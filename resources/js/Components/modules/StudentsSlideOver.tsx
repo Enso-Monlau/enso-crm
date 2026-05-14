@@ -62,6 +62,7 @@ interface StudentSlideOverProps {
     familyRelations: FamilyRelation[];
     canAddTracking?: boolean;
     showTrackingTab?: boolean;
+    showFilesTab?: boolean;
     canManageCollections?: boolean;
     onAddTracking?: (notes: string) => void;
     onDeleteFile?: (fileId: string) => void;
@@ -165,7 +166,7 @@ function CollectionSearch({ onPick, excludeIds = [] }: { onPick: (c: CollectionE
 
 export const StudentSlideOver: React.FC<StudentSlideOverProps> = ({
     isOpen, onClose, student, trackingEntries, files, familyRelations,
-    canAddTracking = false, showTrackingTab = true,
+    canAddTracking = false, showTrackingTab = true, showFilesTab = true,
     canManageCollections = false, onAddTracking, onDeleteFile, onSaveCollections,
 }) => {
     const [activeTab, setActiveTab]             = useState<StudentTab>('info');
@@ -224,8 +225,8 @@ export const StudentSlideOver: React.FC<StudentSlideOverProps> = ({
 
     const tabs = [
         { label: 'Info',          value: 'info'        },
-        ...(showTrackingTab ? [{ label: 'Seguimiento', value: 'tracking' }] : []),
-        { label: 'Archivos',      value: 'files'       },
+        ...(showTrackingTab ? [{ label: 'Seguimiento', value: 'tracking'     }] : []),
+        ...(showFilesTab    ? [{ label: 'Archivos',    value: 'files'        }] : []),
         { label: 'Familia',       value: 'family'      },
         { label: 'Colecciones',   value: 'collections' },
     ];

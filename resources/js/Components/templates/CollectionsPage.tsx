@@ -29,13 +29,12 @@ export interface CollectionsPageProps {
     availableTags?: string[];
     baseUrl: string;
     canCreate?: boolean;
-    canDelete?: boolean;
     canEdit?: boolean;
 }
 
 // ─── Template ─────────────────────────────────────────────────────────────────
 
-export default function CollectionsPage({ collections, filters, availableTags = [], baseUrl, canCreate = true, canDelete = true, canEdit = true }: CollectionsPageProps) {
+export default function CollectionsPage({ collections, filters, availableTags = [], baseUrl, canCreate = true, canEdit = true }: CollectionsPageProps) {
     const [search, setSearch] = useState(filters.search ?? '');
 
     const applyFilter = (params: Record<string, string>) => {
@@ -43,10 +42,6 @@ export default function CollectionsPage({ collections, filters, availableTags = 
             preserveState: true,
             replace: true,
         });
-    };
-
-    const handleDelete = (id: string) => {
-        router.delete(`${baseUrl}/collections/${id}`, { preserveScroll: true });
     };
 
     return (
@@ -105,7 +100,6 @@ export default function CollectionsPage({ collections, filters, availableTags = 
                                 description={col.description}
                                 icon={<Library size={48} />}
                                 onEdit={() => router.visit(`${baseUrl}/collections/${col.id}/edit`)}
-                                onDelete={canDelete ? () => handleDelete(col.id) : undefined}
                                 viewOnly={!canEdit}
                                 onPlay={() => {}}
                             />
