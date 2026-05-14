@@ -70,7 +70,8 @@ class UsersController extends Controller
             'name'   => 'required|string|max:50',
             'email'  => 'required|email|unique:enso_users,email',
             'roleId' => 'required|exists:enso_roles,name',
-            'status' => 'sometimes|in:active,inactive',
+            'last_name_1' => 'string',
+            'last_name_2' => 'string',
         ]);
 
         DB::transaction(function () use ($data) {
@@ -78,7 +79,6 @@ class UsersController extends Controller
                 'name'     => $data['name'],
                 'email'    => $data['email'],
                 'source'   => 'local',
-                'password' => Hash::make(Str::random(16)),
             ]);
 
             $role = EnsoRole::where('name', $data['roleId'])->firstOrFail();

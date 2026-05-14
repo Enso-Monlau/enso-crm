@@ -23,10 +23,13 @@
                 $table->text('phone_number')->nullable();
                 $table->string('activation_token')->nullable();
                 $table->timestamp('activation_expires_at', 0)->nullable();
-                $table->boolean('is_active')->default(false);
+                $table->string('status')->default('pending');
                 $table->timestamps(0);
                 $table->softDeletes('deleted_at', 0);
             });
+
+           DB::statement("ALTER TABLE enso_users ADD CONSTRAINT chk_status_values CHECK (status IN ('active', 'pending', 'inactive'))");
+
         }
 
         /**

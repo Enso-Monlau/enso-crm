@@ -66,7 +66,7 @@ class EnsoDevDataSeeder extends Seeder
                     'name'        => $data['name'],
                     'last_name_1' => $data['last_name_1'],
                     'password'    => Hash::make('password'),
-                    'is_active'   => true,
+                    'status'      => 'active',
                 ]
             );
 

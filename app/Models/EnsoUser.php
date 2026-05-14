@@ -27,7 +27,7 @@ class EnsoUser extends Authenticatable
         'phone_number',
         'activation_tokem',
         'activation_expires_at',
-        'is_active'
+        'status'
     ];
 
     public $timestamps = true;

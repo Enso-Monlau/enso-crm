@@ -16,7 +16,7 @@ class ActivationService
 
         $user->activation_token = Str::random(64);
         $user->activation_expires_at = now()->addHours(48);
-        $user->is_active = false;
+        $user->status = 'pending';
 
         $user->save();
 
