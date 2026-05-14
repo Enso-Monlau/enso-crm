@@ -26,6 +26,7 @@ class EnsoUsersSeeder extends Seeder
                     'source'   => 'local',
                     'name'     => $data['name'],
                     'password' => Hash::make('password'),
+                    'is_active'=> true,
                 ]
             );
 

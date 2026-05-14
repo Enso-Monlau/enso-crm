@@ -21,7 +21,9 @@
                 $table->string('last_name_1', 50)->nullable();
                 $table->string('last_name_2', 50)->nullable();
                 $table->text('phone_number')->nullable();
-                $table->text('dni')->nullable()->unique('uk_enso_users_dni');
+                $table->string('activation_token')->nullable();
+                $table->timestamp('activation_expires_at', 0)->nullable();
+                $table->boolean('is_active')->default(false);
                 $table->timestamps(0);
                 $table->softDeletes('deleted_at', 0);
             });

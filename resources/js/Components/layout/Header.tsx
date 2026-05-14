@@ -180,8 +180,8 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         );
     }
 
-    // ─── Alumno / Tutor ───────────────────────────────────────────────────────────
-    if (user?.role === 'student' || user?.role === 'tutor') {
+    // ─── Alumno  ───────────────────────────────────────────────────────────
+    if (user?.role === 'student') {
         return (
             <header className="h-20 bg-bg-card border-b border-border-line flex items-center justify-between px-8 sticky top-0 z-50 shadow-sm font-sans">
                 <div className="flex items-center gap-10">
@@ -214,6 +214,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                         />
                         <p className="text-text-main text-sm">
                             Hola, <span className="font-bold">{user?.name}</span>
+                            <span>{user?.email}</span>
                         </p>
                     </button>
                     {dropdownOpen && <LogoutDropdown />}
@@ -223,6 +224,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     }
 
     // ─── Familia ──────────────────────────────────────────────────────────────────
+    if (user?.role === 'tutor') {
     return (
         <header className="h-20 bg-bg-card border-b border-border-line flex items-center justify-between px-8 sticky top-0 z-50 shadow-sm font-sans">
             <div className="flex items-center gap-10">
@@ -253,4 +255,5 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
             </div>
         </header>
     );
+}
 };

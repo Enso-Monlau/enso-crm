@@ -38,8 +38,9 @@ class MicrosoftAuthController extends Controller
         // Step 2: Upsert enso_users (source='ad')
         $user = EnsoUser::updateOrCreate(
             ['email' => $email],
-            ['source' => 'ad', 'external_user_id' => $externalId]
+            ['source' => 'ad', 'external_user_id' => $externalId, 'is_active' => true]
         );
+        
 
         // Si el external_user_id se ha resuelto ahora pero antes era null, actualizar
         if (!$user->external_user_id && $externalId) {
