@@ -82,6 +82,7 @@ export default function MyStudents({ students, pagination, filters }: Props) {
                         users={students}
                         role="teacher"
                         onView={handleViewStudent}
+                        onReport={(id) => router.get(`/teacher/students/${id}/report`)}
                     />
                     <Pagination
                         currentPage={pagination.currentPage}
@@ -101,6 +102,8 @@ export default function MyStudents({ students, pagination, filters }: Props) {
                     files={detail.files}
                     familyRelations={detail.familyRelations}
                     canAddTracking={false}
+                    showTrackingTab={false}
+                    showFilesTab={false}
                 />
             )}
         </MainLayout>

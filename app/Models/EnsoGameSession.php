@@ -16,11 +16,13 @@ class EnsoGameSession extends Model
         'student_id',
         'data',
         'played_at',
+        'is_valid',
     ];
 
     protected $casts = [
         'data'      => 'array',
         'played_at' => 'datetime',
+        'is_valid'  => 'boolean',
     ];
 
     public function collectionGame(): BelongsTo

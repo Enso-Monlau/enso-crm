@@ -1,13 +1,11 @@
 import React from 'react';
-import { EventBadge, EventTheme } from '../ui/EventBadge';
+import { EventBadge } from '../ui/EventBadge';
 
 export interface CalendarEvent {
   id: string | number;
   time?: string;
   label: string;
-  theme?: EventTheme;
   type?: 'appointment' | 'collection';
-  // Full appointment data for click-to-edit
   startDate?: string;
   startTime?: string;
   endDate?: string;
@@ -67,7 +65,7 @@ export const CalendarDay: React.FC<CalendarDayProps> = ({
               key={event.id}
               time={event.time}
               label={event.label}
-              theme={event.theme ?? (event.type === 'appointment' ? 'brand' : 'gray')}
+              theme={event.type === 'appointment' ? 'brand' : 'gray'}
               type={event.type}
               onClick={
                 onEventClick
