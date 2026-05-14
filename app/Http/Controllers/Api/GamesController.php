@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoCollectionGame;
 use App\Models\EnsoGameSession;
+use App\Services\RiskCalculatorService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -38,6 +39,8 @@ class GamesController extends Controller
             ],
             'played_at' => now(),
         ]);
+
+        (new RiskCalculatorService())->compute(Auth::id());
 
         return response()->json(['sessionId' => $session->id]);
     }

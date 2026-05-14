@@ -17,11 +17,13 @@ class EnsoCollection extends Model
         'name',
         'description',
         'due_date',
+        'tags',
     ];
 
     public $timestamps = true;
     protected $casts = [
         'due_date' => 'datetime',
+        'tags'     => 'array',
     ];
 
     // Grupos asignados a esta colección (tabla pivot enso_collections_groups)
@@ -51,7 +53,7 @@ class EnsoCollection extends Model
             'enso_collections_games',
             'collection_id',
             'game_id'
-        )->withPivot(['id', 'min_errors', 'max_errors', 'min_time', 'max_time'])
+        )->withPivot(['id', 'risk_rules', 'xp'])
             ->withTimestamps();
     }
 
@@ -59,5 +61,11 @@ class EnsoCollection extends Model
     {
         return $this->hasMany(EnsoTagRelations::class, 'fk_id', 'id')
             ->where('table_name', 'collections');
+    }
+
+    public function students(): BelongsToMany
+    {
+        return $this->belongsToMany(EnsoUser::class, 'enso_users_collections', 'collection_id', 'user_id')
+            ->withTimestamps();
     }
 }

@@ -2,9 +2,9 @@ import React, { useState, useRef, useEffect } from "react";
 import { Link, usePage } from "@inertiajs/react";
 import {
     Menu, Bell, Rocket, Heart, LogOut,
-    CircleHelp, ChevronDown, UserCircle
+    CircleHelp, ChevronDown, UserCircle, CalendarClock
 } from "lucide-react";
-import { PageProps } from "../../types";
+import { PageProps, UpcomingNotification } from "../../types";
 import { Logo } from "../ui/Logo";
 import { Avatar } from "../ui/Avatar";
 
@@ -14,21 +14,24 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     const { url, props } = usePage<PageProps>();
-    // const { user } = props.auth;
-
     const user = props.auth?.user;
 
-    if (!user) {
-        return null; // o un header minimal si quieres
-    }
+    if (!user) return null;
 
-    const [dropdownOpen, setDropdownOpen] = useState(false);
+    const notifications: UpcomingNotification[] = (props.upcomingNotifications as UpcomingNotification[]) ?? [];
+
+    const [dropdownOpen, setDropdownOpen]   = useState(false);
+    const [notifOpen,    setNotifOpen]      = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
+    const notifRef    = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
             if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
                 setDropdownOpen(false);
+            }
+            if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+                setNotifOpen(false);
             }
         };
         document.addEventListener('mousedown', handleClickOutside);
@@ -48,7 +51,6 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         return 'Panel de Control';
     };
 
-    // ─── Dropdown de logout reutilizable ─────────────────────────────────────────
     const LogoutDropdown = () => (
         <div className="absolute right-0 top-12 w-56 bg-bg-card rounded-lg border border-border-line shadow-lg z-50 overflow-hidden">
             <div className="px-4 py-3 border-b border-border-line">
@@ -69,12 +71,41 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         </div>
     );
 
-    // ─── Roles profesionales: admin, sop, teacher, gestor ────────────────────────
+    const NotifDropdown = () => (
+        <div className="absolute right-0 top-10 w-72 bg-bg-card rounded-lg border border-border-line shadow-lg z-50 overflow-hidden">
+            <div className="px-4 py-3 border-b border-border-line flex items-center justify-between">
+                <p className="text-sm font-bold text-text-main">Próximas sesiones</p>
+                {notifications.length > 0 && (
+                    <span className="text-xs font-semibold bg-brand-surface text-brand-primary px-2 py-0.5 rounded-full">
+                        {notifications.length}
+                    </span>
+                )}
+            </div>
+            {notifications.length === 0 ? (
+                <div className="px-4 py-4 text-sm text-text-muted italic text-center">
+                    Sin sesiones en los próximos 7 días
+                </div>
+            ) : (
+                <div className="py-1">
+                    {notifications.map((n) => (
+                        <div key={n.id} className="flex items-start gap-3 px-4 py-2.5 hover:bg-bg-app transition-colors">
+                            <CalendarClock size={14} className="text-brand-primary mt-0.5 shrink-0" />
+                            <div className="min-w-0">
+                                <p className="text-sm font-medium text-text-main truncate">{n.title}</p>
+                                <p className="text-xs text-text-muted capitalize">{n.dateLabel}</p>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+
+    // ─── Roles profesionales ──────────────────────────────────────────────────────
     if (user?.role === 'admin' || user?.role === 'sop' || user?.role === 'teacher') {
         return (
             <header className="h-16 shrink-0 bg-bg-card/90 backdrop-blur-md border-b border-border-line flex items-center justify-between px-6 sticky top-0 z-20 shadow-sm font-sans transition-all">
 
-                {/* Izquierda */}
                 <div className="flex items-center gap-4 flex-1">
                     <button
                         onClick={onToggleSidebar}
@@ -83,7 +114,6 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                         <Menu className="w-5 h-5" />
                     </button>
 
-                    {/* Título de página — sop, teacher, gestor */}
                     {(user?.role === 'sop' || user?.role === 'teacher') && (
                         <span className="hidden md:block text-sm text-text-muted font-medium">
                             {getPageTitle(url)}
@@ -91,12 +121,32 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                     )}
                 </div>
 
-                {/* Derecha */}
                 <div className="flex items-center gap-5">
                     <div className="flex items-center gap-4 text-text-main">
-                        <button className="p-2 rounded-full hover:text-brand-primary transition-all duration-200">
-                            <Bell className="w-5 h-5" />
-                        </button>
+
+                        {/* Bell — only for sop/teacher (upcomingNotifications is shared only for them) */}
+                        {(user?.role === 'sop' || user?.role === 'teacher') && (
+                            <div className="relative" ref={notifRef}>
+                                <button
+                                    onClick={() => setNotifOpen(!notifOpen)}
+                                    className="p-2 rounded-full hover:text-brand-primary transition-all duration-200 relative"
+                                    aria-label="Notificaciones"
+                                >
+                                    <Bell className="w-5 h-5" />
+                                    {notifications.length > 0 && (
+                                        <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-state-error rounded-full" />
+                                    )}
+                                </button>
+                                {notifOpen && <NotifDropdown />}
+                            </div>
+                        )}
+
+                        {user?.role === 'admin' && (
+                            <button className="p-2 rounded-full hover:text-brand-primary transition-all duration-200">
+                                <Bell className="w-5 h-5" />
+                            </button>
+                        )}
+
                         <div className="w-px h-4 bg-border-line" />
                         <button className="p-2 rounded-full hover:text-brand-primary transition-all duration-200">
                             <CircleHelp className="w-5 h-5" />
@@ -130,43 +180,43 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         );
     }
 
-    // ─── Alumn ────────────────────────────────────────────────────────────────────
-    if (user?.role === 'student' || user?.role === "tutor") {
+    // ─── Alumno / Tutor ───────────────────────────────────────────────────────────
+    if (user?.role === 'student' || user?.role === 'tutor') {
         return (
-            <header className="h-20 bg-bg-card border-b border-indigo-100 flex items-center justify-between px-8 sticky top-0 z-50 shadow-md font-sans">
+            <header className="h-20 bg-bg-card border-b border-border-line flex items-center justify-between px-8 sticky top-0 z-50 shadow-sm font-sans">
                 <div className="flex items-center gap-10">
                     <Logo className="h-10 text-brand-primary" />
                     <nav className="flex items-center gap-8">
-                        <Link href="/student/dashboard" className="flex items-center gap-2 text-text-body hover:text-brand-primary transition-colors font-medium">
+                        <Link
+                            href="/student/dashboard"
+                            className="flex items-center gap-2 text-text-body hover:text-brand-primary transition-colors font-medium"
+                        >
                             <Rocket className="w-4 h-4" /> Inicio
                         </Link>
-                        <Link href="/student/my-space" className="flex items-center gap-2 text-text-body hover:text-brand-primary transition-colors font-medium">
+                        <Link
+                            href="/student/my-space"
+                            className="flex items-center gap-2 text-text-body hover:text-brand-primary transition-colors font-medium"
+                        >
                             <Heart className="w-4 h-4" /> Mi espacio
                         </Link>
                     </nav>
                 </div>
 
-                <div className="flex items-center gap-6">
-                    <button className="text-text-muted hover:text-brand-primary transition-colors">
-                        <Bell className="w-5 h-5" />
+                <div className="relative" ref={dropdownRef}>
+                    <button
+                        onClick={() => setDropdownOpen(!dropdownOpen)}
+                        className="flex items-center gap-3 group"
+                    >
+                        <Avatar
+                            name={user?.name}
+                            size="sm"
+                            className="bg-brand-surface text-brand-primary group-hover:scale-105 transition-transform"
+                        />
+                        <p className="text-text-main text-sm">
+                            Hola, <span className="font-bold">{user?.name}</span>
+                        </p>
                     </button>
-                    <div className="w-px h-6 bg-border-line" />
-                    <div className="relative" ref={dropdownRef}>
-                        <button
-                            onClick={() => setDropdownOpen(!dropdownOpen)}
-                            className="flex items-center gap-3 group"
-                        >
-                            <Avatar
-                                name={user?.name}
-                                size="sm"
-                                className="bg-brand-surface text-brand-primary group-hover:scale-105 transition-transform"
-                            />
-                            <p className="text-text-main text-sm">
-                                Hola, <span className="font-bold">{user?.name}</span>
-                            </p>
-                        </button>
-                        {dropdownOpen && <LogoutDropdown />}
-                    </div>
+                    {dropdownOpen && <LogoutDropdown />}
                 </div>
             </header>
         );

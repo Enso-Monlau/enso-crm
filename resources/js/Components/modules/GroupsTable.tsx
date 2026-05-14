@@ -11,6 +11,8 @@ export interface GroupData {
     source?: 'local' | 'ad';
     tutorName?: string;
     studentsCount?: number;
+    roleName?: string;
+    isMine?: boolean;
     risk?: { low: number; high: number; medium: number };
     climate?: 'sunny' | 'cloudy' | null;
 }
@@ -19,11 +21,10 @@ interface GroupsTableProps {
     groups: GroupData[];
     role: 'admin' | 'edu' | 'sop';
     onEdit?: (id: string) => void;
-    onDelete?: (id: string) => void;
     onView?: (id: string) => void;
 }
 
-export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, onDelete, onView }) => {
+export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, onView }) => {
     const isAdmin = role === 'admin';
 
     return (
@@ -61,7 +62,18 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, 
                         )}
 
                         <TableCell className="font-bold text-text-main">
-                            {group.name}
+                            <div className="flex items-center gap-2 flex-wrap">
+                                {group.name}
+                                {group.roleName && (
+                                    <Badge label={group.roleName} variant="gray" withDot={false} />
+                                )}
+                            </div>
+                            {group.isMine && (
+                                <span title="Grupo bajo tu gestión"
+                                    className="inline-block mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand-primary bg-brand-surface px-1.5 py-0.5 rounded-sm">
+                                    Mi grupo
+                                </span>
+                            )}
                         </TableCell>
 
                         {isAdmin ? (
@@ -102,20 +114,12 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, 
                         <TableCell>
                             <div className="flex items-center justify-end gap-2">
                                 {isAdmin ? (
-                                    <>
                                         <Button
                                             variant="icon-only"
                                             icon={<Pencil size={16} />}
                                             aria-label="Editar"
                                             onClick={() => onEdit?.(group.id)}
                                         />
-                                        <Button
-                                            variant="danger-icon-rounded"
-                                            icon={<Trash2 size={16} />}
-                                            aria-label="Eliminar"
-                                            onClick={() => onDelete?.(group.id)}
-                                        />
-                                    </>
                                 ) : (
                                     <Button
                                         variant="icon-only"

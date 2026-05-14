@@ -2,37 +2,20 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\EnsoAppointment;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
-    /**
-     * The root template that's loaded on the first page visit.
-     *
-     * @see https://inertiajs.com/server-side-setup#root-template
-     *
-     * @var string
-     */
     protected $rootView = 'app';
 
-    /**
-     * Determines the current asset version.
-     *
-     * @see https://inertiajs.com/asset-versioning
-     */
     public function version(Request $request): ?string
     {
         return parent::version($request);
     }
 
-    /**
-     * Define the props that are shared by default.
-     *
-     * @see https://inertiajs.com/shared-data
-     *
-     * @return array<string, mixed>
-     */
     public function share(Request $request): array
     {
         return [
@@ -46,6 +29,28 @@ class HandleInertiaRequests extends Middleware
                     'avatar_path' => null,
                 ] : null,
             ],
+            'upcomingNotifications' => function () use ($request) {
+                if (! $request->user()) return [];
+
+                $role = $request->user()->activeRole()?->name;
+                if (! in_array($role, ['sop', 'teacher'])) return [];
+
+                return EnsoAppointment::whereHas(
+                    'attendees',
+                    fn ($q) => $q->where('user_id', $request->user()->id)
+                )
+                    ->where('start_time', '>=', now())
+                    ->where('start_time', '<=', now()->addDays(7))
+                    ->orderBy('start_time')
+                    ->limit(5)
+                    ->get()
+                    ->map(fn ($a) => [
+                        'id'        => (string) $a->id,
+                        'title'     => $a->title,
+                        'dateLabel' => Carbon::parse($a->start_time)->isoFormat('ddd D MMM, HH:mm'),
+                    ])
+                    ->toArray();
+            },
         ];
     }
 }

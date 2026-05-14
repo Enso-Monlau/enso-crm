@@ -66,6 +66,18 @@ export default function Students({ students, pagination, filters, availableGroup
             });
     };
 
+    const handleSaveCollections = (collectionIds: string[]) => {
+        if (!detail) return;
+        fetch(`/api/students/${detail.student.id}/collections`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-XSRF-TOKEN': decodeURIComponent(document.cookie.split('; ').find(r => r.startsWith('XSRF-TOKEN='))?.split('=').slice(1).join('=') ?? ''),
+            },
+            body: JSON.stringify({ collectionIds }),
+        });
+    };
+
     const handleAddTracking = (notes: string) => {
         if (!detail) return;
         fetch(`/api/students/${detail.student.id}/tracking`, {
@@ -143,8 +155,10 @@ export default function Students({ students, pagination, filters, availableGroup
                     files={detail.files}
                     familyRelations={detail.familyRelations}
                     canAddTracking
+                    canManageCollections
                     showTrackingTab={false}
                     onAddTracking={handleAddTracking}
+                    onSaveCollections={handleSaveCollections}
                 />
             )}
         </MainLayout>

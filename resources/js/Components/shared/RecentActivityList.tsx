@@ -1,41 +1,28 @@
 import React, { useState } from 'react';
-import { SegmentedControl } from '../shared/SegmentedControl';
-
+import { Trophy } from 'lucide-react';
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
 export interface ActivityEntry {
     id: string;
     gameName: string;
-    subtitle: string;       // ej: "Hoy · nivel 3 completado"
-    points: number;
-    pointsVariant: 'complete' | 'partial' | 'incomplete'; // verde / amarillo / gris
-    dotColor: string;       // color hex del dot — coincide con el color del juego
+    subtitle: string;
+    xp?: number | null;
+    dotColor: string;
 }
 
 interface RecentActivityListProps {
-    weekEntries: ActivityEntry[];
-    monthEntries: ActivityEntry[];
+    entries?: ActivityEntry[];
     className?: string;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const pointsBadgeStyles: Record<ActivityEntry['pointsVariant'], string> = {
-    complete:   'bg-state-success-subtle text-state-success',
-    partial:    'bg-state-warning-subtle text-state-warning',
-    incomplete: 'bg-bg-app text-text-muted',
-};
-
 // ─── Componente ───────────────────────────────────────────────────────────────
 
 export const RecentActivityList: React.FC<RecentActivityListProps> = ({
-    weekEntries,
-    monthEntries,
+    entries = [],
     className = '',
 }) => {
-    const [period, setPeriod] = useState('week');
-
-    const entries = period === 'week' ? weekEntries : monthEntries;
 
     return (
         <div className={`w-full flex flex-col gap-4 ${className}`}>
@@ -45,14 +32,6 @@ export const RecentActivityList: React.FC<RecentActivityListProps> = ({
                 <h3 className="text-base font-semibold text-text-main font-sans">
                     Actividad reciente
                 </h3>
-                <SegmentedControl
-                    value={period}
-                    onChange={setPeriod}
-                    options={[
-                        { value: 'week',  label: 'Semana' },
-                        { value: 'month', label: 'Mes'    },
-                    ]}
-                />
             </div>
 
             {/* Lista */}
@@ -79,13 +58,13 @@ export const RecentActivityList: React.FC<RecentActivityListProps> = ({
                                 </span>
                             </div>
 
-                            {/* Puntos */}
-                            <span className={`
-                                text-sm font-bold font-sans px-3 py-1 rounded-full shrink-0
-                                ${pointsBadgeStyles[entry.pointsVariant]}
-                            `}>
-                                +{entry.points} pts
-                            </span>
+                            {/* XP o puntos */}
+                            {entry.xp != null && (
+                                <div className="flex items-center gap-1.5 text-brand-primary font-bold font-sans text-sm bg-white px-3 py-1 rounded-full shadow-sm">
+                                    <Trophy size={14} />
+                                    +{entry.xp} XP
+                                </div>
+                            )}
                         </div>
                     ))}
                 </div>

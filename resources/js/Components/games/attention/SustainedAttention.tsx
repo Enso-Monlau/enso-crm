@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Timer, Search, MousePointerClick } from 'lucide-react';
+import { Timer, Search, MousePointerClick, Trophy } from 'lucide-react';
 
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
+import { SustainedAttentionResult } from '../../../../schemas/gameSchemas';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -37,18 +38,18 @@ interface Ensayo {
   block: number;
 }
 
-interface GoNoGoProps {
-  onGameComplete: (result: unknown) => void;
+interface SustainedAttentionProps {
+  onGameComplete: (result: SustainedAttentionResult) => void;
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-export const SustainedAttention: React.FC<GoNoGoProps> = ({ onGameComplete }) => {
-  const [fase, setFase]             = useState<Fase>('instructions');
-  const [cuenta, setCuenta]         = useState(3);
+export const SustainedAttention: React.FC<SustainedAttentionProps> = ({ onGameComplete }) => {
+  const [fase, setFase]               = useState<Fase>('instructions');
+  const [cuenta, setCuenta]           = useState(3);
   const [letraActual, setLetraActual] = useState<string | null>(null);
-  const [feedback, setFeedback]     = useState<FeedbackType>(null);
-  const [timeLeft, setTimeLeft]     = useState(DURACION);
+  const [feedback, setFeedback]       = useState<FeedbackType>(null);
+  const [timeLeft, setTimeLeft]       = useState(DURACION);
 
   const ensayosRef       = useRef<Ensayo[]>([]);
   const ensayoActualRef  = useRef<{ letra: string; esObjetivo: boolean; inicio: number } | null>(null);
@@ -58,6 +59,7 @@ export const SustainedAttention: React.FC<GoNoGoProps> = ({ onGameComplete }) =>
   const tCuenta          = useRef<ReturnType<typeof setInterval> | null>(null);
   const timerRef         = useRef<ReturnType<typeof setInterval> | null>(null);
   const timeLeftRef      = useRef(DURACION);
+  const gameStartRef     = useRef<number>(0);
 
   // Cleanup on unmount
   useEffect(() => () => {
@@ -121,45 +123,46 @@ export const SustainedAttention: React.FC<GoNoGoProps> = ({ onGameComplete }) =>
       const slice = ensayos.slice(b * BLOQUE, (b + 1) * BLOQUE);
       const bRts  = slice.filter(e => e.responseTime).map(e => e.responseTime as number);
       return {
-        block:       b + 1,
-        hits:        slice.filter(e => e.isTarget && e.correct).length,
-        omissions:   slice.filter(e => e.errorType === 'omission').length,
-        commissions: slice.filter(e => e.errorType === 'commission').length,
-        avgRT:       bRts.length ? bRts.reduce((a, b) => a + b, 0) / bRts.length : null,
+        block:               b + 1,
+        hits:                slice.filter(e => e.isTarget && e.correct).length,
+        omissions:           slice.filter(e => e.errorType === 'omission').length,
+        commissions:         slice.filter(e => e.errorType === 'commission').length,
+        averageResponseTime: bRts.length ? bRts.reduce((a, b) => a + b, 0) / bRts.length : 0,
       };
     });
 
     setTimeout(() => {
       onGameComplete({
-        gameType: 'sustained-attention',
-        summary: {
-          totalAnswers:        ensayos.length,
-          correctAnswers:      aciertos,
-          incorrectAnswers:    omisiones + comisiones,
-          accuracy:            objetivos.length ? (aciertos / objetivos.length) * 100 : 0,
-          averageResponseTime: media,
-          fastestResponse:     rts.length ? Math.min(...rts) : 0,
-          slowestResponse:     rts.length ? Math.max(...rts) : 0,
-          omissionErrors:      omisiones,
-          commissionErrors:    comisiones,
-          omissionRate:        objetivos.length ? (omisiones / objetivos.length) * 100 : 0,
-          commissionRate:      (ensayos.length - objetivos.length) > 0
-            ? (comisiones / (ensayos.length - objetivos.length)) * 100 : 0,
-          responseVariability: std,
-          blockStats,
-        },
-        detailedResults: ensayos.map(e => ({
-          trialNumber:   e.trialNumber,
-          stimulus:      e.letter,
-          response:      e.responded ? 'press' : null,
-          correct:       e.correct,
-          responseTime:  e.responseTime,
-          timestamp:     e.timestamp,
-          stimulusType:  e.isTarget ? 'TARGET' : 'DISTRACTOR',
-          errorType:     e.errorType ?? undefined,
-          type:          e.errorType ?? (e.correct ? (e.isTarget ? 'hit' : 'correct_rejection') : 'unknown'),
-          round:         e.block,
-        })),
+        numErrors: omisiones + comisiones,
+        duration: Date.now() - gameStartRef.current,
+        detail: [
+          {
+            gameType:            'sustained-attention',
+            totalAnswers:        ensayos.length,
+            correctAnswers:      aciertos,
+            incorrectAnswers:    omisiones + comisiones,
+            accuracy:            objetivos.length ? (aciertos / objetivos.length) * 100 : 0,
+            averageResponseTime: media,
+            fastestResponse:     rts.length ? Math.min(...rts) : 0,
+            slowestResponse:     rts.length ? Math.max(...rts) : 0,
+            omissionErrors:      omisiones,
+            commissionErrors:    comisiones,
+            omissionRate:        objetivos.length ? (omisiones / objetivos.length) * 100 : 0,
+            commissionRate:      (ensayos.length - objetivos.length) > 0
+              ? (comisiones / (ensayos.length - objetivos.length)) * 100 : 0,
+            responseVariability: std,
+            blockStats,
+            detailedResults: ensayos.map(e => ({
+              trialNumber:  e.trialNumber,
+              stimulus:     e.letter,
+              response:     e.responded ? 'press' as const : null,
+              correct:      e.correct,
+              responseTime: e.responseTime,
+              timestamp:    e.timestamp,
+              block:        e.block,
+            })),
+          }
+        ],
       });
     }, 100);
   }
@@ -227,6 +230,7 @@ export const SustainedAttention: React.FC<GoNoGoProps> = ({ onGameComplete }) =>
 
   function iniciar() {
     ensayosRef.current = [];
+    gameStartRef.current = Date.now();
     setFase('countdown');
 
     let c = 3;
@@ -264,13 +268,14 @@ export const SustainedAttention: React.FC<GoNoGoProps> = ({ onGameComplete }) =>
         <div className="space-y-2">
           <h2 className="text-2xl font-bold text-text-main font-sans">Atención Sostenida</h2>
           <p className="text-text-body text-sm font-sans leading-relaxed">
-            Aparecerán letras una a una en la pantalla.{' '}
+            Verás letras aparecer una a una en la pantalla.{' '}
             <strong className="text-text-main">
-              Solo pulsa cuando veas la letra{' '}
+              Pulsa solo cuando veas la letra{' '}
               <span className="inline-block px-1.5 py-0.5 rounded bg-brand-surface text-brand-primary font-bold">
                 {LETRA_OBJETIVO}
               </span>
-            </strong>
+            </strong>.
+            Con todas las demás letras, no hagas nada y espera.
           </p>
         </div>
 
@@ -294,7 +299,7 @@ export const SustainedAttention: React.FC<GoNoGoProps> = ({ onGameComplete }) =>
             <div className="w-16 h-16 flex items-center justify-center rounded-xl bg-brand-surface border-2 border-brand-primary/30 text-4xl font-black font-mono text-brand-primary">
               {LETRA_OBJETIVO}
             </div>
-            <span className="text-xs text-text-body font-sans">← PULSA</span>
+            <span className="text-xs text-text-body font-sans font-semibold text-state-success">← ¡PULSA!</span>
           </div>
           <div className="flex flex-col items-center gap-2">
             <div className="w-16 h-16 flex items-center justify-center rounded-xl bg-bg-app border-2 border-dashed border-border-line text-4xl font-black font-mono text-text-muted">
@@ -352,7 +357,7 @@ export const SustainedAttention: React.FC<GoNoGoProps> = ({ onGameComplete }) =>
   if (fase === 'finished') {
     return (
       <div className="flex flex-col items-center justify-center gap-4 min-h-96 p-6">
-        <span className="text-5xl">🎉</span>
+        <Trophy className="w-14 h-14 text-brand-primary" />
         <h2 className="text-xl font-bold text-text-main font-sans">¡Prueba completada!</h2>
         <p className="text-text-muted text-sm font-sans">Procesando resultados…</p>
       </div>

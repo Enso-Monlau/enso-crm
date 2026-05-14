@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import {Angry, Meh, Smile, Laugh} from 'lucide-react'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -18,48 +19,12 @@ interface MoodSelectorProps {
 
 // ─── SVG Faces ───────────────────────────────────────────────────────────────
 
-const FaceBad = () => (
-    <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
-        <circle cx="13" cy="13" r="12" fill="#F2F0FF"/>
-        <circle cx="9.5" cy="11" r="1.5" fill="#5D44A6"/>
-        <circle cx="16.5" cy="11" r="1.5" fill="#5D44A6"/>
-        <path d="M9 17c1-2 7-2 8 0" stroke="#5D44A6" strokeWidth="1.5" strokeLinecap="round"/>
-    </svg>
-);
-
-const FaceRegular = () => (
-    <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
-        <circle cx="13" cy="13" r="12" fill="#F2F0FF"/>
-        <circle cx="9.5" cy="11" r="1.5" fill="#5D44A6"/>
-        <circle cx="16.5" cy="11" r="1.5" fill="#5D44A6"/>
-        <path d="M9.5 16.5h7" stroke="#5D44A6" strokeWidth="1.5" strokeLinecap="round"/>
-    </svg>
-);
-
-const FaceGood = () => (
-    <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
-        <circle cx="13" cy="13" r="12" fill="#F2F0FF"/>
-        <circle cx="9.5" cy="11" r="1.5" fill="#5D44A6"/>
-        <circle cx="16.5" cy="11" r="1.5" fill="#5D44A6"/>
-        <path d="M9 15c1 2.5 7 2.5 8 0" stroke="#5D44A6" strokeWidth="1.5" strokeLinecap="round"/>
-    </svg>
-);
-
-const FaceGreat = () => (
-    <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
-        <circle cx="13" cy="13" r="12" fill="#F2F0FF"/>
-        <circle cx="9.5" cy="10.5" r="1.5" fill="#5D44A6"/>
-        <circle cx="16.5" cy="10.5" r="1.5" fill="#5D44A6"/>
-        <path d="M8.5 14.5c1.5 4 7.5 4 9 0" stroke="#5D44A6" strokeWidth="1.5" strokeLinecap="round"/>
-        <path d="M10.5 9.5c.5-1 1.5-1.5 2.5-1.5s2 .5 2.5 1.5" stroke="#5D44A6" strokeWidth="1.2" strokeLinecap="round"/>
-    </svg>
-);
 
 const MOODS: MoodOption[] = [
-    { value: 'bad',     label: 'Mal',    face: <FaceBad />     },
-    { value: 'regular', label: 'Regular', face: <FaceRegular /> },
-    { value: 'good',    label: 'Bien',   face: <FaceGood />    },
-    { value: 'great',   label: 'Genial', face: <FaceGreat />   },
+    { value: 'bad',     label: 'Mal',    face: <Angry />     },
+    { value: 'regular', label: 'Regular', face: <Meh /> },
+    { value: 'good',    label: 'Bien',   face: <Smile />    },
+    { value: 'great',   label: 'Genial', face: <Laugh />   },
 ];
 
 // ─── Componente ───────────────────────────────────────────────────────────────
@@ -95,7 +60,7 @@ export const MoodSelector: React.FC<MoodSelectorProps> = ({
                                 }
                             `}
                         >
-                            <div className="w-11 h-11 rounded-full bg-brand-surface flex items-center justify-center">
+                            <div className="w-11 h-11 rounded-full bg-brand-surface text-brand-primary flex items-center justify-center">
                                 {mood.face}
                             </div>
                             <span className={`text-xs font-sans transition-colors ${

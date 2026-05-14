@@ -20,6 +20,7 @@ class StudentsController extends Controller
                 'ensoGroups',
                 'ensoSopTracking' => fn($q) => $q->latest('tracking_date')->limit(1),
                 'todayMood',
+                'studentMetric',
             ])
             ->whereHas('ensoRoleAssignations.role', fn($q) => $q->where('name', 'student'))
             ->whereHas('ensoGroups', fn($q) => $q->whereIn('enso_groups.id', $myGroupIds))
@@ -35,6 +36,10 @@ class StudentsController extends Controller
 
         if ($groupId = $request->input('group')) {
             $query->whereHas('ensoGroups', fn($q) => $q->where('enso_groups.id', $groupId));
+        }
+
+        if ($risk = $request->input('risk')) {
+            $query->whereHas('studentMetric', fn($q) => $q->where('risk_level', $risk));
         }
 
         $students = $query->orderByRaw("COALESCE(name,'') ASC")->paginate(10);
@@ -54,6 +59,7 @@ class StudentsController extends Controller
                 'source'      => $u->source,
                 'status'      => $u->deleted_at ? 'inactive' : 'active',
                 'group'       => $u->ensoGroups->first()?->name,
+                'risk'        => $u->studentMetric?->risk_level,
                 'mood'        => $u->todayMood?->mood,
                 'lastFollowUp'=> $u->ensoSopTracking->first()?->tracking_date?->toDateString(),
             ]),

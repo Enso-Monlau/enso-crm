@@ -39,12 +39,17 @@ class SearchController extends Controller
 
     public function groups(Request $request)
     {
-        $q = $request->input('q', '');
+        $q    = $request->input('q', '');
+        $role = $request->input('role');
 
-        $results = EnsoGroup::whereNull('deleted_at')
-            ->where('name', 'ilike', "%{$q}%")
-            ->limit(10)
-            ->get();
+        $query = EnsoGroup::whereNull('deleted_at')
+            ->where('name', 'ilike', "%{$q}%");
+
+        if ($role) {
+            $query->whereHas('roleAssignation.role', fn ($q2) => $q2->where('name', $role));
+        }
+
+        $results = $query->limit(10)->get();
 
         return response()->json(
             $results->map(fn ($g) => [
@@ -68,6 +73,25 @@ class SearchController extends Controller
                 'value' => (string) $g->id,
                 'label' => $g->name,
                 'meta'  => ['description' => $g->description ?? ''],
+            ])
+        );
+    }
+
+    public function collections(Request $request)
+    {
+        $q = $request->input('q', '');
+
+        $results = \App\Models\EnsoCollection::whereNull('deleted_at')
+            ->where('name', 'ilike', "%{$q}%")
+            ->orderBy('name')
+            ->limit(10)
+            ->get();
+
+        return response()->json(
+            $results->map(fn ($c) => [
+                'value' => (string) $c->id,
+                'label' => $c->name,
+                'meta'  => ['dueDate' => $c->due_date?->format('Y-m-d\TH:i')],
             ])
         );
     }

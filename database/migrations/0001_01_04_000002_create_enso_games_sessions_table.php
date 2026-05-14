@@ -18,7 +18,7 @@ return new class extends Migration
             $table->foreignId('student_id')
                 ->constrained('enso_users', 'id', 'fk_enso_games_sessions_student');
             $table->json('data');
-            $table->boolean('is_valid');
+            $table->boolean('is_valid')->default(true);
             $table->timestamp('played_at', 0);
         });
     }

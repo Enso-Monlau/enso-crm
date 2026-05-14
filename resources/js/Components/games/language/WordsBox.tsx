@@ -6,7 +6,8 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
 import { Tag } from '../../ui/Tag';
-import { Utensils, PawPrint, Palette, ArmchairIcon, Repeat, Target, Timer, CheckSquare, Folder } from 'lucide-react';
+import { Utensils, PawPrint, Palette, ArmchairIcon, Repeat, Target, Timer, CheckSquare, Folder, PartyPopper, Trophy } from 'lucide-react';
+import { WordsBoxResult } from '../../../../schemas/gameSchemas';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -43,7 +44,7 @@ interface GameSummary {
 }
 
 interface WordsBoxProps {
-  onGameComplete: (result: GameSummary) => void;
+onGameComplete: (result: WordsBoxResult) => void;
 }
 
 // ─── Category emoji map ───────────────────────────────────────────────────────
@@ -71,6 +72,7 @@ export const WordsBox: React.FC<WordsBoxProps> = ({ onGameComplete }) => {
   const palabrasRef     = useRef<string[]>([]);
   const categoriaRef    = useRef('');
   const seleccionadasRef= useRef<string[]>([]);
+  const gameStartRef    = useRef<number>(0);
 
   useEffect(() => { rondaRef.current        = ronda;           }, [ronda]);
   useEffect(() => { palabrasRef.current     = palabrasMostradas; }, [palabrasMostradas]);
@@ -123,6 +125,7 @@ export const WordsBox: React.FC<WordsBoxProps> = ({ onGameComplete }) => {
   const empezarJuego = () => {
     setRonda(0);
     setResultados([]);
+    gameStartRef.current = Date.now();
     setFase('jugando');
     nuevaRonda();
   };
@@ -162,14 +165,18 @@ export const WordsBox: React.FC<WordsBoxProps> = ({ onGameComplete }) => {
         setFase('fin');
         setTimeout(() => {
           onGameComplete({
-            gameType: 'wordsbox',
-            summary: {
-              totalAnswers:        nuevos.length,
-              correctAnswers:      nuevos.filter(r => r.correcto).length,
-              accuracy:            Math.round((nuevos.filter(r => r.correcto).length / nuevos.length) * 100),
-              averageResponseTime: 0,
-            },
-            detailedResults: nuevos,
+            numErrors: nuevos.filter(r => !r.correcto).length,
+            duration: Date.now() - gameStartRef.current,
+            detail: [
+              {
+                gameType: 'wordsbox',
+                totalAnswers:        nuevos.length,
+                correctAnswers:      nuevos.filter(r => r.correcto).length,
+                accuracy:            Math.round((nuevos.filter(r => r.correcto).length / nuevos.length) * 100),
+                averageResponseTime: 0,
+                detailedResults: nuevos,
+              }
+            ],
           });
         }, 0);
       } else {
@@ -192,8 +199,11 @@ export const WordsBox: React.FC<WordsBoxProps> = ({ onGameComplete }) => {
       <div className="flex flex-col items-center justify-center gap-8 min-h-96 p-6">
         <div className="text-center space-y-2">
           <h2 className="text-2xl font-bold text-text-main font-sans">WordsBox</h2>
-          <p className="text-text-body text-sm font-sans">
-            Selecciona las 3 palabras que pertenezcan a la categoría indicada antes de que se acabe el tiempo.
+          <p className="text-text-body text-sm font-sans max-w-sm mx-auto">
+            En cada ronda verás 6 palabras y una categoría.
+            Tienes que encontrar las <strong className="text-text-main">3 palabras</strong> que
+            pertenecen a esa categoría antes de que se acabe el tiempo.
+            ¡Cuidado con las trampas!
           </p>
         </div>
 
@@ -246,7 +256,7 @@ export const WordsBox: React.FC<WordsBoxProps> = ({ onGameComplete }) => {
   if (fase === 'fin') {
     return (
       <div className="flex flex-col items-center justify-center gap-4 min-h-96 p-6">
-        <span className="text-5xl">🎉</span>
+        <Trophy className="w-14 h-14 text-brand-primary" />
         <h2 className="text-xl font-bold text-text-main font-sans">¡Juego completado!</h2>
         <p className="text-text-muted text-sm font-sans">Procesando resultados…</p>
       </div>

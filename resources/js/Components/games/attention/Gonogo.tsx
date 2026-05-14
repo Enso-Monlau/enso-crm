@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Target, Timer, MousePointerClick, Check, X } from 'lucide-react';
+import { Target, Timer, MousePointerClick, Check, X, Trophy } from 'lucide-react';
 
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
+import { GonogoResult } from '../../../../schemas/gameSchemas';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -37,7 +38,7 @@ interface GameSummary {
 }
 
 interface GoNoGoProps {
-  onGameComplete: (result: GameSummary) => void;
+onGameComplete: (result: GonogoResult) => void;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -73,6 +74,7 @@ export const GoNoGo: React.FC<GoNoGoProps> = ({ onGameComplete }) => {
   const indiceRef    = useRef(0);
   const secuenciaRef = useRef<('GO' | 'NOGO')[]>([]);
   const resultsRef   = useRef<TrialResult[]>([]);
+  const gameStartRef = useRef<number>(0);
 
   // Cleanup on unmount
   useEffect(() => () => {
@@ -137,25 +139,29 @@ export const GoNoGo: React.FC<GoNoGoProps> = ({ onGameComplete }) => {
 
     setTimeout(() => {
       onGameComplete({
-        gameType: 'gonogo',
-        summary: {
-          totalTrials:         res.length,
-          totalAnswers:        res.length,
-          correctAnswers,
-          accuracy:            res.length ? Math.round((correctAnswers / res.length) * 100) : 0,
-          commissionErrors:    comision,
-          omissionErrors:      omision,
-          commissionRate:      nogoTrials.length ? (comision / nogoTrials.length) * 100 : 0,
-          omissionRate:        goTrials.length   ? (omision  / goTrials.length)   * 100 : 0,
-          goAccuracy:          goTrials.length   ? (goTrials.filter(r => r.correct).length  / goTrials.length)   * 100 : 0,
-          nogoAccuracy:        nogoTrials.length ? (nogoTrials.filter(r => r.correct).length / nogoTrials.length) * 100 : 0,
-          averageResponseTime: media,
-          fastestResponse:     rts.length ? Math.min(...rts) : 0,
-          slowestResponse:     rts.length ? Math.max(...rts) : 0,
-          responseVariability: std,
-          impulsivityIndex:    comision > omision ? 'high' : 'normal',
-        },
-        detailedResults: res,
+        numErrors: comision + omision,
+        duration: Date.now() - gameStartRef.current,
+        detail: [
+          {
+            gameType: 'gonogo',
+            totalTrials:         res.length,
+            totalAnswers:        res.length,
+            correctAnswers,
+            accuracy:            res.length ? Math.round((correctAnswers / res.length) * 100) : 0,
+            commissionErrors:    comision,
+            omissionErrors:      omision,
+            commissionRate:      nogoTrials.length ? (comision / nogoTrials.length) * 100 : 0,
+            omissionRate:        goTrials.length   ? (omision  / goTrials.length)   * 100 : 0,
+            goAccuracy:          goTrials.length   ? (goTrials.filter(r => r.correct).length  / goTrials.length)   * 100 : 0,
+            nogoAccuracy:        nogoTrials.length ? (nogoTrials.filter(r => r.correct).length / nogoTrials.length) * 100 : 0,
+            averageResponseTime: media,
+            fastestResponse:     rts.length ? Math.min(...rts) : 0,
+            slowestResponse:     rts.length ? Math.max(...rts) : 0,
+            responseVariability: std,
+            impulsivityIndex:    comision > omision ? 'high' : 'normal',
+            detailedResults: res,
+          }
+        ],
       });
     }, 100);
   }
@@ -210,6 +216,7 @@ export const GoNoGo: React.FC<GoNoGoProps> = ({ onGameComplete }) => {
     const seq = generarSecuencia();
     secuenciaRef.current = seq;
     resultsRef.current   = [];
+    gameStartRef.current = Date.now();
     setFase('countdown');
 
     let c = 3;
@@ -244,7 +251,9 @@ export const GoNoGo: React.FC<GoNoGoProps> = ({ onGameComplete }) => {
         <div className="text-center space-y-2">
           <h2 className="text-2xl font-bold text-text-main font-sans">Go / No-Go</h2>
           <p className="text-text-body text-sm font-sans max-w-sm">
-            Pulsa <strong className="text-text-main">ESPACIO</strong> o haz <strong className="text-text-main">CLICK</strong> en el círculo verde. <strong className="text-text-main">No hagas nada</strong> con el círculo rojo.
+            Cuando veas el <strong className="text-state-success">círculo verde</strong>, pulsa lo más rápido que puedas.
+            Cuando veas el <strong className="text-state-error">círculo rojo</strong>,{' '}
+            <strong className="text-text-main">no hagas nada</strong> y quédate quieto.
           </p>
         </div>
 
@@ -252,7 +261,7 @@ export const GoNoGo: React.FC<GoNoGoProps> = ({ onGameComplete }) => {
         <div className="flex gap-4 flex-wrap justify-center">
           <Card className="items-center text-center min-w-36">
             <Target className="w-7 h-7 text-brand-primary" />
-            <span className="text-xs text-text-muted uppercase tracking-wide font-medium font-sans">Estímulos</span>
+            <span className="text-xs text-text-muted uppercase tracking-wide font-medium font-sans">Círculos</span>
             <span className="text-2xl font-bold text-brand-primary font-sans">{TOTAL}</span>
           </Card>
           <Card className="items-center text-center min-w-36">
@@ -273,7 +282,7 @@ export const GoNoGo: React.FC<GoNoGoProps> = ({ onGameComplete }) => {
             <span className="text-sm font-bold text-text-main uppercase tracking-wide">Círculo verde</span>
             <div className="flex items-center gap-1.5 text-state-success font-bold text-sm">
               <Check className="w-4 h-4" />
-              PULSA
+              ¡PULSA!
             </div>
           </div>
 
@@ -329,7 +338,7 @@ export const GoNoGo: React.FC<GoNoGoProps> = ({ onGameComplete }) => {
   if (fase === 'finished') {
     return (
       <div className="flex flex-col items-center justify-center gap-4 min-h-96 p-6">
-        <span className="text-5xl">🎉</span>
+        <Trophy className="w-14 h-14 text-brand-primary" />
         <h2 className="text-xl font-bold text-text-main font-sans">¡Juego completado!</h2>
         <p className="text-text-muted text-sm font-sans">Procesando resultados…</p>
       </div>
@@ -344,7 +353,7 @@ export const GoNoGo: React.FC<GoNoGoProps> = ({ onGameComplete }) => {
       {/* Header */}
       <div className="flex justify-between items-center">
         <Badge
-          label={`Estímulo ${indice + 1} / ${TOTAL}`}
+          label={`Círculo ${indice + 1} / ${TOTAL}`}
           variant="blue"
           withDot={false}
           className="h-7 px-3 text-sm font-semibold"
@@ -396,7 +405,7 @@ export const GoNoGo: React.FC<GoNoGoProps> = ({ onGameComplete }) => {
         <MousePointerClick className="w-4 h-4 text-brand-primary shrink-0" />
         <span>
           Presiona <kbd className="mx-1 px-2 py-0.5 rounded bg-text-main text-white text-xs font-bold">ESPACIO</kbd>
-          o haz <strong className="text-text-main">click</strong> en el círculo verde
+          o haz <strong className="text-text-main">click</strong> solo al círculo verde
         </span>
       </div>
 

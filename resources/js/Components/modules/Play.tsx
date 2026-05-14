@@ -22,6 +22,8 @@ export interface PlayableGame {
      * Se pasan directamente al componente React para que configure su dificultad/duración.
      */
     params?: GameParams;
+    color?: string;
+    icon?: string;
 }
 
 export interface GameResult {
@@ -95,7 +97,7 @@ export const Play: React.FC<PlayProps> = ({ game, onClose, onResult }) => {
             <div className="flex-1 w-full overflow-hidden">
                 {GameComponent ? (
                     <GameComponent
-                        params={game.params ?? { minErrors: null, maxErrors: null, minTime: null, maxTime: null }}
+                        params={game.params ?? { riskRules: [], xp: null }}
                         onGameComplete={handleComponentComplete}
                     />
                 ) : (
