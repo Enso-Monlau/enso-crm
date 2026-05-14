@@ -6,7 +6,6 @@ use App\Models\EnsoFile;
 use App\Models\EnsoGameSession;
 use App\Models\EnsoSopTracking;
 use App\Models\EnsoUser;
-use Illuminate\Support\Facades\Storage;
 
 trait LoadsStudentReport
 {
@@ -40,7 +39,7 @@ trait LoadsStudentReport
                         'id'   => (string) $f->id,
                         'name' => $f->name,
                         'type' => $f->type,
-                        'url'  => Storage::url($f->path),
+                        'url'  => route('files.tracking.download', $f->id),
                     ])->toArray(),
             ])
             ->toArray();

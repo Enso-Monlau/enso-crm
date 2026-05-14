@@ -33,7 +33,6 @@ interface UsersTableProps {
     users: UserData[];
     role: TableRole;
     onEdit?: (id: string) => void;
-    onDelete?: (id: string) => void;
     onView?: (id: string) => void;
     onReport?: (id: string) => void;
 }
@@ -65,7 +64,6 @@ export const UsersTable: React.FC<UsersTableProps> = ({
     users,
     role,
     onEdit,
-    onDelete,
     onView,
     onReport,
 }) => {
@@ -211,12 +209,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                                             aria-label="Editar"
                                             onClick={() => onEdit?.(user.id)}
                                         />
-                                        <Button
-                                            variant="danger-icon-rounded"
-                                            icon={<Trash2 size={16} />}
-                                            aria-label="Eliminar"
-                                            onClick={() => onDelete?.(user.id)}
-                                        />
+                               
                                     </>
                                 )}
                             </div>

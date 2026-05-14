@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { router } from "@inertiajs/react";
-import { ArrowLeft, Check, Save } from "lucide-react";
+import { ArrowLeft, Check, Save, Trash2 } from "lucide-react";
 import MainLayout from "@/Layouts/MainLayout";
 import { Button } from "@/Components/ui/Button";
 import {
@@ -31,6 +31,7 @@ export interface CollectionFormPageProps {
     availableGames: GameOption[];
     baseUrl: string;
     readOnly?: boolean;
+    canDelete?: boolean;
 }
 
 // ─── Template ─────────────────────────────────────────────────────────────────
@@ -40,6 +41,7 @@ export default function CollectionFormPage({
     availableGames: initialAvailable,
     baseUrl,
     readOnly = false,
+    canDelete = true,
 }: CollectionFormPageProps) {
     const isEditing = !!collection?.id;
 
@@ -79,6 +81,10 @@ export default function CollectionFormPage({
         ]);
         setAvailable((prev) => prev.filter((g) => g.id !== gameId));
         setHasUnsavedChanges(true);
+    };
+
+    const handleDelete = (id: string) => {
+        router.delete(`${baseUrl}/collections/${id}`, { preserveScroll: true });
     };
 
     const deleteGame = (gameId: string) => {
@@ -147,8 +153,9 @@ export default function CollectionFormPage({
                             {isEditing ? collection!.name : "Nueva Colección"}
                         </span>
                     </div>
+                    <div className="flex gap-4">
 
-                    {!readOnly &&
+                    {!readOnly && isEditing &&
                         (hasUnsavedChanges ? (
                             <Button
                                 variant="primary"
@@ -163,6 +170,10 @@ export default function CollectionFormPage({
                                 Cambios guardados
                             </div>
                         ))}
+
+                     
+                    </div>
+                    
                 </div>
 
                 <div
@@ -178,10 +189,10 @@ export default function CollectionFormPage({
                         onChange={readOnly ? () => {} : handleEditorChange}
                         onDeleteGame={readOnly ? () => {} : deleteGame}
                         onUpdateGame={readOnly ? undefined : handleUpdateGame}
+                        onDeleteCollection={!readOnly && canDelete && collection?.id ? () => handleDelete(collection!.id) : undefined}
                         readOnly={readOnly}
                         initialEditing={!readOnly}
                     />
-
                     {!readOnly && (
                         <div className="sticky top-6">
                             <GameSelectorPanel

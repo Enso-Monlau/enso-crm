@@ -72,11 +72,20 @@ class StudentReportController extends Controller
         $tracking = EnsoSopTracking::where('student_id', $studentId)->findOrFail($trackingId);
 
         $data = $request->validate([
-            'notes' => 'required|string|max:5000',
-            'file'  => 'nullable|file|mimes:pdf|max:10240',
+            'notes'           => 'required|string|max:5000',
+            'file'            => 'nullable|file|mimes:pdf|max:10240',
+            'remove_file_ids' => 'nullable|string',
         ]);
 
         $tracking->update(['notes' => $data['notes']]);
+
+        if (!empty($data['remove_file_ids'])) {
+            $ids = json_decode($data['remove_file_ids'], true) ?? [];
+            EnsoFile::where('table_name', 'enso_sop_tracking')
+                ->where('fk_id', $tracking->id)
+                ->whereIn('id', $ids)
+                ->delete();
+        }
 
         if ($request->hasFile('file')) {
             $file = $request->file('file');
@@ -99,6 +108,19 @@ class StudentReportController extends Controller
     {
         $tracking = EnsoSopTracking::where('student_id', $studentId)->findOrFail($trackingId);
         $tracking->delete();
+
+        return redirect()->back();
+    }
+
+    public function destroyFile(string $studentId, string $trackingId, string $fileId)
+    {
+        EnsoSopTracking::where('student_id', $studentId)->findOrFail($trackingId);
+
+        $file = EnsoFile::where('table_name', 'enso_sop_tracking')
+            ->where('fk_id', $trackingId)
+            ->findOrFail($fileId);
+
+        $file->delete();
 
         return redirect()->back();
     }

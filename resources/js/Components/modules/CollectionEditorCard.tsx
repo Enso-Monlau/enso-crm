@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Pencil, Save, X, Search, Plus, CalendarClock, Users, Loader2, Tag } from 'lucide-react';
+import { Pencil, Save, X, Search, Plus, CalendarClock, Users, Loader2, Tag, Trash2 } from 'lucide-react';
 import { getGameIcon } from '@/Components/shared/gameIconMap';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
@@ -38,6 +38,7 @@ interface CollectionEditorCardProps {
   data: CollectionMeta;
   games: CollectionGame[];
   onChange: (data: CollectionMeta) => void;
+  onDeleteCollection?: () => void;
   onDeleteGame?: (gameId: string) => void;
   onUpdateGame?: (gameId: string, params: GameParams) => void;
   readOnly?: boolean;
@@ -165,6 +166,7 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
   onUpdateGame,
   onChange,
   onDeleteGame,
+  onDeleteCollection,
   readOnly = false,
   initialEditing = false,
   onConfirm,
@@ -233,7 +235,7 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
   };
 
   return (
-    <Card className={`w-full flex flex-col gap-8 ${className}`}>
+    <Card className={`w-full flex flex-col gap-8 ${className} justify-center `}>
 
       {/* ── Metadatos ──────────────────────────────────────────────────────── */}
       <div className="w-full flex flex-col gap-4">
@@ -448,6 +450,16 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
         </div>
 
       </div>
+      {!readOnly && onDeleteCollection && (
+        <Button
+          variant="danger"
+          icon={<Trash2 size={16} />}
+          onClick={onDeleteCollection}
+          aria-label="Borrar colección"
+        >
+          Eliminar colección
+        </Button>
+      )}
 
     </Card>
   );

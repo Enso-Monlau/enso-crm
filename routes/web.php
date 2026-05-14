@@ -29,9 +29,11 @@ use App\Http\Controllers\Student\GamesController as StudentGamesController;
 use App\Http\Controllers\Student\MoodController as StudentMoodController;
 use App\Http\Controllers\Teacher\ClassesController as TeacherClassesController;
 use App\Http\Controllers\Teacher\StudentsController as TeacherStudentsController;
+use App\Models\EnsoFile;
 use App\Models\EnsoGame;
 use App\Models\EnsoUser;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 
@@ -62,6 +64,17 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', fn() => Inertia::render('Dashboard'))->name('dashboard');
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    Route::get('/files/tracking/{fileId}', function (string $fileId) {
+        $file     = EnsoFile::where('table_name', 'enso_sop_tracking')->findOrFail($fileId);
+        $tracking = \App\Models\EnsoSopTracking::with('ensoUser')->find($file->fk_id);
+        $ext      = pathinfo($file->name, PATHINFO_EXTENSION);
+        $date     = $tracking?->tracking_date?->format('Y-m-d') ?? '';
+        $student  = $tracking?->ensoUser?->fullName() ?? '';
+        $title    = trim("Seguimiento {$date} - {$student}") ?: $file->name;
+        abort_unless(Storage::disk('public')->exists($file->path), 404);
+        return Storage::disk('public')->response($file->path, "{$title}.{$ext}");
+    })->name('files.tracking.download');
 });
 
 // ─── Admin ────────────────────────────────────────────────────────────────────
@@ -107,8 +120,9 @@ Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin', 'slug
         Route::get('/',                           [AdminStudentReportController::class, 'show'])->name('show');
         Route::get('/trackings/create',           [AdminStudentReportController::class, 'createTracking'])->name('trackings.create');
         Route::post('/trackings',                 [AdminStudentReportController::class, 'storeTracking'])->name('trackings.store');
-        Route::put('/trackings/{trackingId}',     [AdminStudentReportController::class, 'updateTracking'])->name('trackings.update');
-        Route::delete('/trackings/{trackingId}',  [AdminStudentReportController::class, 'destroyTracking'])->name('trackings.destroy');
+        Route::put('/trackings/{trackingId}',                      [AdminStudentReportController::class, 'updateTracking'])->name('trackings.update');
+        Route::delete('/trackings/{trackingId}',                   [AdminStudentReportController::class, 'destroyTracking'])->name('trackings.destroy');
+        Route::delete('/trackings/{trackingId}/files/{fileId}',    [AdminStudentReportController::class, 'destroyFile'])->name('trackings.files.destroy');
     });
 
     Route::prefix('/exercises')->name('exercises.')->middleware('slug:exercises.manage')->group(function () {
@@ -143,8 +157,9 @@ Route::prefix('/sop')->name('sop.')->middleware(['auth', 'role:sop', 'slug:dashb
         Route::get('/',                          [SopStudentReportController::class, 'show'])->name('show');
         Route::get('/trackings/create',          [SopStudentReportController::class, 'createTracking'])->name('trackings.create');
         Route::post('/trackings',                [SopStudentReportController::class, 'storeTracking'])->name('trackings.store');
-        Route::put('/trackings/{trackingId}',    [SopStudentReportController::class, 'updateTracking'])->name('trackings.update');
-        Route::delete('/trackings/{trackingId}', [SopStudentReportController::class, 'destroyTracking'])->name('trackings.destroy');
+        Route::put('/trackings/{trackingId}',                     [SopStudentReportController::class, 'updateTracking'])->name('trackings.update');
+        Route::delete('/trackings/{trackingId}',                  [SopStudentReportController::class, 'destroyTracking'])->name('trackings.destroy');
+        Route::delete('/trackings/{trackingId}/files/{fileId}',   [SopStudentReportController::class, 'destroyFile'])->name('trackings.files.destroy');
     });
 
     Route::prefix('/cases')->name('cases.')->middleware('slug:support.manage')->group(function () {

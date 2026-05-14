@@ -1,18 +1,21 @@
-import React, { useState } from 'react';
-import { router } from '@inertiajs/react';
-import { UserPlus, X } from 'lucide-react';
-import MainLayout from '@/Layouts/MainLayout';
-import { PageHeader } from '@/Components/shared/PageHeader';
-import { TableToolbar } from '@/Components/shared/TableToolbar';
-import { UsersTable, UserData } from '@/Components/modules/UsersTable';
-import { UserSlideOver, UserSlideOverData } from '@/Components/modules/UsersSlideOver';
-import { Pagination } from '@/Components/shared/Pagination';
-import { SearchBar } from '@/Components/shared/SearchBar';
-import { SelectInput } from '@/Components/shared/SelectInput';
-import { Button } from '@/Components/ui/Button';
-import { AsyncOption } from '@/Components/shared/AsyncSelect';
-import { Head } from '@inertiajs/react';
-import { Card } from '@/Components/ui/Card';
+import React, { useState } from "react";
+import { router } from "@inertiajs/react";
+import { UserPlus, X } from "lucide-react";
+import MainLayout from "@/Layouts/MainLayout";
+import { PageHeader } from "@/Components/shared/PageHeader";
+import { TableToolbar } from "@/Components/shared/TableToolbar";
+import { UsersTable, UserData } from "@/Components/modules/UsersTable";
+import {
+    UserSlideOver,
+    UserSlideOverData,
+} from "@/Components/modules/UsersSlideOver";
+import { Pagination } from "@/Components/shared/Pagination";
+import { SearchBar } from "@/Components/shared/SearchBar";
+import { SelectInput } from "@/Components/shared/SelectInput";
+import { Button } from "@/Components/ui/Button";
+import { AsyncOption } from "@/Components/shared/AsyncSelect";
+import { Head } from "@inertiajs/react";
+import { Card } from "@/Components/ui/Card";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -41,25 +44,37 @@ interface Props {
 
 // ─── Página ───────────────────────────────────────────────────────────────────
 
-export default function Users({ users, pagination, filters, availableRoles, availableRelationTypes }: Props) {
-    const [search, setSearch] = useState(filters.search ?? '');
+export default function Users({
+    users,
+    pagination,
+    filters,
+    availableRoles,
+    availableRelationTypes,
+}: Props) {
+    const [search, setSearch] = useState(filters.search ?? "");
 
     // SlideOver state
     const [slideOverOpen, setSlideOverOpen] = useState(false);
-    const [selectedUser, setSelectedUser] = useState<UserSlideOverData | null>(null);
+    const [selectedUser, setSelectedUser] = useState<UserSlideOverData | null>(
+        null,
+    );
 
     const applyFilter = (params: Record<string, string>) => {
-        router.get('/admin/users', { ...filters, page: '1', ...params }, {
-            preserveState: true,
-            replace: true,
-        });
+        router.get(
+            "/admin/users",
+            { ...filters, page: "1", ...params },
+            {
+                preserveState: true,
+                replace: true,
+            },
+        );
     };
 
     const hasFilters = !!(filters.search || filters.role || filters.status);
 
     const clearFilters = () => {
-        setSearch('');
-        router.get('/admin/users', {}, { preserveState: false, replace: true });
+        setSearch("");
+        router.get("/admin/users", {}, { preserveState: false, replace: true });
     };
 
     const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -67,7 +82,7 @@ export default function Users({ users, pagination, filters, availableRoles, avai
     };
 
     const handleSearchSubmit = (e: React.KeyboardEvent) => {
-        if (e.key === 'Enter') applyFilter({ search });
+        if (e.key === "Enter") applyFilter({ search });
     };
 
     const handleEditUser = (id: string) => {
@@ -86,18 +101,32 @@ export default function Users({ users, pagination, filters, availableRoles, avai
         });
     };
 
+    const handleDeleteUser = (id: string) => {
+        if (!confirm("¿Seguro que quieres eliminar este usuario?")) return;
+        router.delete(`/admin/users/${id}`, {
+            preserveScroll: true,
+            onSuccess: () => setSlideOverOpen(false),
+        });
+    };
+
     const loadGroups = async (query: string): Promise<AsyncOption[]> => {
-        const res = await fetch(`/api/groups/search?q=${encodeURIComponent(query)}`);
+        const res = await fetch(
+            `/api/groups/search?q=${encodeURIComponent(query)}`,
+        );
         return res.json();
     };
 
     const loadTutors = async (query: string): Promise<AsyncOption[]> => {
-        const res = await fetch(`/api/users/search?q=${encodeURIComponent(query)}&role=tutor`);
+        const res = await fetch(
+            `/api/users/search?q=${encodeURIComponent(query)}&role=tutor`,
+        );
         return res.json();
     };
 
     const loadStudents = async (query: string): Promise<AsyncOption[]> => {
-        const res = await fetch(`/api/users/search?q=${encodeURIComponent(query)}&role=student`);
+        const res = await fetch(
+            `/api/users/search?q=${encodeURIComponent(query)}&role=student`,
+        );
         return res.json();
     };
 
@@ -111,7 +140,6 @@ export default function Users({ users, pagination, filters, availableRoles, avai
             />
 
             <div className="flex flex-col gap-4">
-
                 <TableToolbar
                     search={
                         <SearchBar
@@ -125,24 +153,28 @@ export default function Users({ users, pagination, filters, availableRoles, avai
                         <>
                             <SelectInput
                                 placeholder="Rol"
-                                value={filters.role ?? ''}
-                                onChange={(e) => applyFilter({ role: e.target.value })}
+                                value={filters.role ?? ""}
+                                onChange={(e) =>
+                                    applyFilter({ role: e.target.value })
+                                }
                                 options={[
-                                    { value: 'admin',   label: 'Admin'     },
-                                    { value: 'sop',     label: 'SOP'       },
-                                    { value: 'teacher', label: 'Profesor'  },
-                                    { value: 'student', label: 'Alumno'    },
-                                    { value: 'tutor',   label: 'Tutor'    },
+                                    { value: "admin", label: "Admin" },
+                                    { value: "sop", label: "SOP" },
+                                    { value: "teacher", label: "Profesor" },
+                                    { value: "student", label: "Alumno" },
+                                    { value: "tutor", label: "Tutor" },
                                 ]}
                                 className="w-36"
                             />
                             <SelectInput
                                 placeholder="Estado"
-                                value={filters.status ?? ''}
-                                onChange={(e) => applyFilter({ status: e.target.value })}
+                                value={filters.status ?? ""}
+                                onChange={(e) =>
+                                    applyFilter({ status: e.target.value })
+                                }
                                 options={[
-                                    { value: 'active',   label: 'Activo'   },
-                                    { value: 'inactive', label: 'Inactivo' },
+                                    { value: "active", label: "Activo" },
+                                    { value: "inactive", label: "Inactivo" },
                                 ]}
                                 className="w-36"
                             />
@@ -162,29 +194,31 @@ export default function Users({ users, pagination, filters, availableRoles, avai
                         <Button
                             icon={<UserPlus size={16} />}
                             iconPosition="left"
-                            onClick={() => router.get('/admin/users/create')}
+                            onClick={() => router.get("/admin/users/create")}
                         >
                             Nuevo usuario
                         </Button>
                     }
                 />
 
-                <Card className='py-1 px-0'>
-                        <UsersTable
+                <Card className="py-1 px-0">
+                    <UsersTable
                         users={users}
                         role="admin"
                         onEdit={handleEditUser}
-                        onDelete={(id) => router.delete(`/admin/users/${id}`)}
-                        onReport={(id) => router.get(`/admin/users/${id}/report`)}
+                        onReport={(id) =>
+                            router.get(`/admin/users/${id}/report`)
+                        }
                     />
                     <Pagination
                         currentPage={pagination.currentPage}
                         totalItems={pagination.totalItems}
                         pageSize={pagination.pageSize}
-                        onPageChange={(page) => applyFilter({ page: String(page) })}
+                        onPageChange={(page) =>
+                            applyFilter({ page: String(page) })
+                        }
                     />
                 </Card>
-
             </div>
 
             {/* UserSlideOver */}
@@ -200,6 +234,7 @@ export default function Users({ users, pagination, filters, availableRoles, avai
                     loadStudents={loadStudents}
                     canManageAssignments={true}
                     onSave={handleSaveUser}
+                    onDelete={(id) => handleDeleteUser(id)}
                 />
             )}
         </MainLayout>
