@@ -48,21 +48,27 @@ export default function SopChat({
     const [search, setSearch]       = useState('');
     const [messages, setMessages]   = useState<ChatMessage[]>(initialMessages);
     const [input, setInput]         = useState('');
+    const [sending, setSending]     = useState(false);
     const bottomRef                 = useRef<HTMLDivElement>(null);
 
-    // Polling en tiempo real (mensajes y lista de conversaciones)
-    useEffect(() => {
-        const isActive = activeConversation?.status === 'approved';
-        const interval = setInterval(() => {
-            router.reload({ only: isActive ? ['messages', 'conversations'] : ['conversations'] });
-        }, 4000);
-        return () => clearInterval(interval);
-    }, [activeConversation?.id, activeConversation?.status]);
-
-    // Sincronizar mensajes cuando Inertia recarga
+    // Sincronizar mensajes cuando Inertia navega entre conversaciones
     useEffect(() => {
         setMessages(initialMessages);
     }, [initialMessages]);
+
+    // Suscripción WebSocket al canal privado de la conversación activa
+    useEffect(() => {
+        if (!activeConversation || activeConversation.status !== 'approved') return;
+
+        const channel = window.Echo.private(`chat.${activeConversation.id}`);
+        channel.listen('.ChatMessageSent', (e: ChatMessage) => {
+            setMessages((prev) => [...prev, e]);
+        });
+
+        return () => {
+            window.Echo.leaveChannel(`private-chat.${activeConversation.id}`);
+        };
+    }, [activeConversation?.id, activeConversation?.status]);
 
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -72,24 +78,24 @@ export default function SopChat({
         c.studentName.toLowerCase().includes(search.toLowerCase())
     );
 
-    const handleSend = () => {
-        if (!input.trim() || !activeConversation) return;
+    const handleSend = async () => {
+        if (!input.trim() || !activeConversation || sending) return;
         const content = input.trim();
-        const optimistic: ChatMessage = {
-            id: `tmp-${Date.now()}`,
-            senderId: currentUserId,
-            senderName: 'Tú',
-            senderRole: 'sop',
-            content,
-            sentAt: 'Ahora',
-        };
-        setMessages((prev) => [...prev, optimistic]);
         setInput('');
-        router.post(
-            `/sop/chat/${activeConversation.id}/messages`,
-            { content },
-            { preserveState: true },
-        );
+        setSending(true);
+        try {
+            const socketId = window.Echo?.socketId() ?? '';
+            const { data } = await window.axios.post(
+                `/sop/chat/${activeConversation.id}/messages`,
+                { content },
+                { headers: { 'X-Socket-ID': socketId } },
+            );
+            setMessages((prev) => [...prev, data as ChatMessage]);
+        } catch {
+            setInput(content);
+        } finally {
+            setSending(false);
+        }
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -279,7 +285,7 @@ export default function SopChat({
                                 <button
                                     type="button"
                                     onClick={handleSend}
-                                    disabled={!input.trim() || activeConversation.status !== 'approved'}
+                                    disabled={!input.trim() || activeConversation.status !== 'approved' || sending}
                                     className="w-11 h-11 rounded-xl bg-brand-primary flex items-center justify-center shrink-0 hover:bg-brand-primary/90 disabled:opacity-40 disabled:hover:bg-brand-primary transition-all focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                                     aria-label="Enviar mensaje"
                                 >

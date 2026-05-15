@@ -108,44 +108,50 @@ const ChatScreen: React.FC<{
 }> = ({ messages: initialMessages, currentUserId, sopName, isClosed, conversationId }) => {
     const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
     const [input, setInput]       = useState('');
+    const [sending, setSending]   = useState(false);
     const bottomRef               = useRef<HTMLDivElement>(null);
 
-    // Polling en tiempo real
-    useEffect(() => {
-        if (isClosed) return;
-        const interval = setInterval(() => {
-            router.reload({ only: ['messages', 'status'] });
-        }, 4000);
-        return () => clearInterval(interval);
-    }, [isClosed]);
-
-    // Sincronizar mensajes cuando Inertia recarga
+    // Sincronizar mensajes cuando Inertia recarga (p.ej. al volver a la página)
     useEffect(() => {
         setMessages(initialMessages);
     }, [initialMessages]);
+
+    // Suscripción WebSocket al canal privado de la conversación
+    useEffect(() => {
+        if (isClosed) return;
+
+        const channel = window.Echo.private(`chat.${conversationId}`);
+        channel.listen('.ChatMessageSent', (e: ChatMessage) => {
+            setMessages((prev) => [...prev, e]);
+        });
+
+        return () => {
+            window.Echo.leaveChannel(`private-chat.${conversationId}`);
+        };
+    }, [conversationId, isClosed]);
 
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages]);
 
-    const handleSend = () => {
-        if (!input.trim() || isClosed) return;
+    const handleSend = async () => {
+        if (!input.trim() || isClosed || sending) return;
         const content = input.trim();
-        const optimistic: ChatMessage = {
-            id: `tmp-${Date.now()}`,
-            senderId: currentUserId,
-            senderName: 'Tú',
-            senderRole: 'student',
-            content,
-            sentAt: 'Ahora',
-        };
-        setMessages(prev => [...prev, optimistic]);
         setInput('');
-        router.post(
-            `/student/support-request/${conversationId}/messages`,
-            { content },
-            { preserveState: true },
-        );
+        setSending(true);
+        try {
+            const socketId = window.Echo?.socketId() ?? '';
+            const { data } = await window.axios.post(
+                `/student/support-request/${conversationId}/messages`,
+                { content },
+                { headers: { 'X-Socket-ID': socketId } },
+            );
+            setMessages((prev) => [...prev, data as ChatMessage]);
+        } catch {
+            setInput(content);
+        } finally {
+            setSending(false);
+        }
     };
 
     const handleClose = () => {
@@ -240,7 +246,7 @@ const ChatScreen: React.FC<{
                     <button
                         type="button"
                         onClick={handleSend}
-                        disabled={!input.trim()}
+                        disabled={!input.trim() || sending}
                         className="w-11 h-11 rounded-xl bg-brand-primary flex items-center justify-center shrink-0 hover:bg-brand-primary/90 disabled:opacity-40 disabled:hover:bg-brand-primary transition-all focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                         aria-label="Enviar"
                     >

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Sop;
 
+use App\Events\ChatMessageSent;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoChatMessage;
 use App\Models\EnsoSupportRequest;
@@ -96,16 +97,24 @@ class ChatController extends Controller
 
         $data = $request->validate(['content' => 'required|string|max:2000']);
 
-        EnsoChatMessage::create([
+        $message = EnsoChatMessage::create([
             'support_request_id' => $supportRequest->id,
             'sender_id'          => $sop->id,
             'content'            => $data['content'],
             'sent_at'            => now(),
         ]);
 
-        // Actualizar updated_at para que suba en la lista
         $supportRequest->touch();
 
-        return back();
+        broadcast(new ChatMessageSent($message))->toOthers();
+
+        return response()->json([
+            'id'         => (string) $message->id,
+            'senderId'   => (string) $sop->id,
+            'senderName' => 'Tú',
+            'senderRole' => 'sop',
+            'content'    => $message->content,
+            'sentAt'     => Carbon::parse($message->sent_at)->format('H:i'),
+        ]);
     }
 }

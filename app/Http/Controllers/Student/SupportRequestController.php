@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Student;
 
+use App\Events\ChatMessageSent;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoChatMessage;
 use App\Models\EnsoSupportRequest;
 use App\Models\EnsoUser;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -57,13 +59,22 @@ class SupportRequestController extends Controller
 
         $data = $request->validate(['content' => 'required|string|max:2000']);
 
-        EnsoChatMessage::create([
+        $message = EnsoChatMessage::create([
             'support_request_id' => $supportRequest->id,
             'sender_id'          => $student->id,
             'content'            => $data['content'],
             'sent_at'            => now(),
         ]);
 
-        return back();
+        broadcast(new ChatMessageSent($message))->toOthers();
+
+        return response()->json([
+            'id'         => (string) $message->id,
+            'senderId'   => (string) $student->id,
+            'senderName' => 'Tú',
+            'senderRole' => 'student',
+            'content'    => $message->content,
+            'sentAt'     => Carbon::parse($message->sent_at)->format('H:i'),
+        ]);
     }
 }
