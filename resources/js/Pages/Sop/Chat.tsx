@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef, act } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { router } from '@inertiajs/react';
-import { Plus, Send } from 'lucide-react';
+import { Plus, Send, X } from 'lucide-react';
 import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { Avatar } from '@/Components/ui/Avatar';
@@ -49,14 +49,19 @@ export default function SopChat({
     const [input, setInput]         = useState('');
     const bottomRef                 = useRef<HTMLDivElement>(null);
 
-    // TODO: conectar WebSocket (Laravel Echo / Pusher)
-    // useEffect(() => {
-    //     const channel = Echo.private(`chat.${activeConversation?.id}`)
-    //         .listen('MessageSent', (e: { message: ChatMessage }) => {
-    //             setMessages((prev) => [...prev, e.message]);
-    //         });
-    //     return () => channel.stopListening('MessageSent');
-    // }, [activeConversation?.id]);
+    // Polling en tiempo real (mensajes y lista de conversaciones)
+    useEffect(() => {
+        const isActive = activeConversation?.status === 'approved';
+        const interval = setInterval(() => {
+            router.reload({ only: isActive ? ['messages', 'conversations'] : ['conversations'] });
+        }, 4000);
+        return () => clearInterval(interval);
+    }, [activeConversation?.id, activeConversation?.status]);
+
+    // Sincronizar mensajes cuando Inertia recarga
+    useEffect(() => {
+        setMessages(initialMessages);
+    }, [initialMessages]);
 
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -68,17 +73,22 @@ export default function SopChat({
 
     const handleSend = () => {
         if (!input.trim() || !activeConversation) return;
-        // TODO: POST /chat/:conversationId/messages via WebSocket
+        const content = input.trim();
         const optimistic: ChatMessage = {
             id: `tmp-${Date.now()}`,
             senderId: currentUserId,
             senderName: 'Tú',
             senderRole: 'sop',
-            content: input.trim(),
+            content,
             sentAt: 'Ahora',
         };
         setMessages((prev) => [...prev, optimistic]);
         setInput('');
+        router.post(
+            `/sop/chat/${activeConversation.id}/messages`,
+            { content },
+            { preserveState: true },
+        );
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -193,15 +203,31 @@ export default function SopChat({
                                         {activeConversation.studentEmail}
                                     </span>
                                 </div>
-                                <div className="ml-auto">
+                                <div className="ml-auto flex items-center gap-3">
                                     {statusBadge(activeConversation.status)}
+                                    {activeConversation.status === 'approved' && (
+                                        <button
+                                            type="button"
+                                            onClick={() => router.post(`/sop/chat/${activeConversation.id}/close`)}
+                                            className="p-1.5 rounded-lg text-text-muted hover:text-state-error hover:bg-state-error-subtle transition-colors"
+                                            aria-label="Cerrar conversación"
+                                            title="Cerrar conversación"
+                                        >
+                                            <X size={16} />
+                                        </button>
+                                    )}
                                 </div>
                             </div>
 
-                            {/* Aviso si está pendiente */}
-                            {activeConversation.status === 'pending_tutor' || activeConversation.status === 'pending_sop' && (
+                            {/* Avisos de estado */}
+                            {(activeConversation.status === 'pending_tutor' || activeConversation.status === 'pending_sop') && (
                                 <div className="px-5 py-3 bg-state-warning-subtle text-state-warning text-sm text-center border-b border-border-line shrink-0">
                                     Esperando aprobación del tutor legal para activar el chat
+                                </div>
+                            )}
+                            {activeConversation.status === 'closed' && (
+                                <div className="px-5 py-3 bg-bg-app text-text-muted text-sm text-center border-b border-border-line shrink-0">
+                                    Esta conversación ha sido cerrada
                                 </div>
                             )}
 

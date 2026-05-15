@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Sop;
 
 use App\Http\Controllers\Controller;
 use App\Models\EnsoAppointment;
+use App\Models\EnsoUser;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
@@ -40,22 +42,34 @@ class CalendarController extends Controller
         while ($current <= $endOfCalendar) {
             $dayAppointments = $appointments
                 ->filter(fn($a) => Carbon::parse($a->start_time)->isSameDay($current))
-                ->map(fn($a) => [
-                    'id'        => (string) $a->id,
-                    'label'     => $a->title,
-                    'type'      => 'appointment',
-                    'theme'     => 'brand',
-                    'time'      => Carbon::parse($a->start_time)->format('H:i'),
-                    // Full data for click-to-edit
-                    'startDate' => Carbon::parse($a->start_time)->format('Y-m-d'),
-                    'startTime' => Carbon::parse($a->start_time)->format('H:i'),
-                    'endDate'   => Carbon::parse($a->end_time)->format('Y-m-d'),
-                    'endTime'   => Carbon::parse($a->end_time)->format('H:i'),
-                    'attendees' => $a->attendees->map(fn($u) => [
-                        'id'   => (string) $u->id,
-                        'name' => $u->fullName(),
-                    ])->values(),
-                ])
+                ->map(function ($a) {
+                    $statusSuffix = match ($a->status) {
+                        'pending_tutor' => ' (Pendiente tutor)',
+                        'rejected'      => ' (Rechazada)',
+                        default         => '',
+                    };
+                    $theme = match ($a->status) {
+                        'pending_tutor' => 'yellow',
+                        'rejected'      => 'red',
+                        default         => 'brand',
+                    };
+                    return [
+                        'id'        => (string) $a->id,
+                        'label'     => $a->title . $statusSuffix,
+                        'type'      => 'appointment',
+                        'theme'     => $theme,
+                        'status'    => $a->status,
+                        'time'      => Carbon::parse($a->start_time)->format('H:i'),
+                        'startDate' => Carbon::parse($a->start_time)->format('Y-m-d'),
+                        'startTime' => Carbon::parse($a->start_time)->format('H:i'),
+                        'endDate'   => Carbon::parse($a->end_time)->format('Y-m-d'),
+                        'endTime'   => Carbon::parse($a->end_time)->format('H:i'),
+                        'attendees' => $a->attendees->map(fn($u) => [
+                            'id'   => (string) $u->id,
+                            'name' => $u->fullName(),
+                        ])->values(),
+                    ];
+                })
                 ->values();
 
             $dayCollections = $collections
@@ -103,16 +117,28 @@ class CalendarController extends Controller
         $end_time   = Carbon::parse($data['endDate']   . ' ' . $data['endTime']);
 
         DB::transaction(function () use ($data, $start_time, $end_time) {
-            $appointment = EnsoAppointment::create([
-                'title'      => $data['title'],
-                'start_time' => $start_time,
-                'end_time'   => $end_time,
-            ]);
-
             $attendeeIds = collect($data['attendees'] ?? [])
                 ->map(fn($u) => is_array($u) ? $u['id'] : $u)
                 ->filter()
                 ->values();
+
+            // Si algún asistente es alumno, la sesión requiere aprobación del tutor
+            $studentId = null;
+            if ($attendeeIds->isNotEmpty()) {
+                $studentId = EnsoUser::whereIn('id', $attendeeIds)
+                    ->get()
+                    ->first(fn($u) => $u->activeRole()?->name === 'student')
+                    ?->id;
+            }
+
+            $appointment = EnsoAppointment::create([
+                'title'      => $data['title'],
+                'start_time' => $start_time,
+                'end_time'   => $end_time,
+                'student_id' => $studentId,
+                'sop_id'     => $studentId ? Auth::id() : null,
+                'status'     => $studentId ? 'pending_tutor' : 'approved',
+            ]);
 
             if ($attendeeIds->isNotEmpty()) {
                 $appointment->attendees()->sync($attendeeIds);
@@ -138,16 +164,37 @@ class CalendarController extends Controller
 
         DB::transaction(function () use ($id, $data, $start_time, $end_time) {
             $appointment = EnsoAppointment::findOrFail($id);
-            $appointment->update([
-                'title'      => $data['title'],
-                'start_time' => $start_time,
-                'end_time'   => $end_time,
-            ]);
 
             $attendeeIds = collect($data['attendees'] ?? [])
                 ->map(fn($u) => is_array($u) ? $u['id'] : $u)
                 ->filter()
                 ->values();
+
+            // Detectar si hay un alumno entre los asistentes
+            $newStudentId = null;
+            if ($attendeeIds->isNotEmpty()) {
+                $newStudentId = EnsoUser::whereIn('id', $attendeeIds)
+                    ->get()
+                    ->first(fn($u) => $u->activeRole()?->name === 'student')
+                    ?->id;
+            }
+
+            // Si el alumno ha cambiado, resetear al flujo de aprobación
+            $statusFields = [];
+            if ($newStudentId !== $appointment->student_id) {
+                $statusFields = [
+                    'student_id' => $newStudentId,
+                    'sop_id'     => $newStudentId ? Auth::id() : null,
+                    'status'     => $newStudentId ? 'pending_tutor' : 'approved',
+                ];
+            }
+
+            $appointment->update([
+                'title'      => $data['title'],
+                'start_time' => $start_time,
+                'end_time'   => $end_time,
+                ...$statusFields,
+            ]);
 
             $appointment->attendees()->sync($attendeeIds);
         });

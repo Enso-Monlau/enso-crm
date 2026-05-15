@@ -70,6 +70,7 @@ const getNavItems = (role?: Role): NavItem[] => {
             return [
                 { name: "Dashboard", path: "/sop/dashboard", icon: Home },
                 { name: "Calendario", path: "/sop/calendar", icon: Calendar },
+                { name: "Chat", path: "/sop/chat", icon: MessageSquare },
                 {
                     name: "Casos",
                     icon: Folder,
@@ -86,7 +87,6 @@ const getNavItems = (role?: Role): NavItem[] => {
                         { name: "Colecciones", path: "/sop/collections" },
                     ],
                 },
-               
             ];
         case "teacher":
             return [

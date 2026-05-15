@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Heart, Send } from 'lucide-react';
+import { Heart, Send, X } from 'lucide-react';
+import { router, Head } from '@inertiajs/react';
 import GamifiedLayout from '@/Layouts/GamifiedLayout';
 import { Button } from '@/Components/ui/Button';
-import { Avatar } from '@/Components/ui/Avatar';
 import { Badge } from '@/Components/ui/Badge';
-import { Head } from '@inertiajs/react';
 
-type SpaceStatus = 'none' | 'pending_tutor' | 'pending_sop' | 'approved' | 'closed';
+type SpaceStatus = 'none' | 'pending_tutor' | 'pending_sop' | 'approved' | 'closed' | 'rejected';
 
 interface ChatMessage {
     id: string;
@@ -23,8 +22,9 @@ interface Props {
     messages: ChatMessage[];
     currentUserId: string;
     sopName: string;
-    sopAvatar?: string;
 }
+
+// ─── Pantallas ────────────────────────────────────────────────────────────────
 
 const NoneScreen: React.FC<{ onRequest: () => void }> = ({ onRequest }) => (
     <div className="flex flex-col items-center justify-center py-16 gap-8 text-center max-w-sm mx-auto">
@@ -38,16 +38,7 @@ const NoneScreen: React.FC<{ onRequest: () => void }> = ({ onRequest }) => (
         <button
             type="button"
             onClick={onRequest}
-            className="
-                w-28 h-28 rounded-full
-                bg-state-error-subtle
-                flex items-center justify-center
-                transition-all duration-200
-                hover:scale-110 hover:bg-state-error-subtle
-                active:scale-95
-                focus:outline-none focus-visible:ring-4 focus-visible:ring-state-error/30
-                shadow-lg
-            "
+            className="w-28 h-28 rounded-full bg-state-error-subtle flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-state-error/30 shadow-lg"
             aria-label="Solicitar ayuda"
         >
             <Heart size={52} className="text-state-error fill-state-error" />
@@ -80,6 +71,23 @@ const PendingScreen: React.FC<{ pendingTutor: boolean }> = ({ pendingTutor }) =>
     </div>
 );
 
+const RejectedScreen: React.FC = () => (
+    <div className="flex flex-col items-center justify-center py-16 gap-6 text-center max-w-sm mx-auto">
+        <div className="w-20 h-20 rounded-full bg-state-error-subtle flex items-center justify-center">
+            <Heart size={36} className="text-state-error fill-state-error opacity-40" />
+        </div>
+        <div className="flex flex-col gap-2">
+            <Badge label="Solicitud rechazada" variant="red" withDot />
+            <p className="text-sm text-text-muted font-sans leading-relaxed">
+                Tu tutor legal ha rechazado esta solicitud. Si necesitas ayuda, habla con alguien de confianza o vuelve a intentarlo más tarde.
+            </p>
+        </div>
+        <Button onClick={() => router.post('/student/support-request', {}, { preserveState: false })}>
+            Volver a solicitar
+        </Button>
+    </div>
+);
+
 const ChatScreen: React.FC<{
     messages: ChatMessage[];
     currentUserId: string;
@@ -91,12 +99,19 @@ const ChatScreen: React.FC<{
     const [input, setInput]       = useState('');
     const bottomRef               = useRef<HTMLDivElement>(null);
 
-    // TODO: conectar WebSocket
-    // useEffect(() => {
-    //     const channel = Echo.private(`chat.${conversationId}`)
-    //         .listen('MessageSent', (e) => setMessages(prev => [...prev, e.message]));
-    //     return () => channel.stopListening('MessageSent');
-    // }, [conversationId]);
+    // Polling en tiempo real
+    useEffect(() => {
+        if (isClosed) return;
+        const interval = setInterval(() => {
+            router.reload({ only: ['messages', 'status'] });
+        }, 4000);
+        return () => clearInterval(interval);
+    }, [isClosed]);
+
+    // Sincronizar mensajes cuando Inertia recarga
+    useEffect(() => {
+        setMessages(initialMessages);
+    }, [initialMessages]);
 
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -104,17 +119,26 @@ const ChatScreen: React.FC<{
 
     const handleSend = () => {
         if (!input.trim() || isClosed) return;
-        // TODO: POST /chat/:conversationId/messages
+        const content = input.trim();
         const optimistic: ChatMessage = {
             id: `tmp-${Date.now()}`,
             senderId: currentUserId,
             senderName: 'Tú',
             senderRole: 'student',
-            content: input.trim(),
+            content,
             sentAt: 'Ahora',
         };
-        setMessages((prev) => [...prev, optimistic]);
+        setMessages(prev => [...prev, optimistic]);
         setInput('');
+        router.post(
+            `/student/support-request/${conversationId}/messages`,
+            { content },
+            { preserveState: true },
+        );
+    };
+
+    const handleClose = () => {
+        router.post(`/student/support-request/${conversationId}/close`, {}, { preserveState: false });
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -133,17 +157,28 @@ const ChatScreen: React.FC<{
                     <span className="text-sm font-bold text-text-main font-sans">Mi espacio</span>
                     <span className="text-xs text-text-muted font-sans">{sopName} · Orientación</span>
                 </div>
-                <div className="ml-auto">
+                <div className="ml-auto flex items-center gap-3">
                     {isClosed
-                        ? <Badge label="Cerrado" variant="gray"  withDot />
-                        : <Badge label="Activo"  variant="green" withDot />
+                        ? <Badge label="Cerrado" variant="gray" withDot />
+                        : <Badge label="Activo" variant="green" withDot />
                     }
+                    {!isClosed && (
+                        <button
+                            type="button"
+                            onClick={handleClose}
+                            className="p-1.5 rounded-lg text-text-muted hover:text-state-error hover:bg-state-error-subtle transition-colors"
+                            aria-label="Cerrar conversación"
+                            title="Cerrar conversación"
+                        >
+                            <X size={16} />
+                        </button>
+                    )}
                 </div>
             </div>
 
             {isClosed && (
                 <div className="px-5 py-3 bg-bg-app text-text-muted text-sm text-center border-b border-border-line shrink-0">
-                    Esta conversación está cerrada
+                    Esta conversación ha sido cerrada. Si lo necesitas, puedes iniciar una nueva solicitud.
                 </div>
             )}
 
@@ -164,13 +199,10 @@ const ChatScreen: React.FC<{
                             <span className="text-xs text-text-muted px-1">
                                 {isOwn ? 'Tú' : msg.senderName} · {msg.sentAt}
                             </span>
-                            <div className={`
-                                px-4 py-2.5 rounded-2xl text-sm font-sans leading-relaxed
-                                ${isOwn
-                                    ? 'bg-state-error text-white rounded-br-sm'
-                                    : 'bg-bg-card text-text-main rounded-bl-sm border border-border-line'
-                                }
-                            `}>
+                            <div className={`px-4 py-2.5 rounded-2xl text-sm font-sans leading-relaxed ${isOwn
+                                ? 'bg-state-error text-white rounded-br-sm'
+                                : 'bg-bg-card text-text-main rounded-bl-sm border border-border-line'
+                            }`}>
                                 {msg.content}
                             </div>
                         </div>
@@ -207,38 +239,49 @@ const ChatScreen: React.FC<{
 
 // ─── Página principal ─────────────────────────────────────────────────────────
 
-export default function studentSpace({
+export default function StudentSpace({
     status,
     conversationId,
     messages,
     currentUserId,
     sopName,
 }: Props) {
-    const [currentStatus, setCurrentStatus] = useState<SpaceStatus>(status);
+
+    // Polling para detectar cambios de estado (aprobación / rechazo del tutor)
+    useEffect(() => {
+        if (status === 'approved' || status === 'closed' || status === 'rejected') return;
+        const interval = setInterval(() => {
+            router.reload({ only: ['status', 'conversationId', 'messages', 'sopName'] });
+        }, 5000);
+        return () => clearInterval(interval);
+    }, [status]);
 
     const handleRequest = () => {
-        // TODO: POST /chat/request
-        setCurrentStatus('pending_tutor');
+        router.post('/student/support-request', {}, { preserveState: false });
     };
 
     return (
         <GamifiedLayout>
-            <Head title="My Space" />
-        
-            {currentStatus === 'none' && (
+            <Head title="Mi espacio" />
+
+            {status === 'none' && (
                 <NoneScreen onRequest={handleRequest} />
             )}
 
-            {(currentStatus === 'pending_tutor' || currentStatus === 'pending_sop') && (
-                <PendingScreen pendingTutor={currentStatus === 'pending_tutor'} />
+            {status === 'rejected' && (
+                <RejectedScreen />
             )}
 
-            {(currentStatus === 'approved' || currentStatus === 'closed') && conversationId && (
+            {(status === 'pending_tutor' || status === 'pending_sop') && (
+                <PendingScreen pendingTutor={status === 'pending_tutor'} />
+            )}
+
+            {(status === 'approved' || status === 'closed') && conversationId && (
                 <ChatScreen
                     messages={messages}
                     currentUserId={currentUserId}
                     sopName={sopName}
-                    isClosed={currentStatus === 'closed'}
+                    isClosed={status === 'closed'}
                     conversationId={conversationId}
                 />
             )}
