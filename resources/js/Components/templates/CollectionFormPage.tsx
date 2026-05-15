@@ -155,7 +155,7 @@ export default function CollectionFormPage({
                     </div>
                     <div className="flex gap-4">
 
-                    {!readOnly && isEditing &&
+                    {!readOnly &&
                         (hasUnsavedChanges ? (
                             <Button
                                 variant="primary"
@@ -164,12 +164,12 @@ export default function CollectionFormPage({
                             >
                                 Confirmar cambios
                             </Button>
-                        ) : (
+                        ) : (isEditing && (
                             <div className="flex items-center gap-1.5 text-sm text-state-success font-medium font-sans px-3 py-2 bg-state-success-subtle rounded-md">
                                 <Check size={15} strokeWidth={2.5} />
                                 Cambios guardados
                             </div>
-                        ))}
+                        )))}
 
                      
                     </div>

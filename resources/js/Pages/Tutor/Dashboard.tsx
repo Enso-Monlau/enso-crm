@@ -1,8 +1,20 @@
 import { useEffect } from 'react';
-import { Check, X, MessageCircle, CalendarClock, GamepadIcon, ShieldAlert, Smile } from 'lucide-react';
+import { 
+    Check, 
+    X, 
+    MessageCircle, 
+    CalendarClock, 
+    GamepadIcon, 
+    ShieldAlert, 
+    AlertCircle, 
+    User,
+    SmilePlus,
+    Smile,
+    Meh,
+    Frown
+} from 'lucide-react';
 import { router, Head } from '@inertiajs/react';
 import GamifiedLayout from '@/Layouts/GamifiedLayout';
-import { Card } from '@/Components/ui/Card';
 import { Badge } from '@/Components/ui/Badge';
 import { Button } from '@/Components/ui/Button';
 
@@ -54,11 +66,11 @@ interface Props {
 
 // ─── Helpers de display ───────────────────────────────────────────────────────
 
-const moodConfig: Record<MoodValue, { label: string; emoji: string; variant: 'green' | 'yellow' | 'gray' | 'red' }> = {
-    great:   { label: 'Muy bien',  emoji: '😄', variant: 'green'  },
-    good:    { label: 'Bien',      emoji: '🙂', variant: 'green'  },
-    regular: { label: 'Regular',   emoji: '😐', variant: 'yellow' },
-    bad:     { label: 'Mal',       emoji: '😞', variant: 'red'    },
+const moodConfig: Record<MoodValue, { label: string; icon: React.ElementType; iconColor: string; variant: 'green' | 'yellow' | 'gray' | 'red' }> = {
+    great:   { label: 'Muy bien',  icon: SmilePlus, iconColor: 'text-state-success', variant: 'green'  },
+    good:    { label: 'Bien',      icon: Smile,     iconColor: 'text-state-success', variant: 'green'  },
+    regular: { label: 'Regular',   icon: Meh,       iconColor: 'text-state-warning', variant: 'yellow' },
+    bad:     { label: 'Mal',       icon: Frown,     iconColor: 'text-state-error',   variant: 'red'    },
 };
 
 const riskConfig: Record<RiskLevel, { label: string; variant: 'green' | 'yellow' | 'red' }> = {
@@ -106,68 +118,170 @@ export default function TutorDashboard({
 
     return (
         <GamifiedLayout>
-            <Head title="Dashboard" />
-            <div className="flex flex-col gap-6 max-w-2xl mx-auto">
+            <Head title="Dashboard Tutoría" />
+            <div className="flex flex-col gap-8 max-w-3xl mx-auto pb-10">
+
+                {/* ── Header ── */}
+                <div className="flex items-start justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl font-bold text-text-main font-sans flex items-center gap-2">
+                            <User size={24} className="text-brand-primary" />
+                            {selectedStudent ? `Dashboard de ${selectedStudent.name}` : 'Panel de Tutoría'}
+                        </h1>
+                        <p className="text-sm text-text-muted font-sans mt-1">
+                            {selectedStudent 
+                                ? `Grupo ${selectedStudent.group} · ${selectedStudent.stage}` 
+                                : 'Selecciona un alumno para revisar su progreso y solicitudes.'}
+                        </p>
+                    </div>
+                    {pendingCount > 0 && (
+                        <div className="flex items-center gap-1.5 bg-state-warning-subtle text-state-warning px-4 py-2 rounded-full font-bold font-sans text-sm shrink-0">
+                            <AlertCircle size={16} />
+                            {pendingCount} Pendiente{pendingCount !== 1 ? 's' : ''}
+                        </div>
+                    )}
+                </div>
 
                 {selectedStudent ? (
-                    <>
-                        {/* ── Estado del alumno ── */}
-                        <div className="grid grid-cols-2 gap-3">
-                            <Card className="p-4 gap-3">
+                    <div className="flex flex-col gap-8">
+                        
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="bg-bg-card p-5 rounded-xl outline-1 -outline-offset-1 outline-border-line flex flex-col gap-3">
                                 <div className="flex items-center gap-2">
-                                    <Smile size={16} className="text-brand-primary" />
-                                    <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">
+                                    <Smile size={18} className="text-brand-primary" />
+                                    <span className="text-xs font-bold text-text-muted uppercase tracking-wider font-sans">
                                         Estado hoy
                                     </span>
                                 </div>
                                 {mood ? (
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-2xl">{moodConfig[mood].emoji}</span>
+                                    <div className="flex items-center gap-3 mt-1">
+                                        {(() => {
+                                            const MoodIcon = moodConfig[mood].icon;
+                                            return <MoodIcon size={36} strokeWidth={1.5} className={moodConfig[mood].iconColor} />;
+                                        })()}
                                         <Badge
+                                            withDot={false}
                                             label={moodConfig[mood].label}
                                             variant={moodConfig[mood].variant}
                                         />
                                     </div>
                                 ) : (
-                                    <p className="text-sm text-text-muted italic font-sans">Sin registrar</p>
+                                    <p className="text-sm text-text-muted italic font-sans mt-2">Sin registro hoy</p>
                                 )}
-                            </Card>
+                            </div>
 
-                            <Card className="p-4 gap-3">
+                            <div className="bg-bg-card p-5 rounded-xl outline-1 -outline-offset-1 outline-border-line flex flex-col gap-3">
                                 <div className="flex items-center gap-2">
-                                    <ShieldAlert size={16} className="text-brand-primary" />
-                                    <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">
-                                        Riesgo
+                                    <ShieldAlert size={18} className="text-brand-primary" />
+                                    <span className="text-xs font-bold text-text-muted uppercase tracking-wider font-sans">
+                                        Nivel de Riesgo
                                     </span>
                                 </div>
                                 {riskLevel ? (
-                                    <Badge
-                                        label={riskConfig[riskLevel].label}
-                                        variant={riskConfig[riskLevel].variant}
-                                        withDot
-                                    />
+                                    <div className="mt-2">
+                                        <Badge
+                                            label={riskConfig[riskLevel].label}
+                                            variant={riskConfig[riskLevel].variant}
+                                            withDot
+                                        />
+                                    </div>
                                 ) : (
-                                    <p className="text-sm text-text-muted italic font-sans">Sin datos</p>
+                                    <p className="text-sm text-text-muted italic font-sans mt-2">Evaluación pendiente</p>
                                 )}
-                            </Card>
+                            </div>
                         </div>
 
+                        {pendingCount > 0 && (
+                            <div className="flex flex-col gap-4">
+                                <h2 className="text-lg font-semibold text-text-main font-sans flex items-center gap-2">
+                                    <AlertCircle size={20} className="text-state-warning" />
+                                    Acciones requeridas
+                                </h2>
+
+                                <div className="flex flex-col gap-3">
+                                    {chatRequests.map((req) => (
+                                        <div key={req.id} className="bg-state-warning-subtle/30 p-4 rounded-xl outline-1 -outline-offset-1 outline-state-warning/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                            <div className="flex gap-3">
+                                                <div className="mt-1 bg-bg-card p-2 rounded-full h-fit outline-1 -outline-offset-1 outline-border-line">
+                                                    <MessageCircle size={18} className="text-state-warning" />
+                                                </div>
+                                                <div className="flex flex-col gap-1">
+                                                    <span className="text-xs font-bold text-state-warning uppercase tracking-wider font-sans">
+                                                        Solicitud de Chat
+                                                    </span>
+                                                    <p className="text-sm text-text-main font-sans font-medium">
+                                                        {req.requestedBy === 'student'
+                                                            ? `${req.studentName} ha solicitado hablar con orientación.`
+                                                            : `Orientación (${req.sopName}) solicita iniciar un chat.`
+                                                        }
+                                                    </p>
+                                                    <span className="text-xs text-text-muted font-sans">
+                                                        Hace {req.requestedAt}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div className="flex gap-2 shrink-0">
+                                                <Button variant="ghost" onClick={() => handleRejectChatRequest(req.id)} className="text-state-error hover:bg-state-error-subtle/50">
+                                                    <X size={18} />
+                                                </Button>
+                                                <Button onClick={() => handleApproveChatRequest(req.id)}>
+                                                    Aprobar
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    ))}
+
+                                    {sessionRequests.map((sess) => (
+                                        <div key={sess.id} className="bg-state-warning-subtle/30 p-4 rounded-xl outline-1 -outline-offset-1 outline-state-warning/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                            <div className="flex gap-3">
+                                                <div className="mt-1 bg-bg-card p-2 rounded-full h-fit outline-1 -outline-offset-1 outline-border-line">
+                                                    <CalendarClock size={18} className="text-state-warning" />
+                                                </div>
+                                                <div className="flex flex-col gap-1">
+                                                    <span className="text-xs font-bold text-state-warning uppercase tracking-wider font-sans">
+                                                        Sesión Programada
+                                                    </span>
+                                                    <p className="text-sm text-text-main font-sans font-medium">
+                                                        {sess.title}
+                                                    </p>
+                                                    <p className="text-sm text-text-body font-sans">
+                                                        Con {sess.sopName}
+                                                    </p>
+                                                    <span className="text-xs text-text-muted font-sans">
+                                                        {sess.startDate} · {sess.startTime}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div className="flex gap-2 shrink-0">
+                                                <Button variant="ghost" onClick={() => handleRejectSession(sess.id)} className="text-state-error hover:bg-state-error-subtle/50">
+                                                    <X size={18} />
+                                                </Button>
+                                                <Button onClick={() => handleApproveSession(sess.id)}>
+                                                    Aprobar
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
                         {/* ── Historial de partidas ── */}
-                        <div className="flex flex-col gap-3">
-                            <div className="flex items-center gap-2">
-                                <GamepadIcon size={18} className="text-brand-primary" />
-                                <h3 className="text-base font-bold text-text-main font-sans">
-                                    Últimas partidas
-                                </h3>
+                        <div className="flex flex-col gap-4">
+                            <div className="flex items-center justify-between">
+                                <h2 className="text-lg font-semibold text-text-main font-sans flex items-center gap-2">
+                                    <GamepadIcon size={20} className="text-brand-primary" />
+                                    Actividad Reciente
+                                </h2>
+                                <span className="text-xs font-semibold bg-brand-surface text-brand-primary px-3 py-1 rounded-full font-sans">
+                                    {gameSessions.length} registros
+                                </span>
                             </div>
 
                             {gameSessions.length > 0 ? (
-                                <Card className="divide-y divide-border-line p-0 overflow-hidden">
+                                <div className="flex flex-col gap-2">
                                     {gameSessions.map((session) => (
-                                        <div
-                                            key={session.id}
-                                            className="flex items-center justify-between gap-3 px-4 py-3"
-                                        >
+                                        <div key={session.id} className="bg-bg-card p-3 rounded-xl outline-1 -outline-offset-1 outline-border-line flex items-center justify-between gap-4 hover:bg-bg-app transition-colors">
                                             <div className="flex flex-col gap-0.5">
                                                 <span className="text-sm font-semibold text-text-main font-sans">
                                                     {session.gameName}
@@ -182,138 +296,30 @@ export default function TutorDashboard({
                                             />
                                         </div>
                                     ))}
-                                </Card>
+                                </div>
                             ) : (
-                                <Card className="p-5">
-                                    <p className="text-sm text-text-muted italic font-sans">
-                                        No hay partidas registradas aún.
+                                <div className="bg-bg-card p-8 rounded-xl outline-1 -outline-offset-1 outline-border-line text-center">
+                                    <p className="text-sm text-text-muted font-sans">
+                                        No hay partidas registradas aún para este alumno.
                                     </p>
-                                </Card>
+                                </div>
                             )}
                         </div>
 
-                        {/* ── Solicitudes pendientes de aprobación ── */}
-                        <div className="flex flex-col gap-3">
-                            <div className="flex items-center justify-between">
-                                <h3 className="text-base font-bold text-text-main font-sans">
-                                    Solicitudes pendientes
-                                </h3>
-                                {pendingCount > 0 && (
-                                    <span className="text-xs font-semibold bg-state-warning-subtle text-state-warning px-3 py-1 rounded-full font-sans">
-                                        {pendingCount} pendiente{pendingCount !== 1 ? 's' : ''}
-                                    </span>
-                                )}
-                            </div>
-
-                            {/* Chat requests */}
-                            {chatRequests.length > 0 && (
-                                <div className="flex flex-col gap-3">
-                                    <div className="flex items-center gap-2">
-                                        <MessageCircle size={15} className="text-text-muted" />
-                                        <span className="text-sm font-semibold text-text-muted font-sans">
-                                            Chat con orientación
-                                        </span>
-                                    </div>
-                                    {chatRequests.map((req) => (
-                                        <Card key={req.id} className="gap-4 p-5">
-                                            <div className="flex flex-col gap-1.5">
-                                                <Badge label="Pendiente de aprobación" variant="yellow" withDot />
-                                                <p className="text-sm text-text-body font-sans">
-                                                    {req.requestedBy === 'student'
-                                                        ? `${req.studentName} ha solicitado hablar con el equipo de orientación`
-                                                        : `El equipo de orientación (${req.sopName}) solicita iniciar un chat con ${req.studentName}`
-                                                    }
-                                                </p>
-                                                <span className="text-xs text-text-muted font-sans">
-                                                    Solicitado {req.requestedAt}
-                                                </span>
-                                            </div>
-                                            <div className="flex gap-2 justify-end">
-                                                <Button
-                                                    variant="ghost"
-                                                    icon={<X size={16} />}
-                                                    iconPosition="left"
-                                                    onClick={() => handleRejectChatRequest(req.id)}
-                                                    className="text-state-error hover:bg-state-error-subtle/50"
-                                                >
-                                                    Rechazar
-                                                </Button>
-                                                <Button
-                                                    icon={<Check size={16} />}
-                                                    iconPosition="left"
-                                                    onClick={() => handleApproveChatRequest(req.id)}
-                                                >
-                                                    Aprobar
-                                                </Button>
-                                            </div>
-                                        </Card>
-                                    ))}
-                                </div>
-                            )}
-
-                            {/* Session requests */}
-                            {sessionRequests.length > 0 && (
-                                <div className="flex flex-col gap-3">
-                                    <div className="flex items-center gap-2">
-                                        <CalendarClock size={15} className="text-text-muted" />
-                                        <span className="text-sm font-semibold text-text-muted font-sans">
-                                            Sesiones con orientación
-                                        </span>
-                                    </div>
-                                    {sessionRequests.map((sess) => (
-                                        <Card key={sess.id} className="gap-4 p-5">
-                                            <div className="flex flex-col gap-1.5">
-                                                <Badge label="Sesión pendiente de aprobación" variant="yellow" withDot />
-                                                <p className="text-sm font-semibold text-text-main font-sans">
-                                                    {sess.title}
-                                                </p>
-                                                <p className="text-sm text-text-body font-sans">
-                                                    {sess.sopName} ha solicitado una sesión con {selectedStudent.name}
-                                                </p>
-                                                <span className="text-xs text-text-muted font-sans">
-                                                    {sess.startDate} · {sess.startTime}
-                                                </span>
-                                            </div>
-                                            <div className="flex gap-2 justify-end">
-                                                <Button
-                                                    variant="ghost"
-                                                    icon={<X size={16} />}
-                                                    iconPosition="left"
-                                                    onClick={() => handleRejectSession(sess.id)}
-                                                    className="text-state-error hover:bg-state-error-subtle/50"
-                                                >
-                                                    Rechazar
-                                                </Button>
-                                                <Button
-                                                    icon={<Check size={16} />}
-                                                    iconPosition="left"
-                                                    onClick={() => handleApproveSession(sess.id)}
-                                                >
-                                                    Aprobar
-                                                </Button>
-                                            </div>
-                                        </Card>
-                                    ))}
-                                </div>
-                            )}
-
-                            {pendingCount === 0 && (
-                                <Card className="p-5">
-                                    <p className="text-sm text-text-muted italic font-sans">
-                                        No hay solicitudes pendientes.
-                                    </p>
-                                </Card>
-                            )}
-                        </div>
-                    </>
+                    </div>
                 ) : (
-                    <Card className="p-10">
-                        <p className="text-sm text-text-muted italic font-sans text-center">
-                            No tienes alumnos asignados.
+                    <div className="bg-bg-card p-12 rounded-xl outline-1 -outline-offset-1 outline-border-line flex flex-col items-center justify-center gap-3">
+                        <div className="bg-brand-surface p-4 rounded-full text-brand-primary">
+                            <User size={32} />
+                        </div>
+                        <p className="text-base text-text-body font-medium font-sans text-center">
+                            No tienes alumnos asignados actualmente.
                         </p>
-                    </Card>
+                        <p className="text-sm text-text-muted font-sans text-center max-w-sm">
+                            Cuando se te asigne un estudiante, podrás ver aquí su estado emocional, nivel de riesgo y actividad reciente.
+                        </p>
+                    </div>
                 )}
-
             </div>
         </GamifiedLayout>
     );
