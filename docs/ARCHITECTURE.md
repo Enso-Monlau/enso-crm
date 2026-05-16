@@ -15,7 +15,8 @@
 | Estilos | Tailwind CSS | v4 |
 | Build | Vite | 7.x |
 | WebSockets | Laravel Reverb | — |
-| Infraestructura | Docker (PHP-FPM + Nginx + PostgreSQL) | — |
+| Automatització | n8n (self-hosted) | latest |
+| Infraestructura | Docker (PHP-FPM + Nginx + PostgreSQL + n8n) | — |
 
 ---
 
@@ -474,3 +475,93 @@ Si l'alumne tanca el xat mentre el SOP el té obert, el panell passa a "Tancat" 
 | `Student/MySpace` (status `none`) | Mostra `NoTutorScreen`; no hi ha botó de sol·licitud |
 | `POST /student/support-request` | `abort_unless(tutors()->exists(), 422)` |
 | Creació de cita al calendari | Si l'alumne no té tutor → `status = 'approved'` directament |
+
+---
+
+## 12. Creació d'usuaris locals i flux d'activació (n8n)
+
+Els usuaris locals (psicòlogues externes, usuaris no vinculats a Azure AD) es creen manualment per l'admin i activen el compte via un enllaç enviat per correu. L'enviament del correu s'externalitza a **n8n** (plataforma d'automatització self-hosted), que actua com a servei d'enviament d'emails SMTP sense exposar credencials al CRM.
+
+### Arquitectura del flux
+
+```
+Admin → POST /admin/users
+        │
+        ├── Crea EnsoUser { source: 'local', status: 'pending', password: null }
+        ├── Crea EnsoRoleAssignation
+        └── ActivationService::createActivationFlow($user)
+                │
+                ├── Genera token aleatori de 64 chars (únic a BD)
+                ├── activation_expires_at = now() + 48h
+                └── HTTP POST → n8n webhook (N8N_ACTIVATION_WEBHOOK)
+                        │
+                        ├── Payload: { email, name, activation_url }
+                        └── n8n envia email SMTP amb plantilla HTML en castellà
+                                └── "Activa tu cuenta ENSÔ — [botó activació]"
+```
+
+```
+Usuari rep email → GET /activate/{token}
+        │
+        ├── ActivationController::showForm()
+        │       ├── Valida: token existeix + no caducat (activation_expires_at)
+        │       ├── OK → renderitza SetPassword.tsx
+        │       └── KO → renderitza Activation/Error.tsx
+        │
+Usuari introdueix contrasenya → POST /activate/{token}
+        └── ActivationController::activate()
+                ├── Valida: min 8 chars, confirmat
+                ├── Desa password (hash bcrypt)
+                ├── Esborra activation_token + activation_expires_at
+                ├── status = 'active', email_verified_at = now()
+                └── Redirect → /login (amb missatge d'èxit)
+```
+
+### Camps d'activació a `enso_users`
+
+| Camp | Tipus | Descripció |
+|---|---|---|
+| `source` | `'local'` \| `'ad'` | Origen de l'usuari |
+| `status` | `'pending'` \| `'active'` \| `'inactive'` | `'pending'` fins a l'activació |
+| `password` | string nullable | `null` fins que l'usuari activa el compte |
+| `activation_token` | string(64) unique nullable | Token d'activació d'un sol ús |
+| `activation_expires_at` | timestamp nullable | Caducitat: 48 hores des de la creació |
+| `email_verified_at` | timestamp nullable | S'estableix en completar l'activació |
+
+### Integració n8n
+
+n8n s'executa com a contenidor Docker (port `5678`) i exposa un webhook via HTTP POST. El CRM hi envia una petició HTTP des de `ActivationService` amb el payload `{ email, name, activation_url }`. n8n gestiona la connexió SMTP i retorna `{ status: "ok" }`.
+
+```
+# docker-compose.yml
+n8n:
+  image: n8nio/n8n:latest
+  ports: ["5678:5678"]
+  # workflow: n8n/workflows/activation-enso.json
+```
+
+```php
+// config/services.php
+'n8n' => [
+    'activation_webhook' => env('N8N_ACTIVATION_WEBHOOK'),
+]
+```
+
+L'enviament del correu **no falla la creació de l'usuari**: si el webhook no respon, l'usuari queda creat amb `status = 'pending'` i l'admin pot re-enviar l'activació manualment.
+
+### Pàgines front-end
+
+| Pàgina | Ruta | Component |
+|---|---|---|
+| Formulari creació usuari | `GET /admin/users/create` | `Admin/Directory/UsersCreate.tsx` |
+| Establir contrasenya | `GET /activate/{token}` | `Auth/Activation/SetPassword.tsx` |
+| Token invàlid / caducat | `GET /activate/{token}` (error) | `Auth/Activation/Error.tsx` |
+
+### Rutes
+
+| Mètode | URL | Controlador | Middleware |
+|---|---|---|---|
+| `GET` | `/admin/users/create` | `Admin\UsersController@create` | `auth`, `role:admin` |
+| `POST` | `/admin/users` | `Admin\UsersController@store` | `auth`, `role:admin` |
+| `GET` | `/activate/{token}` | `Auth\ActivationController@showForm` | `guest` |
+| `POST` | `/activate/{token}` | `Auth\ActivationController@activate` | `guest` |

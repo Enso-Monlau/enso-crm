@@ -72,6 +72,7 @@ Actors: **admin**, **sop**, **teacher**, **student**, **tutor**.
 - Tailwind CSS v4 sense fitxer de configuració → variables semàntiques al CSS.
 - Jocs cognitius com a components React nadius o iframe → extensibilitat sense modificar el CRM.
 - Laravel Reverb (self-hosted) en comptes de Pusher → sense dependència externa de pagament.
+- n8n per a enviament d'emails d'activació → les credencials SMTP queden fora del CRM; el workflow és modificable sense tocar codi.
 
 ---
 
@@ -81,11 +82,13 @@ Actors: **admin**, **sop**, **teacher**, **student**, **tutor**.
 → `ARCHITECTURE.md` §4 (back-end i front-end).
 
 #### 5.2 Sistema d'autenticació
-→ `ARCHITECTURE.md` §6.
+→ `ARCHITECTURE.md` §6 (Azure AD + login local) i §12 (creació i activació d'usuaris locals).
 
 **Diagrama necessari ★**: Flux OAuth Azure AD complet (redirect → callback → upsert → sync AD groups → activeRole → dashboardPath).
 
-Inclou també: flux local (`POST /login` → `Auth::attempt` → session → redirect).
+Inclou:
+- Flux local: `POST /login` → `Auth::attempt` → session → redirect
+- Flux d'activació (usuaris locals): admin crea usuari → `ActivationService` genera token → n8n envia email → usuari estableix contrasenya → compte actiu
 
 #### 5.3 Sistema de rols i permisos (RBAC)
 → `ARCHITECTURE.md` §5.
@@ -148,9 +151,12 @@ Entitats: `enso_users`, `enso_groups`, `ad_groups`, `enso_roles`, `enso_collecti
 
 #### 6.6 Gestió d'usuaris i grups (Admin)
 - Directori d'usuaris: creació, edició, assignació de rol.
+- **Creació d'usuaris locals**: admin omple el formulari → `POST /admin/users` → `ActivationService` genera token d'activació (64 chars, TTL 48 h) → HTTP POST al webhook de n8n → n8n envia email SMTP amb l'enllaç d'activació.
+- **Flux d'activació**: usuari clica l'enllaç → `GET /activate/{token}` → estableix contrasenya → compte actiu.
 - Grups manuals (`enso_groups`) + grups Azure AD (`ad_groups`).
 - Sincronització automàtica de grups AD en cada login.
 - Gestió de fitxers adjunts.
+→ `ARCHITECTURE.md` §12 (flux complet amb diagrama de seqüència).
 
 #### 6.7 Notificacions en temps real
 - WebSocket via Laravel Reverb + Laravel Echo.
@@ -168,9 +174,11 @@ Entitats: `enso_users`, `enso_groups`, `ad_groups`, `enso_roles`, `enso_collecti
 
 #### 7.1 Autenticació i sessions
 - Sessions Laravel amb `Session::regenerate()` en cada login (prevé session fixation).
-- Contrasenyes locals amb `bcrypt` via cast `hashed` d'Eloquent.
+- Contrasenyes locals amb `bcrypt` via cast `hashed` d'Eloquent; `null` fins a l'activació.
 - OAuth 2.0 + PKCE via Azure AD per a usuaris Monlau (sense contrasenyes al sistema).
 - CSRF protegit per defecte a totes les rutes `web` de Laravel.
+- **Token d'activació**: 64 bytes aleatoris (`Str::random(64)`), unicitat garantida per BD, TTL de 48 hores. El token s'esborra de la BD un cop usat (un sol ús). Les rutes `/activate/{token}` estan sota middleware `guest`.
+- Credencials SMTP no emmagatzemades al CRM: el workflow n8n és l'únic que les conté.
 
 #### 7.2 Autorització (RBAC)
 - Middleware `CheckEnsoRole` (`role:X`) a totes les rutes protegides.
@@ -212,6 +220,7 @@ Els diagrames que segueixen no estan inclosos als documents existents i cal crea
 | 5 | **ERD simplificat** — entitats principals i relacions (sense tots els camps) | ★★★ | `ARCHITECTURE.md` §9 |
 | 6 | **Flux de xat i aprovació** — alumne sol·licita → tutor aprova → xat actiu → tancament | ★★ | `ARCHITECTURE.md` §11 |
 | 7 | **Flux WebSocket de notificació** — acció → Reverb → canal → Header.tsx → UI | ★★ | `ARCHITECTURE.md` §3, §11 |
+| 8 | **Flux d'activació d'usuari local** — admin crea → ActivationService → n8n webhook → email → usuari activa | ★★ | `ARCHITECTURE.md` §12 |
 
 ---
 
