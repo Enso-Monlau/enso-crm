@@ -14,7 +14,11 @@ class ActivationService
             return $user;
         }
 
-        $user->activation_token = Str::random(64);
+        do {
+            $token = Str::random(64);
+        } while (EnsoUser::where('activation_token', $token)->exists());
+
+        $user->activation_token = $token;
         $user->activation_expires_at = now()->addHours(48);
         $user->status = 'pending';
 
@@ -33,7 +37,7 @@ class ActivationService
 
         Http::post(config('services.n8n.activation_webhook'), [
             'email' => $user->email,
-            'name'  => $user->fullName(),
+            'name' => $user->fullName(),
             'activation_url' => $activationUrl,
         ]);
     }

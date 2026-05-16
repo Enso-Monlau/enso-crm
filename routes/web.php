@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\CollectionsController as AdminCollectionsControll
 use App\Http\Controllers\Admin\GamesController as AdminGamesController;
 use App\Http\Controllers\Admin\StudentReportController as AdminStudentReportController;
 use App\Http\Controllers\Api\GameSessionsController as ApiGameSessionsController;
+use App\Http\Controllers\Auth\ActivationController;
 use App\Http\Controllers\Sop\CalendarController;
 use App\Http\Controllers\Sop\StudentReportController as SopStudentReportController;
 use App\Http\Controllers\Teacher\StudentReportController as TeacherStudentReportController;
@@ -52,6 +53,12 @@ Route::middleware('guest')->group(function () {
         ->name('login.microsoft.redirect');
     Route::get('/auth/microsoft/callback', [MicrosoftAuthController::class, 'callback'])
         ->name('login.microsoft.callback');
+
+    Route::get('/activate/{token}', [ActivationController::class, 'showForm'])
+        ->name('activation.form');
+
+    Route::post('/activate/{token}', [ActivationController::class, 'activate'])
+        ->name('activation.submit');
 });
 
 // ─── Autenticados ─────────────────────────────────────────────────────────────

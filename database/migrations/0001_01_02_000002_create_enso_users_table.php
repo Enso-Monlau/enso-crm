@@ -21,9 +21,10 @@
                 $table->string('last_name_1', 50)->nullable();
                 $table->string('last_name_2', 50)->nullable();
                 $table->text('phone_number')->nullable();
-                $table->string('activation_token')->nullable();
+                $table->string('activation_token')->unique()->nullable();
                 $table->timestamp('activation_expires_at', 0)->nullable();
                 $table->string('status')->default('pending');
+                $table->timestamp('email_verified_at')->nullable();
                 $table->timestamps(0);
                 $table->softDeletes('deleted_at', 0);
             });

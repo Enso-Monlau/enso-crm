@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\EnsoRole;
 use App\Models\EnsoRoleAssignation;
 use App\Models\EnsoUser;
+use App\Services\ActivationService;
+use App\Support\Phone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -67,18 +69,24 @@ class UsersController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name'   => 'required|string|max:50',
-            'email'  => 'required|email|unique:enso_users,email',
-            'roleId' => 'required|exists:enso_roles,name',
-            'last_name_1' => 'string',
-            'last_name_2' => 'string',
+            'name'          => 'required|string|max:50',
+            'email'         => 'required|email|unique:enso_users,email',
+            'roleId'        => 'required|exists:enso_roles,name',
+            'last_name_1'   => 'required|string',
+            'last_name_2'   => 'nullable|string',
+            'phone_number'  => 'nullable|string',
         ]);
+
+        $data['phone_number'] = Phone::normalize($data['phone_number']);
 
         DB::transaction(function () use ($data) {
             $user = EnsoUser::create([
-                'name'     => $data['name'],
-                'email'    => $data['email'],
-                'source'   => 'local',
+                'name'          => $data['name'],
+                'email'         => $data['email'],
+                'source'        => 'local',
+                'last_name_1'   => $data['last_name_1'],
+                'last_name_2'   => $data['last_name_2'] ?? null,
+                'phone_number'  => $data['phone_number'] ?? null,
             ]);
 
             $role = EnsoRole::where('name', $data['roleId'])->firstOrFail();
@@ -87,6 +95,8 @@ class UsersController extends Controller
                 'role_id'      => $role->id,
                 'enso_user_id' => $user->id,
             ]);
+
+            app(ActivationService::class)->createActivationFlow($user);
         });
 
         return redirect('/admin/users')->with('success', 'Usuario creado correctamente.');
@@ -99,7 +109,7 @@ class UsersController extends Controller
             'email'       => "sometimes|email|unique:enso_users,email,{$id}",
             'status'      => 'sometimes|in:active,inactive',
             'roleId'      => 'sometimes|exists:enso_roles,name',
-            'dni'         => 'sometimes|nullable|string|max:20',
+            'phone_number'=> 'sometimes|nullable|string|max:20',
             'location'    => 'sometimes|nullable|string|max:100',
             'groups'               => 'sometimes|array',
             'groups.*.id'          => 'exists:enso_groups,id',
@@ -113,6 +123,10 @@ class UsersController extends Controller
             'students.*.relationTypeId' => 'required_with:students|exists:enso_relation_types,id',
         ]);
 
+        if (array_key_exists('phone_number', $data)) {
+            $data['phone_number'] = Phone::normalize($data['phone_number']);
+        }
+
         DB::transaction(function () use ($id, $data) {
             $user = EnsoUser::withTrashed()->findOrFail($id);
 
@@ -120,7 +134,7 @@ class UsersController extends Controller
             $fields = array_filter([
                 'name'  => $data['name']     ?? null,
                 'email' => $data['email']    ?? null,
-                'dni'   => $data['dni']      ?? null,
+                'phone_number'   => $data['phone_number']      ?? null,
             ], fn ($v) => $v !== null);
 
             // location puede no existir como columna; lo intentamos de forma segura

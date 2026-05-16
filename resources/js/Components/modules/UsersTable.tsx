@@ -11,7 +11,6 @@ import { IconWrapper } from '../ui/IconWrapper';
 export interface UserData {
     id: string;
     name: string;
-    dni: string;
 
     // Admin
     role?: string;
@@ -209,7 +208,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                                             aria-label="Editar"
                                             onClick={() => onEdit?.(user.id)}
                                         />
-                               
+
                                     </>
                                 )}
                             </div>
