@@ -1,10 +1,10 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Link, usePage } from "@inertiajs/react";
+import { Link, router, usePage } from "@inertiajs/react";
 import {
     Menu, Bell, Rocket, Heart, LogOut,
-    CircleHelp, ChevronDown, UserCircle, CalendarClock
+    CircleHelp, ChevronDown, UserCircle, CalendarClock,
 } from "lucide-react";
-import { PageProps, UpcomingNotification } from "../../types";
+import { PageProps, UpcomingNotification, ActionNotification, TutorStudent } from "../../types";
 import { Logo } from "../ui/Logo";
 import { Avatar } from "../ui/Avatar";
 
@@ -18,21 +18,27 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
 
     if (!user) return null;
 
-    const notifications: UpcomingNotification[] = (props.upcomingNotifications as UpcomingNotification[]) ?? [];
+    const upcomingNotifications: UpcomingNotification[] = (props.upcomingNotifications as UpcomingNotification[]) ?? [];
+    const actionNotifications: ActionNotification[]     = (props.actionNotifications  as ActionNotification[])     ?? [];
+    const tutorStudents: TutorStudent[]                 = (props.tutorStudents        as TutorStudent[])           ?? [];
+    const tutorSelectedStudentId: string | null         = (props.tutorSelectedStudentId as string | null)          ?? null;
 
-    const [dropdownOpen, setDropdownOpen]   = useState(false);
-    const [notifOpen,    setNotifOpen]      = useState(false);
-    const dropdownRef = useRef<HTMLDivElement>(null);
-    const notifRef    = useRef<HTMLDivElement>(null);
+    const allNotifications = [...upcomingNotifications.map(n => ({ ...n, variant: 'brand' as const }))];
+    const totalBellCount   = upcomingNotifications.length + actionNotifications.length;
+
+    const [dropdownOpen,     setDropdownOpen]     = useState(false);
+    const [notifOpen,        setNotifOpen]        = useState(false);
+    const [studentMenuOpen,  setStudentMenuOpen]  = useState(false);
+
+    const dropdownRef   = useRef<HTMLDivElement>(null);
+    const notifRef      = useRef<HTMLDivElement>(null);
+    const studentRef    = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-                setDropdownOpen(false);
-            }
-            if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-                setNotifOpen(false);
-            }
+            if (dropdownRef.current  && !dropdownRef.current.contains(e.target as Node))  setDropdownOpen(false);
+            if (notifRef.current     && !notifRef.current.contains(e.target as Node))     setNotifOpen(false);
+            if (studentRef.current   && !studentRef.current.contains(e.target as Node))   setStudentMenuOpen(false);
         };
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -43,11 +49,11 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         if (currentUrl.includes('/users'))        return 'Directorio de Usuarios';
         if (currentUrl.includes('/students'))     return 'Estudiantes';
         if (currentUrl.includes('/calendar'))     return 'Calendario';
+        if (currentUrl.includes('/chat'))         return 'Chat de soporte';
         if (currentUrl.includes('/exercises'))    return 'Ejercicios';
         if (currentUrl.includes('/collections'))  return 'Colecciones';
         if (currentUrl.includes('/games'))        return 'Catálogo de Juegos';
         if (currentUrl.includes('/classes'))      return 'Mis Clases';
-        if (currentUrl.includes('/suggestions'))  return 'Sugerencias';
         return 'Panel de Control';
     };
 
@@ -71,23 +77,51 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         </div>
     );
 
+    const variantClass = (v: ActionNotification['variant']) => {
+        if (v === 'red')    return 'text-state-error';
+        if (v === 'yellow') return 'text-state-warning';
+        return 'text-state-success';
+    };
+
     const NotifDropdown = () => (
-        <div className="absolute right-0 top-10 w-72 bg-bg-card rounded-lg border border-border-line shadow-lg z-50 overflow-hidden">
+        <div className="absolute right-0 top-10 w-80 bg-bg-card rounded-lg border border-border-line shadow-lg z-50 overflow-hidden">
             <div className="px-4 py-3 border-b border-border-line flex items-center justify-between">
-                <p className="text-sm font-bold text-text-main">Próximas sesiones</p>
-                {notifications.length > 0 && (
+                <p className="text-sm font-bold text-text-main">Notificaciones</p>
+                {totalBellCount > 0 && (
                     <span className="text-xs font-semibold bg-brand-surface text-brand-primary px-2 py-0.5 rounded-full">
-                        {notifications.length}
+                        {totalBellCount}
                     </span>
                 )}
             </div>
-            {notifications.length === 0 ? (
-                <div className="px-4 py-4 text-sm text-text-muted italic text-center">
-                    Sin sesiones en los próximos 7 días
+
+            {/* Solicitudes de acción */}
+            {actionNotifications.length > 0 && (
+                <div className="py-1 border-b border-border-line">
+                    {actionNotifications.map((n) => (
+                        <div key={n.id} className="flex items-start gap-3 px-4 py-2.5 hover:bg-bg-app transition-colors">
+                            <span className={`mt-0.5 w-2 h-2 rounded-full shrink-0 ${
+                                n.variant === 'red' ? 'bg-state-error' : n.variant === 'yellow' ? 'bg-state-warning' : 'bg-state-success'
+                            }`} />
+                            <div className="min-w-0">
+                                <p className={`text-xs font-semibold ${variantClass(n.variant)}`}>{n.title}</p>
+                                <p className="text-xs text-text-muted truncate">{n.body}</p>
+                            </div>
+                        </div>
+                    ))}
                 </div>
-            ) : (
+            )}
+
+            {/* Próximas sesiones */}
+            {upcomingNotifications.length === 0 && actionNotifications.length === 0 ? (
+                <div className="px-4 py-4 text-sm text-text-muted italic text-center">
+                    Sin notificaciones
+                </div>
+            ) : upcomingNotifications.length > 0 && (
                 <div className="py-1">
-                    {notifications.map((n) => (
+                    <p className="px-4 pt-2 pb-1 text-xs font-semibold text-text-muted uppercase tracking-wider">
+                        Próximas sesiones
+                    </p>
+                    {upcomingNotifications.map((n) => (
                         <div key={n.id} className="flex items-start gap-3 px-4 py-2.5 hover:bg-bg-app transition-colors">
                             <CalendarClock size={14} className="text-brand-primary mt-0.5 shrink-0" />
                             <div className="min-w-0">
@@ -124,7 +158,6 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 <div className="flex items-center gap-5">
                     <div className="flex items-center gap-4 text-text-main">
 
-                        {/* Bell — only for sop/teacher (upcomingNotifications is shared only for them) */}
                         {(user?.role === 'sop' || user?.role === 'teacher') && (
                             <div className="relative" ref={notifRef}>
                                 <button
@@ -133,7 +166,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                                     aria-label="Notificaciones"
                                 >
                                     <Bell className="w-5 h-5" />
-                                    {notifications.length > 0 && (
+                                    {totalBellCount > 0 && (
                                         <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-state-error rounded-full" />
                                     )}
                                 </button>
@@ -180,8 +213,8 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         );
     }
 
-    // ─── Alumno / Tutor ───────────────────────────────────────────────────────────
-    if (user?.role === 'student' || user?.role === 'tutor') {
+    // ─── Alumno ───────────────────────────────────────────────────────────────────
+    if (user?.role === 'student') {
         return (
             <header className="h-20 bg-bg-card border-b border-border-line flex items-center justify-between px-8 sticky top-0 z-50 shadow-sm font-sans">
                 <div className="flex items-center gap-10">
@@ -222,22 +255,73 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         );
     }
 
-    // ─── Familia ──────────────────────────────────────────────────────────────────
+    // ─── Tutor ────────────────────────────────────────────────────────────────────
+    const selectedStudent = tutorStudents.find(s => s.id === tutorSelectedStudentId) ?? tutorStudents[0] ?? null;
+
+    const changeStudent = (id: string) => {
+        setStudentMenuOpen(false);
+        router.get('/family/dashboard', { student: id }, { preserveState: false });
+    };
+
     return (
         <header className="h-20 bg-bg-card border-b border-border-line flex items-center justify-between px-8 sticky top-0 z-50 shadow-sm font-sans">
-            <div className="flex items-center gap-10">
+            <div className="flex items-center gap-6">
                 <Logo className="h-10 text-brand-primary" />
-                <div className="h-10 px-3 py-1.5 bg-bg-app rounded-lg border border-border-line flex items-center gap-2 cursor-pointer hover:border-brand-primary transition-colors">
-                    <span className="text-text-body text-sm font-medium italic">Hijo: Guillem</span>
-                    <ChevronDown className="w-4 h-4 text-brand-primary" />
-                </div>
+
+                {/* Selector de hijo */}
+                {tutorStudents.length > 0 && (
+                    <div className="relative" ref={studentRef}>
+                        <button
+                            type="button"
+                            onClick={() => setStudentMenuOpen(v => !v)}
+                            className="h-10 px-3 py-1.5 bg-bg-app rounded-lg border border-border-line flex items-center gap-2 hover:border-brand-primary transition-colors"
+                        >
+                            <Avatar name={selectedStudent?.name ?? ''} size="sm" className="bg-brand-surface text-brand-primary" />
+                            <span className="text-text-body text-sm font-medium">
+                                {selectedStudent?.name ?? 'Seleccionar alumno'}
+                            </span>
+                            {tutorStudents.length > 1 && (
+                                <ChevronDown className="w-4 h-4 text-brand-primary" />
+                            )}
+                        </button>
+
+                        {studentMenuOpen && tutorStudents.length > 1 && (
+                            <div className="absolute top-full left-0 mt-1 w-56 bg-bg-card border border-border-line rounded-lg shadow-lg z-50 overflow-hidden">
+                                {tutorStudents.map(s => (
+                                    <button
+                                        key={s.id}
+                                        type="button"
+                                        onClick={() => changeStudent(s.id)}
+                                        className="w-full flex items-center gap-3 px-4 py-3 hover:bg-bg-app transition-colors text-left"
+                                    >
+                                        <Avatar name={s.name} size="sm" />
+                                        <span className="text-sm font-medium text-text-main">{s.name}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
 
-            <div className="flex items-center gap-6">
-                <button className="text-text-muted hover:text-brand-primary transition-colors">
-                    <Bell className="w-5 h-5" />
-                </button>
+            <div className="flex items-center gap-4">
+                {/* Campana con notificaciones de acción */}
+                <div className="relative" ref={notifRef}>
+                    <button
+                        onClick={() => setNotifOpen(!notifOpen)}
+                        className="p-2 text-text-muted hover:text-brand-primary transition-colors relative"
+                        aria-label="Notificaciones"
+                    >
+                        <Bell className="w-5 h-5" />
+                        {actionNotifications.length > 0 && (
+                            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-state-error rounded-full" />
+                        )}
+                    </button>
+                    {notifOpen && <NotifDropdown />}
+                </div>
+
                 <div className="w-px h-6 bg-border-line" />
+
                 <div className="relative" ref={dropdownRef}>
                     <button
                         onClick={() => setDropdownOpen(!dropdownOpen)}

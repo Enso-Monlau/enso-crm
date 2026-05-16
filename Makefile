@@ -9,15 +9,17 @@ APP_CONTAINER=app
 # =========================
 help:
 	@echo "Comandos disponibles:"
-	@echo "  make install    -> Instalación completa (backend + frontend)"
-	@echo "  make backend    -> Levanta backend y prepara Laravel"
-	@echo "  make frontend   -> Instala dependencias frontend"
-	@echo "  make start      -> Arranca backend + Vite"
-	@echo "  make stop       -> Detiene contenedores"
-	@echo "  make logs       -> Logs del backend"
-	@echo "  make migrate    -> Ejecuta migraciones"
-	@echo "  make bash       -> Entra al contenedor app"
-	@echo "  make reset-db   -> Resetea la BD sin borrar el cluster"
+	@echo "  make install      -> Instalación completa (backend + frontend)"
+	@echo "  make backend      -> Levanta backend y prepara Laravel"
+	@echo "  make frontend     -> Instala dependencias frontend"
+	@echo "  make start        -> Arranca todos los servicios (app, reverb, queue) + Vite"
+	@echo "  make stop         -> Detiene contenedores"
+	@echo "  make logs         -> Logs de todos los servicios"
+	@echo "  make logs-reverb  -> Logs del servidor WebSocket (Reverb)"
+	@echo "  make logs-queue   -> Logs del worker de cola"
+	@echo "  make migrate      -> Ejecuta migraciones"
+	@echo "  make bash         -> Entra al contenedor app"
+	@echo "  make reset-db     -> Resetea la BD sin borrar el cluster"
 
 # =========================
 # Instalación
@@ -28,6 +30,7 @@ install: backend frontend
 backend:
 	$(DOCKER_COMPOSE) up -d --build
 	$(DOCKER_COMPOSE) exec $(APP_CONTAINER) composer install
+	$(DOCKER_COMPOSE) restart reverb queue
 # 	$(DOCKER_COMPOSE) exec $(APP_CONTAINER) php artisan key:generate
 
 frontend:
@@ -45,6 +48,12 @@ stop:
 
 logs:
 	$(DOCKER_COMPOSE) logs -f
+
+logs-reverb:
+	$(DOCKER_COMPOSE) logs -f reverb
+
+logs-queue:
+	$(DOCKER_COMPOSE) logs -f queue
 
 # =========================
 # Utilidades

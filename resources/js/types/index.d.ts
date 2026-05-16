@@ -14,9 +14,25 @@ export interface UpcomingNotification {
     dateLabel: string;
 }
 
+export interface ActionNotification {
+    id: string;
+    type: 'pending_chat' | 'pending_session' | 'rejected_session' | 'rejected_chat';
+    title: string;
+    body: string;
+    variant: 'yellow' | 'red' | 'green';
+}
+
+export interface TutorStudent {
+    id: string;
+    name: string;
+}
+
 export interface PageProps extends Record<string, unknown> {
     auth: {
         user: User;
     };
     upcomingNotifications?: UpcomingNotification[];
+    actionNotifications?: ActionNotification[];
+    tutorStudents?: TutorStudent[];
+    tutorSelectedStudentId?: string | null;
 }

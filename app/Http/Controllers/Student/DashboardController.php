@@ -81,6 +81,7 @@ class DashboardController extends Controller
             'attendees',
             fn($q) => $q->where('user_id', $student->id)
         )
+            ->where('status', 'approved')
             ->where('start_time', '>=', now())
             ->where('start_time', '<=', now()->addDays(14))
             ->orderBy('start_time')
