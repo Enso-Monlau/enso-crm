@@ -216,7 +216,7 @@ export default function TutorDashboard({
                                                         }
                                                     </p>
                                                     <span className="text-xs text-text-muted font-sans">
-                                                        Hace {req.requestedAt}
+                                                        {req.requestedAt}
                                                     </span>
                                                 </div>
                                             </div>

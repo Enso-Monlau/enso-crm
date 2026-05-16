@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Tutor;
 
+use App\Events\SupportRequestUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoSupportRequest;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +20,8 @@ class SupportRequestController extends Controller
 
         $request->update(['status' => 'approved']);
 
+        broadcast(new SupportRequestUpdated($request->fresh(), $tutor->fullName()));
+
         return back();
     }
 
@@ -32,6 +35,8 @@ class SupportRequestController extends Controller
         abort_unless($request->status === 'pending_tutor', 422, 'La solicitud no está pendiente de aprobación.');
 
         $request->update(['status' => 'rejected']);
+
+        broadcast(new SupportRequestUpdated($request->fresh(), $tutor->fullName()));
 
         return back();
     }

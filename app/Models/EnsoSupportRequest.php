@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class EnsoSupportRequest extends Model
 {
@@ -32,8 +33,10 @@ class EnsoSupportRequest extends Model
         return $this->hasMany(EnsoChatMessage::class, 'support_request_id')->orderBy('sent_at');
     }
 
-    public function lastMessage(): HasMany
+    // Relación correcta para eager loading: usa subquery en vez de limit(1)
+    public function latestMessage(): HasOne
     {
-        return $this->hasMany(EnsoChatMessage::class, 'support_request_id')->latest('sent_at')->limit(1);
+        return $this->hasOne(EnsoChatMessage::class, 'support_request_id')
+            ->latestOfMany('sent_at');
     }
 }

@@ -22,7 +22,7 @@ class CalendarController extends Controller
         $startOfCalendar = $date->copy()->startOfMonth()->startOfWeek(Carbon::MONDAY);
         $endOfCalendar   = $date->copy()->endOfMonth()->endOfWeek(Carbon::SUNDAY);
 
-        $appointments = EnsoAppointment::with('attendees')
+        $appointments = EnsoAppointment::with(['attendees', 'student.tutors'])
             ->whereBetween('start_time', [
                 $startOfCalendar->copy()->startOfDay()->toDateTimeString(),
                 $endOfCalendar->copy()->endOfDay()->toDateTimeString(),
@@ -43,28 +43,30 @@ class CalendarController extends Controller
             $dayAppointments = $appointments
                 ->filter(fn($a) => Carbon::parse($a->start_time)->isSameDay($current))
                 ->map(function ($a) {
-                    $statusSuffix = match ($a->status) {
-                        'pending_tutor' => ' (Pendiente tutor)',
-                        'rejected'      => ' (Rechazada)',
-                        default         => '',
-                    };
                     $theme = match ($a->status) {
-                        'pending_tutor' => 'yellow',
-                        'rejected'      => 'red',
+                        'pending_tutor' => 'pending',
+                        'rejected'      => 'warning',
                         default         => 'brand',
                     };
+
+                    $rejectedByTutor = null;
+                    if ($a->status === 'rejected' && $a->student_id) {
+                        $rejectedByTutor = $a->student?->tutors->first()?->fullName();
+                    }
+
                     return [
-                        'id'        => (string) $a->id,
-                        'label'     => $a->title . $statusSuffix,
-                        'type'      => 'appointment',
-                        'theme'     => $theme,
-                        'status'    => $a->status,
-                        'time'      => Carbon::parse($a->start_time)->format('H:i'),
-                        'startDate' => Carbon::parse($a->start_time)->format('Y-m-d'),
-                        'startTime' => Carbon::parse($a->start_time)->format('H:i'),
-                        'endDate'   => Carbon::parse($a->end_time)->format('Y-m-d'),
-                        'endTime'   => Carbon::parse($a->end_time)->format('H:i'),
-                        'attendees' => $a->attendees->map(fn($u) => [
+                        'id'              => (string) $a->id,
+                        'label'           => $a->title,
+                        'type'            => 'appointment',
+                        'theme'           => $theme,
+                        'status'          => $a->status,
+                        'rejectedByTutor' => $rejectedByTutor,
+                        'time'            => Carbon::parse($a->start_time)->format('H:i'),
+                        'startDate'       => Carbon::parse($a->start_time)->format('Y-m-d'),
+                        'startTime'       => Carbon::parse($a->start_time)->format('H:i'),
+                        'endDate'         => Carbon::parse($a->end_time)->format('Y-m-d'),
+                        'endTime'         => Carbon::parse($a->end_time)->format('H:i'),
+                        'attendees'       => $a->attendees->map(fn($u) => [
                             'id'   => (string) $u->id,
                             'name' => $u->fullName(),
                         ])->values(),
@@ -131,13 +133,15 @@ class CalendarController extends Controller
                     ?->id;
             }
 
+            $needsTutorApproval = $studentId && $this->studentHasTutor($studentId);
+
             $appointment = EnsoAppointment::create([
                 'title'      => $data['title'],
                 'start_time' => $start_time,
                 'end_time'   => $end_time,
                 'student_id' => $studentId,
                 'sop_id'     => $studentId ? Auth::id() : null,
-                'status'     => $studentId ? 'pending_tutor' : 'approved',
+                'status'     => $needsTutorApproval ? 'pending_tutor' : 'approved',
             ]);
 
             if ($attendeeIds->isNotEmpty()) {
@@ -179,13 +183,14 @@ class CalendarController extends Controller
                     ?->id;
             }
 
-            // Si el alumno ha cambiado, resetear al flujo de aprobación
+            // Si el alumno ha cambiado, resetear el flujo de aprobación
             $statusFields = [];
             if ($newStudentId !== $appointment->student_id) {
+                $needsTutorApproval = $newStudentId && $this->studentHasTutor($newStudentId);
                 $statusFields = [
                     'student_id' => $newStudentId,
                     'sop_id'     => $newStudentId ? Auth::id() : null,
-                    'status'     => $newStudentId ? 'pending_tutor' : 'approved',
+                    'status'     => $needsTutorApproval ? 'pending_tutor' : 'approved',
                 ];
             }
 
@@ -206,5 +211,11 @@ class CalendarController extends Controller
     {
         EnsoAppointment::findOrFail($id)->delete();
         return back();
+    }
+
+    private function studentHasTutor(?int $studentId): bool
+    {
+        if (!$studentId) return false;
+        return EnsoUser::find($studentId)?->tutors()->exists() ?? false;
     }
 }

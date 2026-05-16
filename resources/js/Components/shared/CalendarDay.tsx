@@ -1,11 +1,14 @@
 import React from 'react';
-import { EventBadge } from '../ui/EventBadge';
+import { EventBadge, EventTheme } from '../ui/EventBadge';
 
 export interface CalendarEvent {
   id: string | number;
   time?: string;
   label: string;
   type?: 'appointment' | 'collection';
+  theme?: EventTheme;
+  status?: string;
+  rejectedByTutor?: string;
   startDate?: string;
   startTime?: string;
   endDate?: string;
@@ -40,6 +43,11 @@ export const CalendarDay: React.FC<CalendarDayProps> = ({
     return `${base} text-text-body`;
   };
 
+  const resolveTheme = (event: CalendarEvent): EventTheme => {
+    if (event.theme) return event.theme;
+    return event.type === 'appointment' ? 'brand' : 'gray';
+  };
+
   return (
     <div
       onClick={onClick}
@@ -65,7 +73,7 @@ export const CalendarDay: React.FC<CalendarDayProps> = ({
               key={event.id}
               time={event.time}
               label={event.label}
-              theme={event.type === 'appointment' ? 'brand' : 'gray'}
+              theme={resolveTheme(event)}
               type={event.type}
               onClick={
                 onEventClick

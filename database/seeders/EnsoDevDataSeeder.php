@@ -203,11 +203,73 @@ class EnsoDevDataSeeder extends Seeder
             );
         }
 
+        // ── 7. Colecciones → grupos ───────────────────────────────────────────────
+        $collectionGroupMap = [
+            'Colección Abril 2026'         => ['1r ESO A', '2n ESO B'],
+            'Colección Evaluación Inicial' => ['1r FP DAW', '2n ESO B'],
+        ];
+
+        foreach ($collectionGroupMap as $collectionName => $groupNames) {
+            $collection = DB::table('enso_collections')->where('name', $collectionName)->first();
+            if (!$collection) continue;
+
+            foreach ($groupNames as $groupName) {
+                $group = DB::table('enso_groups')->where('name', $groupName)->first();
+                if (!$group) continue;
+
+                DB::table('enso_collections_groups')->updateOrInsert(
+                    ['collection_id' => $collection->id, 'group_id' => $group->id],
+                    ['created_at' => now(), 'updated_at' => now()]
+                );
+            }
+        }
+
+        // ── 8. Moods de los últimos 7 días ────────────────────────────────────
+        $moodSchedule = [
+            // email                  => moods: del día más antiguo al más reciente
+            'student@enso.local'   => ['good',    'good',    'great',   'good',    'regular', 'good',    'good'],
+            'student2@enso.local'  => ['regular', 'bad',     'regular', 'good',    'regular', 'regular', 'good'],
+            'student3@enso.local'  => ['good',    'regular', 'good',    'good',    'great',   'good',    'great'],
+            'student5@enso.local'  => ['bad',     'bad',     'regular', 'regular', 'good',    'regular', 'good'],
+            'student8@enso.local'  => ['regular', 'good',    'good',    'regular', 'good',    'good',    'great'],
+        ];
+
+        foreach ($moodSchedule as $email => $moods) {
+            $student = $users[$email] ?? null;
+            if (!$student) continue;
+
+            foreach ($moods as $i => $mood) {
+                $date = now()->subDays(6 - $i)->toDateString();
+                DB::table('enso_student_moods')->updateOrInsert(
+                    ['student_id' => $student->id, 'date' => $date],
+                    ['mood' => $mood, 'created_at' => now(), 'updated_at' => now()]
+                );
+            }
+        }
+
+        // ── 9. Support request de ejemplo ────────────────────────────────────
+        $student2 = $users['student2@enso.local'] ?? null;
+        $sop1     = $users['sop@enso.local']      ?? null;
+
+        if ($student2 && $sop1) {
+            DB::table('enso_support_requests')->updateOrInsert(
+                ['student_id' => $student2->id, 'requested_by' => 'student'],
+                [
+                    'sop_id'     => $sop1->id,
+                    'status'     => 'approved',
+                    'created_at' => now()->subDays(3),
+                    'updated_at' => now()->subDays(3),
+                ]
+            );
+        }
+
         $this->command->info('✔ EnsoDevDataSeeder completado:');
-        $this->command->info("  · " . count($usersData)    . " usuarios (SOPs, teachers, students, tutors)");
-        $this->command->info("  · " . count($groupsData)   . " grupos con teachers y alumnos asignados");
+        $this->command->info("  · " . \count($usersData)       . " usuarios (SOPs, teachers, students, tutors)");
+        $this->command->info("  · " . \count($groupsData)       . " grupos con teachers y alumnos asignados");
         $this->command->info("  · 5 relaciones tutor–alumno");
-        $this->command->info("  · " . count($trackingEntries) . " entradas de SOP Tracking");
+        $this->command->info("  · " . \count($trackingEntries)  . " entradas de SOP Tracking");
+        $this->command->info("  · " . \count($collectionGroupMap) . " colecciones asignadas a grupos");
+        $this->command->info("  · " . \count($moodSchedule)     . " alumnos con moods de los últimos 7 días");
         $this->command->info('  · Contraseña de todos los usuarios: password');
     }
 }
