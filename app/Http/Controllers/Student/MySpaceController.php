@@ -13,13 +13,15 @@ class MySpaceController extends Controller
     public function index()
     {
         /** @var EnsoUser $student */
-        $student = Auth::user();
+        $student  = Auth::user();
+        $hasTutor = $student->tutors()->exists();
 
         $supportRequest = $student->activeSupportRequest()->with(['sop', 'messages.sender'])->first();
 
         if (!$supportRequest) {
             return Inertia::render('Student/MySpace', [
                 'status'         => 'none',
+                'hasTutor'       => $hasTutor,
                 'conversationId' => null,
                 'messages'       => [],
                 'currentUserId'  => (string) $student->id,
@@ -27,7 +29,8 @@ class MySpaceController extends Controller
             ]);
         }
 
-        $messages = $supportRequest->status === 'approved'
+        // Mostrar mensajes tanto en conversaciones activas como cerradas
+        $messages = in_array($supportRequest->status, ['approved', 'closed'])
             ? $supportRequest->messages->map(fn($m) => [
                 'id'         => (string) $m->id,
                 'senderId'   => (string) $m->sender_id,
@@ -35,11 +38,12 @@ class MySpaceController extends Controller
                 'senderRole' => $m->sender_id === $supportRequest->sop_id ? 'sop' : 'student',
                 'content'    => $m->content,
                 'sentAt'     => Carbon::parse($m->sent_at)->isoFormat('HH:mm'),
-            ])->values()
+            ])->values()->all()
             : [];
 
         return Inertia::render('Student/MySpace', [
             'status'         => $supportRequest->status,
+            'hasTutor'       => $hasTutor,
             'conversationId' => (string) $supportRequest->id,
             'messages'       => $messages,
             'currentUserId'  => (string) $student->id,

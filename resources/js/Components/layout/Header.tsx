@@ -23,17 +23,107 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     const tutorStudents: TutorStudent[]                 = (props.tutorStudents        as TutorStudent[])           ?? [];
     const tutorSelectedStudentId: string | null         = (props.tutorSelectedStudentId as string | null)          ?? null;
 
-    const allNotifications = [...upcomingNotifications.map(n => ({ ...n, variant: 'brand' as const }))];
-    const totalBellCount   = upcomingNotifications.length + actionNotifications.length;
-
     const [dropdownOpen,     setDropdownOpen]     = useState(false);
     const [notifOpen,        setNotifOpen]        = useState(false);
     const [studentMenuOpen,  setStudentMenuOpen]  = useState(false);
+
+    // Notificaciones recibidas via WebSocket (sólo para la sesión activa)
+    const [realtimeNotifs, setRealtimeNotifs] = useState<ActionNotification[]>([]);
 
     const dropdownRef   = useRef<HTMLDivElement>(null);
     const notifRef      = useRef<HTMLDivElement>(null);
     const studentRef    = useRef<HTMLDivElement>(null);
 
+    // ── Suscripciones WebSocket ───────────────────────────────────────────────
+    useEffect(() => {
+        if (!window.Echo) return;
+
+        const userId   = user.id;
+        const userRole = user.role;
+
+        // Canal personal para notificaciones de citas (sesiones)
+        const personalChannel = window.Echo.private(`notifications.user.${userId}`);
+
+        // Handler: citas aprobadas/rechazadas (todos los roles con citas)
+        const apptHandler = (event: {
+            id: string; title: string; status: string; tutorName: string; dateLabel: string;
+        }) => {
+            if (event.status === 'rejected') {
+                setRealtimeNotifs(prev => [...prev, {
+                    id:      `rt-appt-${event.id}-${Date.now()}`,
+                    type:    'rejected_session' as const,
+                    title:   'Sesión rechazada por el tutor',
+                    body:    `${event.title} — ${event.dateLabel}`,
+                    variant: 'red' as const,
+                }]);
+            } else if (event.status === 'approved') {
+                setRealtimeNotifs(prev => [...prev, {
+                    id:      `rt-appt-${event.id}-${Date.now()}`,
+                    type:    'pending_session' as const,
+                    title:   'Sesión aprobada por el tutor',
+                    body:    `${event.title} — ${event.dateLabel}`,
+                    variant: 'green' as const,
+                }]);
+            }
+        };
+
+        // Handler: alumno envía un mensaje (solo tutor)
+        let msgHandler: ((event: { studentName: string }) => void) | null = null;
+        if (userRole === 'tutor') {
+            msgHandler = (event: { studentName: string }) => {
+                setRealtimeNotifs(prev => [...prev, {
+                    id:      `rt-msg-${Date.now()}`,
+                    type:    'pending_chat' as const,
+                    title:   `${event.studentName} ha enviado un mensaje`,
+                    body:    'Ha enviado un mensaje en el chat de orientación',
+                    variant: 'yellow' as const,
+                }]);
+            };
+        }
+
+        // Handler: cambios de estado de chat (solo SOP / admin)
+        let sopHandler: ((event: {
+            conversation: { id: string; studentName: string; status: string };
+            tutorName?: string;
+        }) => void) | null = null;
+
+        if (userRole === 'sop' || userRole === 'admin') {
+            sopHandler = (event) => {
+                const conv = event.conversation;
+                if (conv.status === 'rejected') {
+                    setRealtimeNotifs(prev => [...prev, {
+                        id:      `rt-chat-rej-${conv.id}-${Date.now()}`,
+                        type:    'rejected_chat' as const,
+                        title:   'Chat rechazado por el tutor',
+                        body:    `${conv.studentName} — rechazado por ${event.tutorName ?? 'el tutor'}`,
+                        variant: 'yellow' as const,
+                    }]);
+                } else if (conv.status === 'approved') {
+                    setRealtimeNotifs(prev => [...prev, {
+                        id:      `rt-chat-app-${conv.id}-${Date.now()}`,
+                        type:    'pending_chat' as const,
+                        title:   'Chat aprobado por tutor',
+                        body:    `${conv.studentName} necesita orientación`,
+                        variant: 'green' as const,
+                    }]);
+                }
+            };
+        }
+
+        // Registrar listeners
+        personalChannel.listen('.AppointmentUpdated', apptHandler);
+        if (msgHandler)  personalChannel.listen('.StudentSentMessage', msgHandler);
+        if (sopHandler)  window.Echo.private('sop.inbox').listen('.SupportRequestUpdated', sopHandler);
+
+        return () => {
+            personalChannel.stopListening('.AppointmentUpdated', apptHandler);
+            if (msgHandler) personalChannel.stopListening('.StudentSentMessage', msgHandler);
+            if (sopHandler) window.Echo.private('sop.inbox').stopListening('.SupportRequestUpdated', sopHandler);
+        };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user.id, user.role]);
+
+    // ── Click outside ─────────────────────────────────────────────────────────
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
             if (dropdownRef.current  && !dropdownRef.current.contains(e.target as Node))  setDropdownOpen(false);
@@ -43,6 +133,9 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
+
+    const allActionNotifications = [...actionNotifications, ...realtimeNotifs];
+    const totalBellCount         = upcomingNotifications.length + allActionNotifications.length;
 
     const getPageTitle = (currentUrl: string) => {
         if (currentUrl.includes('/dashboard'))   return 'Dashboard';
@@ -87,17 +180,27 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         <div className="absolute right-0 top-10 w-80 bg-bg-card rounded-lg border border-border-line shadow-lg z-50 overflow-hidden">
             <div className="px-4 py-3 border-b border-border-line flex items-center justify-between">
                 <p className="text-sm font-bold text-text-main">Notificaciones</p>
-                {totalBellCount > 0 && (
-                    <span className="text-xs font-semibold bg-brand-surface text-brand-primary px-2 py-0.5 rounded-full">
-                        {totalBellCount}
-                    </span>
-                )}
+                <div className="flex items-center gap-2">
+                    {totalBellCount > 0 && (
+                        <span className="text-xs font-semibold bg-brand-surface text-brand-primary px-2 py-0.5 rounded-full">
+                            {totalBellCount}
+                        </span>
+                    )}
+                    {realtimeNotifs.length > 0 && (
+                        <button
+                            onClick={(e) => { e.stopPropagation(); setRealtimeNotifs([]); }}
+                            className="text-xs text-text-muted hover:text-text-main transition-colors"
+                        >
+                            Limpiar
+                        </button>
+                    )}
+                </div>
             </div>
 
             {/* Solicitudes de acción */}
-            {actionNotifications.length > 0 && (
+            {allActionNotifications.length > 0 && (
                 <div className="py-1 border-b border-border-line">
-                    {actionNotifications.map((n) => (
+                    {allActionNotifications.map((n) => (
                         <div key={n.id} className="flex items-start gap-3 px-4 py-2.5 hover:bg-bg-app transition-colors">
                             <span className={`mt-0.5 w-2 h-2 rounded-full shrink-0 ${
                                 n.variant === 'red' ? 'bg-state-error' : n.variant === 'yellow' ? 'bg-state-warning' : 'bg-state-success'
@@ -112,7 +215,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
             )}
 
             {/* Próximas sesiones */}
-            {upcomingNotifications.length === 0 && actionNotifications.length === 0 ? (
+            {upcomingNotifications.length === 0 && allActionNotifications.length === 0 ? (
                 <div className="px-4 py-4 text-sm text-text-muted italic text-center">
                     Sin notificaciones
                 </div>
@@ -313,7 +416,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                         aria-label="Notificaciones"
                     >
                         <Bell className="w-5 h-5" />
-                        {actionNotifications.length > 0 && (
+                        {allActionNotifications.length > 0 && (
                             <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-state-error rounded-full" />
                         )}
                     </button>

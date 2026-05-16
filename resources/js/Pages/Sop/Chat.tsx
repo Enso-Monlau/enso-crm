@@ -18,7 +18,7 @@ export interface ChatConversation {
     lastMessage: string;
     lastMessageAt: string;
     unreadCount: number;
-    status: 'pending_tutor' | 'pending_sop' | 'approved' | 'closed'; 
+    status: 'pending_tutor' | 'pending_sop' | 'approved' | 'closed';
 }
 
 export interface ChatMessage {
@@ -40,57 +40,101 @@ interface Props {
 // ─── Componente principal ─────────────────────────────────────────────────────
 
 export default function SopChat({
-    conversations,
+    conversations: initialConversations,
     activeConversation,
     messages: initialMessages,
     currentUserId,
 }: Props) {
-    const [search, setSearch]       = useState('');
-    const [messages, setMessages]   = useState<ChatMessage[]>(initialMessages);
-    const [input, setInput]         = useState('');
-    const [sending, setSending]     = useState(false);
-    const bottomRef                 = useRef<HTMLDivElement>(null);
+    const [search, setSearch]               = useState('');
+    const [conversations, setConversations] = useState<ChatConversation[]>(initialConversations);
+    const [messages, setMessages]           = useState<ChatMessage[]>(initialMessages);
+    const [input, setInput]                 = useState('');
+    const [sending, setSending]             = useState(false);
+    const bottomRef                         = useRef<HTMLDivElement>(null);
 
-    // Sincronizar mensajes cuando Inertia navega entre conversaciones
+    // Sincronizar con navegación Inertia
+    useEffect(() => { setMessages(initialMessages);       }, [initialMessages]);
+    useEffect(() => { setConversations(initialConversations); }, [initialConversations]);
+
+    // Conversación activa "viva": se actualiza cuando llega un evento WebSocket
+    // (p.e. cuando alguien cierra el chat, el panel derecho refleja el nuevo estado)
+    const liveActive = activeConversation
+        ? (conversations.find(c => c.id === activeConversation.id) ?? activeConversation)
+        : null;
+
+    // ── Suscripción al inbox SOP para actualizar la lista de conversaciones ────
+    // Usamos una referencia estable al handler para que stopListening solo elimine
+    // ESTE listener y no los del Header (que también escucha sop.inbox).
     useEffect(() => {
-        setMessages(initialMessages);
-    }, [initialMessages]);
+        if (!window.Echo) return;
 
-    // Suscripción WebSocket al canal privado de la conversación activa
+        const channel = window.Echo.private('sop.inbox');
+
+        const handler = (event: { conversation: ChatConversation }) => {
+            const incoming = event.conversation;
+
+            setConversations(prev => {
+                const idx = prev.findIndex(c => c.id === incoming.id);
+
+                if (idx >= 0) {
+                    const updated = [...prev];
+                    updated.splice(idx, 1);
+                    return [incoming, ...updated];
+                }
+
+                if (['pending_tutor', 'approved', 'closed'].includes(incoming.status)) {
+                    return [incoming, ...prev];
+                }
+
+                return prev;
+            });
+        };
+
+        channel.listen('.SupportRequestUpdated', handler);
+
+        return () => {
+            // Pasamos el handler específico para no eliminar el listener del Header
+            channel.stopListening('.SupportRequestUpdated', handler);
+        };
+    }, []);
+
+    // ── Suscripción al canal de mensajes de la conversación activa ────────────
     useEffect(() => {
-        if (!activeConversation || activeConversation.status !== 'approved' || !window.Echo) return;
+        if (!liveActive || liveActive.status !== 'approved' || !window.Echo) return;
 
-        const channel = window.Echo.private(`chat.${activeConversation.id}`);
+        const channel = window.Echo.private(`chat.${liveActive.id}`);
         channel.listen('.ChatMessageSent', (e: ChatMessage) => {
-            setMessages((prev) => [...prev, e]);
+            setMessages(prev => [...prev, e]);
         });
 
         return () => {
-            window.Echo.leaveChannel(`private-chat.${activeConversation.id}`);
+            window.Echo.leaveChannel(`private-chat.${liveActive.id}`);
         };
-    }, [activeConversation?.id, activeConversation?.status]);
+    // liveActive.status cambia via WebSocket → efecto se re-ejecuta y desuscribe
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [liveActive?.id, liveActive?.status]);
 
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages]);
 
-    const filteredConversations = conversations.filter((c) =>
+    const filteredConversations = conversations.filter(c =>
         c.studentName.toLowerCase().includes(search.toLowerCase())
     );
 
     const handleSend = async () => {
-        if (!input.trim() || !activeConversation || sending) return;
+        if (!input.trim() || !liveActive || sending) return;
         const content = input.trim();
         setInput('');
         setSending(true);
         try {
             const socketId = window.Echo?.socketId() ?? '';
             const { data } = await window.axios.post(
-                `/sop/chat/${activeConversation.id}/messages`,
+                `/sop/chat/${liveActive.id}/messages`,
                 { content },
                 { headers: { 'X-Socket-ID': socketId } },
             );
-            setMessages((prev) => [...prev, data as ChatMessage]);
+            setMessages(prev => [...prev, data as ChatMessage]);
         } catch {
             setInput(content);
         } finally {
@@ -107,38 +151,38 @@ export default function SopChat({
 
     const statusBadge = (status: ChatConversation['status']) => {
         switch (status) {
-            case 'pending_sop':   return <Badge label="Revisión" variant="yellow" withDot />;
+            case 'pending_sop':   return <Badge label="Revisión"        variant="yellow" withDot />;
             case 'pending_tutor': return <Badge label="Esperando tutor" variant="yellow" withDot />;
-            case 'approved':      return <Badge label="Activo" variant="green" withDot />;
-            case 'closed':        return <Badge label="Cerrado" variant="gray" withDot />;
+            case 'approved':      return <Badge label="Activo"          variant="green"  withDot />;
+            case 'closed':        return <Badge label="Cerrado"         variant="gray"   withDot />;
         }
     };
 
     return (
         <MainLayout>
             <Head title="Chat de Orientación" />
-            
+
             <PageHeader
                 title="Chat de Orientación"
                 description="Gestiona las conversaciones con los estudiantes. Requieren autorización previa del tutor legal."
             />
 
-            <div className="flex gap-6 h-[calc(100vh-12rem)] min-h-[500px] pb-6">
+            <div className="flex gap-6 h-[calc(100vh-12rem)] min-h-125 pb-6">
 
-                {/* ── Columna izquierda: Lista de conversaciones (Inbox) ── */}
+                {/* ── Columna izquierda: Lista de conversaciones ── */}
                 <div className="w-80 xl:w-96 shrink-0 flex flex-col gap-4 h-full bg-bg-app rounded-2xl p-4 outline-1 -outline-offset-1 outline-border-line">
-                    
+
                     <SearchBar
                         variant="compact"
                         placeholder="Buscar estudiante..."
                         value={search}
-                        onChange={(e) => setSearch(e.target.value)}
+                        onChange={e => setSearch(e.target.value)}
                         className="w-full bg-bg-card"
                     />
 
                     <div className="flex-1 flex flex-col gap-2 overflow-y-auto pr-1">
-                        {filteredConversations.map((conv) => {
-                            const isActive = activeConversation?.id === conv.id;
+                        {filteredConversations.map(conv => {
+                            const isActive = liveActive?.id === conv.id;
                             return (
                                 <button
                                     key={conv.id}
@@ -192,28 +236,28 @@ export default function SopChat({
                     </div>
                 </div>
 
-                {/* ── Columna derecha: Chat abierto ── */}
+                {/* ── Columna derecha: Conversación activa ── */}
                 <div className="flex-1 min-w-0 flex flex-col bg-bg-card rounded-2xl outline-1 -outline-offset-1 outline-border-line overflow-hidden shadow-sm">
 
-                    {activeConversation ? (
+                    {liveActive ? (
                         <>
-                            {/* Header del chat */}
+                            {/* Header */}
                             <div className="flex items-center gap-4 px-6 py-5 border-b border-border-line shrink-0 bg-bg-card z-10">
-                                <Avatar name={activeConversation.studentName} size="md" />
+                                <Avatar name={liveActive.studentName} size="md" />
                                 <div className="flex flex-col flex-1 min-w-0">
                                     <span className="text-base font-bold text-text-main font-sans truncate">
-                                        {activeConversation.studentName}
+                                        {liveActive.studentName}
                                     </span>
                                     <span className="text-sm text-text-muted font-sans truncate">
-                                        {activeConversation.studentEmail}
+                                        {liveActive.studentEmail}
                                     </span>
                                 </div>
                                 <div className="flex items-center gap-4 shrink-0">
-                                    {statusBadge(activeConversation.status)}
-                                    {activeConversation.status === 'approved' && (
+                                    {statusBadge(liveActive.status)}
+                                    {liveActive.status === 'approved' && (
                                         <button
                                             type="button"
-                                            onClick={() => router.post(`/sop/chat/${activeConversation.id}/close`)}
+                                            onClick={() => router.post(`/sop/chat/${liveActive.id}/close`)}
                                             className="p-2 rounded-xl text-text-muted hover:text-state-error hover:bg-state-error-subtle transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-state-error"
                                             aria-label="Cerrar conversación"
                                             title="Finalizar conversación"
@@ -225,18 +269,18 @@ export default function SopChat({
                             </div>
 
                             {/* Avisos de estado */}
-                            {(activeConversation.status === 'pending_tutor' || activeConversation.status === 'pending_sop') && (
+                            {(liveActive.status === 'pending_tutor' || liveActive.status === 'pending_sop') && (
                                 <div className="px-6 py-3 bg-state-warning-subtle text-state-warning text-sm font-medium font-sans text-center border-b border-border-line shrink-0">
                                     Esperando autorización del tutor legal para habilitar los mensajes.
                                 </div>
                             )}
-                            {activeConversation.status === 'closed' && (
+                            {liveActive.status === 'closed' && (
                                 <div className="px-6 py-3 bg-bg-app text-text-muted text-sm font-sans text-center border-b border-border-line shrink-0">
                                     Esta conversación ha sido finalizada.
                                 </div>
                             )}
 
-                            {/* Área de Mensajes */}
+                            {/* Mensajes */}
                             <div className="flex-1 overflow-y-auto px-6 py-6 flex flex-col gap-4 bg-bg-app">
                                 {messages.length === 0 && (
                                     <div className="flex flex-col items-center justify-center h-full text-center gap-3 opacity-60">
@@ -246,7 +290,7 @@ export default function SopChat({
                                         </p>
                                     </div>
                                 )}
-                                {messages.map((msg) => {
+                                {messages.map(msg => {
                                     const isOwn = msg.senderId === currentUserId;
                                     return (
                                         <div
@@ -275,17 +319,17 @@ export default function SopChat({
                             <div className="px-6 py-5 border-t border-border-line shrink-0 flex gap-3 items-end bg-bg-card">
                                 <textarea
                                     value={input}
-                                    onChange={(e) => setInput(e.target.value)}
+                                    onChange={e => setInput(e.target.value)}
                                     onKeyDown={handleKeyDown}
-                                    placeholder={activeConversation.status === 'approved' ? "Escribe tu mensaje aquí..." : "Chat deshabilitado"}
-                                    disabled={activeConversation.status !== 'approved'}
+                                    placeholder={liveActive.status === 'approved' ? 'Escribe tu mensaje aquí...' : 'Chat deshabilitado'}
+                                    disabled={liveActive.status !== 'approved'}
                                     rows={1}
-                                    className="flex-1 max-h-32 min-h-[44px] resize-none bg-bg-app rounded-xl px-4 py-3 text-sm text-text-main font-sans placeholder:text-text-muted outline-1 -outline-offset-1 outline-border-line focus:outline-brand-primary focus:bg-bg-card transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="flex-1 max-h-32 min-h-11 resize-none bg-bg-app rounded-xl px-4 py-3 text-sm text-text-main font-sans placeholder:text-text-muted outline-1 -outline-offset-1 outline-border-line focus:outline-brand-primary focus:bg-bg-card transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                                 />
                                 <button
                                     type="button"
                                     onClick={handleSend}
-                                    disabled={!input.trim() || activeConversation.status !== 'approved' || sending}
+                                    disabled={!input.trim() || liveActive.status !== 'approved' || sending}
                                     className="w-11 h-11 rounded-xl bg-brand-primary flex items-center justify-center shrink-0 hover:bg-brand-primary/90 disabled:opacity-40 disabled:hover:bg-brand-primary transition-all focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                                     aria-label="Enviar mensaje"
                                 >
