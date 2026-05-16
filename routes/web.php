@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\AdminRequestsController;
 use App\Http\Controllers\Sop\DashboardController as SopDashboardController;
 use App\Http\Controllers\Teacher\DashboardController as TeacherDashboardController;
 use App\Http\Controllers\Api\GameSessionsController as ApiGameSessionsController;
+use App\Http\Controllers\Auth\ActivationController;
 use App\Http\Controllers\Sop\CalendarController;
 use App\Http\Controllers\Sop\ChatController as SopChatController;
 use App\Http\Controllers\Student\MySpaceController as StudentMySpaceController;
@@ -62,6 +63,12 @@ Route::middleware('guest')->group(function () {
         ->name('login.microsoft.redirect');
     Route::get('/auth/microsoft/callback', [MicrosoftAuthController::class, 'callback'])
         ->name('login.microsoft.callback');
+
+    Route::get('/activate/{token}', [ActivationController::class, 'showForm'])
+        ->name('activation.form');
+
+    Route::post('/activate/{token}', [ActivationController::class, 'activate'])
+        ->name('activation.submit');
 });
 
 // ─── Autenticados ─────────────────────────────────────────────────────────────

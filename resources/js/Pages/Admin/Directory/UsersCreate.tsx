@@ -48,6 +48,10 @@ export default function UsersCreate({ availableRoles }: Props) {
         router.post('/admin/users', {
             name: form.name, last_name_1: form.last_name_1, last_name_2: form.last_name_2,
             email: form.email, phone_number: form.phone_number, roleId: form.roleId,
+        }, {
+            onError: (backendErrors) => {
+                setErrors(backendErrors);
+            }
         });
     };
 
@@ -127,7 +131,9 @@ export default function UsersCreate({ availableRoles }: Props) {
 
                         <TextInput
                             label="Teléfono"
+                            type='text'
                             placeholder="600 111 222"
+                            error={errors.phone_number}
                             {...bind('phone_number')}
                         />
                     </section>

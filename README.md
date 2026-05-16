@@ -1,6 +1,5 @@
 # ensō CRM
 
-=======
 CRM interno para el **equipo de orientación (SOP) y psicólogas** del centro educativo Monlau. Centraliza el acompañamiento del alumnado a nivel cognitivo, emocional y educativo: juegos cognitivos, seguimientos, comunicación, citas y generación de indicadores de riesgo.
 
 > ensō **no diagnostica**. Genera indicadores que ayudan al equipo profesional a tomar decisiones.
@@ -232,7 +231,6 @@ enso_games_sessions                   ← resultado de partida (student_id, game
 
 ---
 
-=======
 ## Páginas front-end (24 páginas Inertia)
 
 | Módulo | Páginas |
@@ -274,14 +272,28 @@ ensō genera indicadores automáticos (`low / medium / high`) a partir de patron
 
 ---
 
-## Documentación interna
+## Documentació
 
-| Documento | Descripción |
+### Entregable
+
+| Document | Contingut |
 |---|---|
-| [docs/Context.md](docs/Context.md) | Contexto funcional completo: qué es ensō, arquitectura, módulos |
-| [docs/ROUTING.md](docs/ROUTING.md) | Guía de back-end: todos los controladores con queries, validaciones y shapes de respuesta |
-| [docs/DB_GAPS.md](docs/DB_GAPS.md) | Gaps del esquema de BD que el back-end debe resolver antes de implementar ciertas rutas |
-| [docs/FRONTEND_GAPS.md](docs/FRONTEND_GAPS.md) | Estado del front-end: páginas completadas y pendientes |
+| [docs/MEMORY.md](docs/MEMORY.md) | Guia de la memòria tècnica: esquema complet, fonts per secció, diagrames necessaris |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Arquitectura: stack, Inertia, WebSockets, RBAC, auth, jocs, comunicació, convencions |
+| [docs/ROLES.md](docs/ROLES.md) | RBAC: rols, slugs per rol, mapa de rutes, flux d'aprovació de suport |
+
+### Interna (desenvolupament)
+
+> Documentació de referència per al desenvolupament. No forma part de l'entregable.
+
+| Document | Contingut |
+|---|---|
+| [docs/internal/ROUTING.md](docs/internal/ROUTING.md) | Tots els controladors: queries, validacions i shapes de resposta |
+| [docs/internal/Context.md](docs/internal/Context.md) | Context funcional complet: mòduls, model de dades, integracions |
+| [docs/internal/GAME_PLAY_FLOW.md](docs/internal/GAME_PLAY_FLOW.md) | Detall tècnic del reproductor de jocs (Play.tsx + registry) |
+| [docs/internal/TUTOR_FLOW.md](docs/internal/TUTOR_FLOW.md) | Flux complet del tutor: xat, cites, WebSocket, restriccions |
+| [docs/internal/DB_GAPS.md](docs/internal/DB_GAPS.md) | Gaps del esquema de BD identificats durant el desenvolupament |
+| [docs/internal/FRONTEND_GAPS.md](docs/internal/FRONTEND_GAPS.md) | Pàgines front-end pendents d'implementar |
 
 ---
 
@@ -305,7 +317,14 @@ AZURE_REDIRECT_URI="${APP_URL}/auth/azure/callback"
 
 # Queue (para jobs de IA: ensō·Insight, ensō·Report)
 QUEUE_CONNECTION=database
->>>>>>> main
+
+# WebSockets (Laravel Reverb — notificaciones en tiempo real)
+REVERB_APP_ID=
+REVERB_APP_KEY=
+REVERB_APP_SECRET=
+REVERB_HOST=localhost
+REVERB_PORT=8080
+REVERB_SCHEME=http
 ```
 
 ---
