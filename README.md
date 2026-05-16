@@ -16,7 +16,8 @@ CRM interno para el **equipo de orientación (SOP) y psicólogas** del centro ed
 | Base de datos | PostgreSQL | 16 |
 | Estilos | Tailwind CSS | v4 |
 | Build | Vite | 7.x |
-| Infraestructura | Docker (PHP-FPM + Nginx + PostgreSQL) | — |
+| Automatización | n8n (self-hosted) | latest |
+| Infraestructura | Docker (PHP-FPM + Nginx + PostgreSQL + n8n) | — |
 
 Dependencias frontend destacadas: `lucide-react`, `zod`, `i18next`, `uuid`.
 
@@ -84,6 +85,7 @@ npm run dev
 |---|---|
 | Aplicación web (Nginx) | `8000` |
 | PostgreSQL | `5433` |
+| n8n (automatización / email) | `5678` |
 
 ### Credenciales por defecto (Docker)
 
@@ -325,6 +327,9 @@ REVERB_APP_SECRET=
 REVERB_HOST=localhost
 REVERB_PORT=8080
 REVERB_SCHEME=http
+
+# n8n (automatización — envío de emails de activación)
+N8N_ACTIVATION_WEBHOOK=http://localhost:5678/webhook/send-activation-email
 ```
 
 ---
