@@ -1,0 +1,99 @@
+{
+  "name": "activation-enso",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "send-activation-email",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "87749f68-6818-4d1c-aae0-1defe38509f1",
+      "name": "Webhook",
+      "webhookId": "eea183af-494a-42f7-bd11-55599debfcbd"
+    },
+    {
+      "parameters": {
+        "fromEmail": "eliapinedamoreno@gmail.com",
+        "toEmail": "={{ $json.body.email }}",
+        "subject": "ensô · Activación cuenta",
+        "html": "=<!DOCTYPE html>\n<html lang=\"es\">\n  <body style=\"margin:0; padding:0; background-color:#f7f7f8; font-family:Arial, sans-serif;\">\n    \n    <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"padding: 40px 0;\">\n      <tr>\n        <td align=\"center\">\n\n          <!-- Card -->\n          <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width: 480px; background: #ffffff; border-radius: 16px; padding: 32px; border: 1px solid #e5e7eb;\">\n            \n            <!-- Title -->\n            <tr>\n              <td align=\"center\" style=\"font-size: 22px; font-weight: 600; color: #111827; padding-bottom: 12px;\">\n                Activa tu cuenta ENSÔ\n              </td>\n            </tr>\n\n            <!-- Text -->\n            <tr>\n              <td align=\"center\" style=\"font-size: 15px; color: #4b5563; line-height: 1.6; padding-bottom: 28px;\">\n                Hola {{ $json.body.name }}, hemos creado tu cuenta en ENSÔ.<br />\n                Para comenzar, por favor crea tu contraseña haciendo clic en el siguiente botón.\n              </td>\n            </tr>\n\n            <!-- Button -->\n            <tr>\n              <td align=\"center\" style=\"padding-bottom: 32px;\">\n                <a href=\"{{ $json.body.activation_url }}\"\n                  style=\"\n                    background-color: #5d44a6;\n                    color: #ffffff;\n                    text-decoration: none;\n                    padding: 12px 24px;\n                    border-radius: 8px;\n                    font-size: 15px;\n                    font-weight: 600;\n                    display: inline-block;\n                  \">\n                  Activar cuenta\n                </a>\n              </td>\n            </tr>\n\n            <!-- Secondary text -->\n            <tr>\n              <td align=\"center\" style=\"font-size: 13px; color: #6b7280; line-height: 1.5;\">\n                Si el botón no funciona, copia y pega este enlace en tu navegador:\n                <br /><br />\n                <span style=\"font-size: 12px; color: #5d44a6; word-break: break-all;\">\n                  {{ $json.body.activation_url }}\n                </span>\n              </td>\n            </tr>\n\n          </table>\n\n          <!-- Footer -->\n          <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width: 480px; padding-top: 24px;\">\n            <tr>\n              <td align=\"center\" style=\"font-size: 11px; color: #9ca3af;\">\n                © ENSÔ — Plataforma Educativa  \n              </td>\n            </tr>\n          </table>\n\n        </td>\n      </tr>\n    </table>\n\n  </body>\n</html>\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        176,
+        0
+      ],
+      "id": "d17f9f0a-609b-4efb-a224-4ab292d9170e",
+      "name": "Send email",
+      "webhookId": "9cc32dc6-11ab-4b90-ad7e-0934d734a5b2",
+      "credentials": {
+        "smtp": {
+          "id": "8LiZNAqpDgok2JAM",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"ok\",\n  \"message\": \"Activation email sent\",\n  \"email\": \"={{ $json[\\\"email\\\"] }}\",\n  \"sent_at\": \"={{ $now }}\",\n  \"success\": true\n}\n",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        352,
+        0
+      ],
+      "id": "c06f96ee-74fc-41aa-90d1-1f9823c12245",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send email": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c4566e47-590a-416f-8269-d2904518e06c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "96ebbcf9338a030da36af164fdcfacaa44ed9af80af3cb0e366b7b30b9de590d"
+  },
+  "id": "FuQvLXm9MkWieNiE",
+  "tags": []
+}

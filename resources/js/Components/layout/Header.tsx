@@ -375,6 +375,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                         />
                         <p className="text-text-main text-sm">
                             Hola, <span className="font-bold">{user?.name}</span>
+                            <span>{user?.email}</span>
                         </p>
                     </button>
                     {dropdownOpen && <LogoutDropdown />}
@@ -465,4 +466,5 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
             </div>
         </header>
     );
+
 };

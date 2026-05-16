@@ -39,6 +39,23 @@ services:
     networks:
       - laravel
 
+  n8n:
+    image: n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=admin
+      - N8N_BASIC_AUTH_PASSWORD=superseguro
+      - N8N_HOST=n8n
+      - N8N_PORT=5678
+      - WEBHOOK_URL=http://n8n:5678
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - laravel
+
   queue:
     build:
       context: ./docker/php
@@ -80,3 +97,4 @@ networks:
 
 volumes:
   postgres_data:
+  n8n_data:
