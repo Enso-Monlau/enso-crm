@@ -7,6 +7,8 @@ import {
 import { PageProps, UpcomingNotification, ActionNotification, TutorStudent } from "../../types";
 import { Logo } from "../ui/Logo";
 import { Avatar } from "../ui/Avatar";
+import { SlideOver } from "../ui/SlideOver";
+import { AdminRequestForm } from "../modules/AdminRequestForm";
 
 interface HeaderProps {
     onToggleSidebar: () => void;
@@ -26,6 +28,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     const [dropdownOpen,     setDropdownOpen]     = useState(false);
     const [notifOpen,        setNotifOpen]        = useState(false);
     const [studentMenuOpen,  setStudentMenuOpen]  = useState(false);
+    const [helpOpen,         setHelpOpen]         = useState(false);
 
     // Notificaciones recibidas via WebSocket (sólo para la sesión activa)
     const [realtimeNotifs, setRealtimeNotifs] = useState<ActionNotification[]>([]);
@@ -241,7 +244,8 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     // ─── Roles profesionales ──────────────────────────────────────────────────────
     if (user?.role === 'admin' || user?.role === 'sop' || user?.role === 'teacher') {
         return (
-            <header className="h-16 shrink-0 bg-bg-card/90 backdrop-blur-md border-b border-border-line flex items-center justify-between px-6 sticky top-0 z-20 shadow-sm font-sans transition-all">
+            <>
+            <header className="h-18 shrink-0 bg-bg-card/90 backdrop-blur-md border-b border-border-line flex items-center justify-between px-6 sticky top-0 z-20 shadow-sm font-sans transition-all">
 
                 <div className="flex items-center gap-4 flex-1">
                     <button
@@ -283,10 +287,18 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                             </button>
                         )}
 
-                        <div className="w-px h-4 bg-border-line" />
-                        <button className="p-2 rounded-full hover:text-brand-primary transition-all duration-200">
-                            <CircleHelp className="w-5 h-5" />
-                        </button>
+                        {(user?.role === 'sop' || user?.role === 'teacher') && (
+                            <>
+                                <div className="w-px h-4 bg-border-line" />
+                                <button
+                                    onClick={() => setHelpOpen(true)}
+                                    className="p-2 rounded-full hover:text-brand-primary transition-all duration-200"
+                                    title="Enviar solicitud a administración"
+                                >
+                                    <CircleHelp className="w-5 h-5" />
+                                </button>
+                            </>
+                        )}
                         <div className="w-px h-4 bg-border-line" />
                     </div>
 
@@ -313,6 +325,19 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                     </div>
                 </div>
             </header>
+
+            {(user?.role === 'sop' || user?.role === 'teacher') && (
+                <SlideOver
+                    isOpen={helpOpen}
+                    onClose={() => setHelpOpen(false)}
+                    title="Solicitud a Administración"
+                    description="Envía sugerencias de mejora, solicita la creación de usuarios o pide cambios en los permisos."
+                    width="md"
+                >
+                    <AdminRequestForm />
+                </SlideOver>
+            )}
+            </>
         );
     }
 

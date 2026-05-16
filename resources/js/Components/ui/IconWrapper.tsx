@@ -47,7 +47,7 @@ export const IconWrapper: React.FC<IconWrapperProps> = ({
         ${currentTheme.text}
         ${className}
       `}
-      style={stylesName ? { color: stylesName } : {color: '#00519f'}}
+      style={stylesName ? { color: stylesName } : undefined}
     >
       {icon}
     </div>

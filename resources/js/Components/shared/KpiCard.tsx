@@ -1,58 +1,60 @@
 import React from 'react';
-import { Card } from '../ui/Card';
 import { IconWrapper, IconTheme } from '../ui/IconWrapper';
 
 interface KpiCardProps {
-  title: string;
-  value: string | number;
-  icon: React.ReactNode;
-  trend?: string; 
-  trendColor?: 'default' | 'green' | 'red'; 
-  theme?: IconTheme;
-  className?: string;
+    title: string;
+    value: string | number;
+    icon: React.ReactNode;
+    trend?: string; 
+    trendColor?: 'default' | 'green' | 'red'; 
+    theme?: IconTheme;
+    className?: string;
 }
 
 export const KpiCard: React.FC<KpiCardProps> = ({ 
-  title, 
-  value, 
-  icon, 
-  trend,
-  trendColor = 'default',
-  theme = 'brand',
-  className = ''
+    title, 
+    value, 
+    icon, 
+    trend,
+    trendColor = 'default',
+    theme = 'brand',
+    className = ''
 }) => {
-  
-  const trendStyles = {
-    default: "text-text-muted",
-    green: "text-state-success",
-    red: "text-state-error"
-  };
+    
+    const trendStyles = {
+        default: "text-text-muted bg-bg-app",
+        green: "text-state-success bg-state-success-subtle",
+        red: "text-state-error bg-state-error-subtle"
+    };
 
-  return (
-    <Card className={`w-full sm:w-64 h-36 justify-between ${className}`}>
-      
-      <IconWrapper 
-        icon={icon} 
-        theme={theme} 
-        variant="circle" 
-      />
+    return (
+        <div className={`w-full bg-bg-card p-6 rounded-2xl outline-1 -outline-offset-1 outline-border-line shadow-sm flex flex-col gap-4 ${className}`}>
+            
+            <div className="flex justify-between items-start">
+                <IconWrapper 
+                    icon={icon} 
+                    theme={theme} 
+                    variant="circle" 
+                />
+                
+                {trend && (
+                    <span className={`text-xs font-bold font-sans px-2.5 py-1 rounded-full ${trendStyles[trendColor]}`}>
+                        {trend}
+                    </span>
+                )}
+            </div>
 
-      <span className="text-text-body text-sm font-medium font-sans">
-        {title}
-      </span>
+            <div className="flex flex-col gap-1 mt-2">
+                <span className="text-text-muted text-sm font-semibold font-sans">
+                    {title}
+                </span>
+                <div className="flex items-baseline gap-2">
+                    <span className="text-text-main text-3xl font-bold font-sans tracking-tight">
+                        {value}
+                    </span>
+                </div>
+            </div>
 
-      <div className="self-stretch inline-flex justify-start items-baseline gap-2">
-        <span className="text-text-main text-3xl font-medium font-sans tracking-tight">
-          {value}
-        </span>
-        
-        {trend && (
-          <span className={`text-xs font-normal font-sans ${trendStyles[trendColor]}`}>
-            {trend}
-          </span>
-        )}
-      </div>
-
-    </Card>
-  );
+        </div>
+    );
 };
