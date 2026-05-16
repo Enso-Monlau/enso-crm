@@ -6,6 +6,12 @@ use App\Http\Controllers\Admin\StudentReportController as AdminStudentReportCont
 use App\Http\Controllers\Api\GameSessionsController as ApiGameSessionsController;
 use App\Http\Controllers\Auth\ActivationController;
 use App\Http\Controllers\Sop\CalendarController;
+use App\Http\Controllers\Sop\ChatController as SopChatController;
+use App\Http\Controllers\Student\MySpaceController as StudentMySpaceController;
+use App\Http\Controllers\Student\SupportRequestController as StudentSupportRequestController;
+use App\Http\Controllers\Tutor\DashboardController as TutorDashboardController;
+use App\Http\Controllers\Tutor\SessionController as TutorSessionController;
+use App\Http\Controllers\Tutor\SupportRequestController as TutorSupportRequestController;
 use App\Http\Controllers\Sop\StudentReportController as SopStudentReportController;
 use App\Http\Controllers\Teacher\StudentReportController as TeacherStudentReportController;
 use App\Http\Controllers\Sop\CollectionsController as SopCollectionsController;
@@ -178,9 +184,12 @@ Route::prefix('/sop')->name('sop.')->middleware(['auth', 'role:sop', 'slug:dashb
         Route::delete('/groups/{id}',      [SopGroupsController::class, 'destroy'])->name('groups.destroy');
     });
 
-    Route::get('/chat/{caseId?}', fn(string $caseId = null) => Inertia::render('Sop/Chat', [
-        'caseId' => $caseId,
-    ]))->middleware('slug:chat.access')->name('chat');
+    Route::get('/chat/{caseId?}', [SopChatController::class, 'index'])
+        ->middleware('slug:chat.access')->name('chat');
+    Route::post('/chat/{caseId}/messages', [SopChatController::class, 'sendMessage'])
+        ->middleware('slug:chat.access')->name('chat.message');
+    Route::post('/chat/{caseId}/close', [SopChatController::class, 'close'])
+        ->middleware('slug:chat.access')->name('chat.close');
 
     Route::prefix('/exercises')->name('exercises.')->middleware('slug:exercises.manage')->group(function () {
         Route::get('/', [SopGamesController::class, 'index'])->name('index');
@@ -238,21 +247,33 @@ Route::prefix('/student')->name('student.')->middleware(['auth', 'role:student',
     Route::post('/mood',     [StudentMoodController::class,    'store'])->name('mood.store');
     Route::post('/game/{collectionGameId}/result', [StudentGamesController::class, 'result'])->name('game.result');
 
-    Route::get('/my-space', fn() => Inertia::render('Student/MySpace', [
-        'supportRequest' => null,
-        'chatActive' => false,
-    ]))->middleware('slug:support.request')->name('my-space');
+    Route::get('/my-space', [StudentMySpaceController::class, 'index'])
+        ->middleware('slug:support.request')->name('my-space');
+
+    Route::post('/support-request', [StudentSupportRequestController::class, 'store'])
+        ->middleware('slug:support.request')->name('support-request.store');
+
+    Route::post('/support-request/{id}/messages', [StudentSupportRequestController::class, 'sendMessage'])
+        ->middleware('slug:support.request')->name('support-request.message');
+    Route::post('/support-request/{id}/close', [StudentSupportRequestController::class, 'close'])
+        ->middleware('slug:support.request')->name('support-request.close');
 });
 
 // ─── Family (Tutor legal) ─────────────────────────────────────────────────────
 
 Route::prefix('/family')->name('family.')->middleware(['auth', 'role:tutor', 'slug:dashboard.tutor'])->group(function () {
 
-    Route::get('/dashboard', fn() => Inertia::render('Tutor/Dashboard', [
-        'student' => ['id' => '', 'name' => '', 'group' => '', 'stage' => '', 'relationshipType' => ''],
-        'chatRequests' => [],
-        'activeChatExists' => false,
-    ]))->name('dashboard');
+    Route::get('/dashboard', [TutorDashboardController::class, 'index'])->name('dashboard');
+
+    Route::post('/chat-requests/{id}/approve', [TutorSupportRequestController::class, 'approve'])
+        ->name('chat-requests.approve');
+    Route::post('/chat-requests/{id}/reject', [TutorSupportRequestController::class, 'reject'])
+        ->name('chat-requests.reject');
+
+    Route::post('/sessions/{id}/approve', [TutorSessionController::class, 'approve'])
+        ->name('sessions.approve');
+    Route::post('/sessions/{id}/reject', [TutorSessionController::class, 'reject'])
+        ->name('sessions.reject');
 });
 
 

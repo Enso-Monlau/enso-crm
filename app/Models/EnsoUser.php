@@ -200,4 +200,16 @@ class EnsoUser extends Authenticatable
     {
         return $this->hasOne(EnsoStudentMetric::class, 'student_id');
     }
+
+    public function supportRequests(): HasMany
+    {
+        return $this->hasMany(EnsoSupportRequest::class, 'student_id');
+    }
+
+    public function activeSupportRequest(): HasOne
+    {
+        return $this->hasOne(EnsoSupportRequest::class, 'student_id')
+            ->whereNotIn('status', ['rejected', 'closed'])
+            ->latest();
+    }
 }

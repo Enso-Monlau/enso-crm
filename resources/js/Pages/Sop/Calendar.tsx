@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { CalendarToolbar } from '@/Components/shared/CalendarToolbar';
@@ -6,7 +6,8 @@ import { CalendarMonthGrid, DayData } from '@/Components/modules/Calendar';
 import { CalendarEvent } from '@/Components/shared/CalendarDay';
 import { AppointmentSlideOver, AppointmentSlideOverData } from '@/Components/modules/AppointmentsSlideOver';
 import { AsyncOption } from '@/Components/shared/AsyncSelect';
-import { router, Head } from '@inertiajs/react';
+import { router, Head, usePage } from '@inertiajs/react';
+import { PageProps } from '@/types';
 
 interface Props {
     days: DayData[];
@@ -16,8 +17,28 @@ interface Props {
 }
 
 export default function Calendar({ days, currentDateLabel, currentMonth, currentYear }: Props) {
+    const { props } = usePage<PageProps>();
+    const userId = props.auth?.user?.id;
+
     const [slideOverOpen, setSlideOverOpen] = useState(false);
     const [selectedAppointment, setSelectedAppointment] = useState<AppointmentSlideOverData | undefined>(undefined);
+
+    // Refresca los días cuando el tutor aprueba o rechaza una sesión
+    useEffect(() => {
+        if (!window.Echo || !userId) return;
+
+        const channel = window.Echo.private(`notifications.user.${userId}`);
+
+        const handler = () => {
+            router.reload({ only: ['days'] });
+        };
+
+        channel.listen('.AppointmentUpdated', handler);
+
+        return () => {
+            channel.stopListening('.AppointmentUpdated', handler);
+        };
+    }, [userId]);
 
     const navigate = (month: number, year: number) => {
         router.get('/sop/calendar', { month, year }, { preserveState: false, replace: true });
@@ -60,13 +81,15 @@ export default function Calendar({ days, currentDateLabel, currentMonth, current
     const handleEventClick = (event: CalendarEvent) => {
         if (event.type !== 'appointment') return;
         setSelectedAppointment({
-            id:         String(event.id),
-            title:      event.label,
-            startDate:  event.startDate  ?? '',
-            startTime:  event.startTime  ?? '',
-            endDate:    event.endDate    ?? '',
-            endTime:    event.endTime    ?? '',
-            attendees:  event.attendees  ?? [],
+            id:              String(event.id),
+            title:           event.label,
+            startDate:       event.startDate      ?? '',
+            startTime:       event.startTime      ?? '',
+            endDate:         event.endDate        ?? '',
+            endTime:         event.endTime        ?? '',
+            attendees:       event.attendees      ?? [],
+            status:          event.status         as AppointmentSlideOverData['status'],
+            rejectedByTutor: event.rejectedByTutor,
         });
         setSlideOverOpen(true);
     };

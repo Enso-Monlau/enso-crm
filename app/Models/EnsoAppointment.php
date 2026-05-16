@@ -18,6 +18,9 @@ class EnsoAppointment extends Model
         'end_time',
         'location',
         'outlook_event_id',
+        'student_id',
+        'sop_id',
+        'status',
     ];
 
     public function attendees()
@@ -28,5 +31,15 @@ class EnsoAppointment extends Model
             'appt_id',
             'user_id'
         );
+    }
+
+    public function student()
+    {
+        return $this->belongsTo(EnsoUser::class, 'student_id');
+    }
+
+    public function sop()
+    {
+        return $this->belongsTo(EnsoUser::class, 'sop_id');
     }
 }

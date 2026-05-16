@@ -2,33 +2,35 @@
 
 namespace Database\Seeders;
 
-use App\Models\EnsoSopTracking;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class EnsoSopTrackingSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
-        $data = [
+        $studentId = DB::table('enso_users')->where('email', 'student@enso.local')->value('id');
+
+        if (!$studentId) {
+            $this->command->warn('No se encontró student@enso.local, se omite SOP Tracking base.');
+            return;
+        }
+
+        $entries = [
             [
-                'student_id' => 4,
-                'tracking_date' => '2024-06-01',
-                'notes' => 'El alumno ha mostrado un gran interés en las actividades propuestas y ha participado activamente en clase. Se recomienda seguir fomentando su participación y ofrecerle oportunidades para desarrollar sus habilidades sociales.',
+                'tracking_date' => '2025-09-15',
+                'notes'         => 'Primera sesión de evaluación inicial del curso. El alumno muestra buena predisposición pero presenta dificultades de atención sostenida en actividades cronometradas.',
             ],
             [
-                'student_id' => 4,
-                'tracking_date' => '2024-06-02',
-                'notes' => 'El alumno ha tenido dificultades para adaptarse a las actividades grupales y ha mostrado cierta resistencia a participar. Se recomienda trabajar en su confianza y ofrecerle apoyo adicional para mejorar su integración social.',
+                'tracking_date' => '2025-10-10',
+                'notes'         => 'Seguimiento quinzenal. Ha mejorado la concentración en los juegos visuales. Se recomienda continuar con la colección de atención y reforzar las actividades de memoria de trabajo.',
             ],
         ];
 
-        foreach ($data as $item) {
-            \DB::table('enso_sop_tracking')->updateOrInsert(
-                array_merge($item, ['created_at' => now(), 'updated_at' => now()])
+        foreach ($entries as $entry) {
+            DB::table('enso_sop_tracking')->updateOrInsert(
+                ['student_id' => $studentId, 'tracking_date' => $entry['tracking_date']],
+                array_merge($entry, ['student_id' => $studentId, 'created_at' => now(), 'updated_at' => now()])
             );
         }
     }
