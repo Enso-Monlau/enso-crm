@@ -92,7 +92,7 @@ class EnsoUser extends Authenticatable
             'teacher' => '/teacher/dashboard',
             'student' => '/student/dashboard',
             'tutor'   => '/family/dashboard',
-            default   => '/dashboard',
+            default   => '/login',
         };
     }
 
