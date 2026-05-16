@@ -7,12 +7,16 @@ import Pusher from 'pusher-js';
 
 window.Pusher = Pusher;
 
-window.Echo = new Echo({
-    broadcaster: 'reverb',
-    key: import.meta.env.VITE_REVERB_APP_KEY,
-    wsHost: import.meta.env.VITE_REVERB_HOST,
-    wsPort: Number(import.meta.env.VITE_REVERB_PORT),
-    wssPort: Number(import.meta.env.VITE_REVERB_PORT),
-    forceTLS: false,
-    enabledTransports: ['ws'],
-});
+// Solo inicializar Echo si las variables de entorno están configuradas
+const reverbKey = import.meta.env.VITE_REVERB_APP_KEY;
+if (reverbKey) {
+    window.Echo = new Echo({
+        broadcaster: 'reverb',
+        key: reverbKey,
+        wsHost: import.meta.env.VITE_REVERB_HOST,
+        wsPort: Number(import.meta.env.VITE_REVERB_PORT),
+        wssPort: Number(import.meta.env.VITE_REVERB_PORT),
+        forceTLS: false,
+        enabledTransports: ['ws'],
+    });
+}

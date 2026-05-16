@@ -118,7 +118,7 @@ const ChatScreen: React.FC<{
 
     // Suscripción WebSocket al canal privado de la conversación
     useEffect(() => {
-        if (isClosed) return;
+        if (isClosed || !window.Echo) return;
 
         const channel = window.Echo.private(`chat.${conversationId}`);
         channel.listen('.ChatMessageSent', (e: ChatMessage) => {
@@ -172,13 +172,8 @@ const ChatScreen: React.FC<{
                 </div>
                 <div className="flex flex-col flex-1 min-w-0">
                     <span className="text-base font-bold text-text-main font-sans truncate">Conversación con Orientación</span>
-                    <span className="text-sm text-text-muted font-sans truncate">{sopName}</span>
                 </div>
                 <div className="flex items-center gap-4 shrink-0">
-                    {isClosed
-                        ? <Badge label="Cerrado" variant="gray" withDot />
-                        : <Badge label="Activo" variant="green" withDot />
-                    }
                     {!isClosed && (
                         <button
                             type="button"

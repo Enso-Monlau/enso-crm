@@ -15,7 +15,9 @@ Broadcast::channel('chat.{supportRequestId}', function ($user, $supportRequestId
         return false;
     }
 
-    if ($user->role === 'sop') {
+    $roleName = $user->activeRole()?->name;
+
+    if (in_array($roleName, ['sop', 'admin'])) {
         return true;
     }
 

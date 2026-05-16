@@ -39,7 +39,7 @@ class ChatMessageSent implements ShouldBroadcastNow
             'id'         => (string) $this->message->id,
             'senderId'   => (string) $this->message->sender_id,
             'senderName' => $sender->fullName(),
-            'senderRole' => $sender->role === 'sop' ? 'sop' : 'student',
+            'senderRole' => $sender->activeRole()?->name === 'sop' ? 'sop' : 'student',
             'content'    => $this->message->content,
             'sentAt'     => Carbon::parse($this->message->sent_at)->format('H:i'),
         ];

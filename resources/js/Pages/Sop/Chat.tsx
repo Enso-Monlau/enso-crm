@@ -58,7 +58,7 @@ export default function SopChat({
 
     // Suscripción WebSocket al canal privado de la conversación activa
     useEffect(() => {
-        if (!activeConversation || activeConversation.status !== 'approved') return;
+        if (!activeConversation || activeConversation.status !== 'approved' || !window.Echo) return;
 
         const channel = window.Echo.private(`chat.${activeConversation.id}`);
         channel.listen('.ChatMessageSent', (e: ChatMessage) => {

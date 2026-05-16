@@ -39,6 +39,19 @@ services:
     networks:
       - laravel
 
+  queue:
+    build:
+      context: ./docker/php
+    command: php artisan queue:work --sleep=3 --tries=3
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      - postgres
+    restart: unless-stopped
+    networks:
+      - laravel
+
   reverb:
     build:
       context: ./docker/php
@@ -63,6 +76,7 @@ services:
 
 networks:
   laravel:
+    driver: bridge
 
 volumes:
   postgres_data:
