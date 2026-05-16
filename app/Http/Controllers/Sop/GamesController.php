@@ -51,12 +51,6 @@ class GamesController extends Controller
         $game = EnsoGame::findOrFail($id);
 
         $data = $request->validate([
-            'name' => [
-                'required',
-                'string',
-                'max:255',
-                Rule::unique('enso_games', 'name')->ignore($game->id),
-            ],
             'description' => 'nullable|string',
             'category_id' => 'required|exists:enso_game_categories,id',
             'icon'        => 'nullable|string|max:50',
