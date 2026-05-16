@@ -172,7 +172,8 @@ class EnsoGamesSeeder extends Seeder
 
         foreach ($games as $game) {
             \DB::table('enso_games')->updateOrInsert(
-                array_merge($game, ['created_at' => now(), 'updated_at' => now()])
+                ['slug' => $game['slug']],
+                array_merge($game, ['updated_at' => now(), 'created_at' => now()])
             );
         }
     }
