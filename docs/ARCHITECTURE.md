@@ -199,11 +199,28 @@ resources/js/
 │       └── Activation/
 │           ├── SetPassword.tsx, Error.tsx
 ├── Components/
-│   ├── ui/          ← Átomos: Button, Badge, Avatar, Card, Table, SlideOver…
-│   ├── shared/      ← Compuestos: SearchBar, Pagination, GameCard, UserAvatar…
-│   ├── modules/     ← Bloques funcionales: Play, Calendar, RiskAlertsTable…
-│   ├── templates/   ← Plantillas compartidas por rol (Exercises, Collections, CollectionForm, Inbox)
-│   ├── games/       ← 22 juegos en 7 categorías + registry.tsx (slug → componente)
+│   ├── ui/          ← Átomos sin lógica de negocio
+│   │   ├── Avatar, Badge, Button, Card, EventBadge, IconWrapper
+│   │   ├── LogLine, Logo, ProgressBar, RoleBadge, SlideOver
+│   │   ├── Table, Tag, TextArea, TextInput
+│   ├── shared/      ← Compuestos reutilizables entre roles
+│   │   ├── AsyncSelect, CalendarDay, CalendarToolbar, ChatHeader, ChatInput, ChatMessage
+│   │   ├── CollectionCard, DualRangeSlider, GameCard, GameListItem, InboxListItem
+│   │   ├── KpiCard, MoodSelector, PageHeader, Pagination, QuickActionButton
+│   │   ├── RecentActivityList, SearchBar, SegmentedControl, SelectInput, SelectedItem
+│   │   ├── TableToolbar, Tabs, UnitInput, gameIconMap
+│   ├── modules/     ← Bloques funcionales con lógica de dominio
+│   │   ├── AdminRequestForm, AdminRequestsPanel, AppointmentsSlideOver, Calendar
+│   │   ├── CollectionEditorCard, ComposeMessage, DashboardAlertsList, DashboardQuickActions
+│   │   ├── GameSelectorPanel, GameSlideOver, GroupsSlideOver, GroupsTable
+│   │   ├── HelpRequestWidget, InboxToolbar, MessageDetail, PendingCollectionsPanel
+│   │   ├── Play, RiskAlertsTable, RoleSlideOver, RolesTable, SopActiveCasesPanel
+│   │   ├── StudentsSlideOver, SuggestionsBox, SystemLogsPanel, TodayInClassTable
+│   │   ├── UsersSlideOver, UsersTable
+│   ├── templates/   ← Páginas completas compartidas entre roles (ver sección siguiente)
+│   │   ├── CollectionsPage, CollectionFormPage, ExercisesPage
+│   │   ├── GroupsCreateTemplate, StudentReportTemplate, TrackingCreateTemplate
+│   ├── games/       ← 21 juegos en 7 categorías + registry.tsx (slug → componente)
 │   │   ├── attention/    ← Gonogo, StopSignal, SustainedAttention, VisualAttention, AuditoryAttention
 │   │   ├── memory/       ← VisualMemory, ReverseSequence
 │   │   ├── planning/     ← TowerOfHanoi, TrailMaking, LogicalSequences, HiddenRule
@@ -211,12 +228,53 @@ resources/js/
 │   │   ├── visuospatial/ ← Ubongo, OverlappedFigures, VisualSearch, ColorDiscrimination
 │   │   ├── musicals/     ← MelodicSequence, RhythmMemory
 │   │   └── VoiceFlow/    ← VoiceFlow (reconocimiento voz ES/CA/EN)
-│   └── layout/      ← Header (WebSocket subscriptions), SideBar
+│   └── layout/      ← Header (suscripciones WebSocket), SideBar (navegación por rol)
 ├── Layouts/
-│   ├── MainLayout.tsx      ← Layout staff (sidebar + header persistente)
-│   └── GamifiedLayout.tsx  ← Layout alumno/tutor (cabecera simplificada)
-└── types.ts                ← PageProps, UpcomingNotification, ActionNotification…
+│   ├── MainLayout.tsx      ← Layout staff (sidebar colapsable + header con notificaciones)
+│   └── GamifiedLayout.tsx  ← Layout alumno/tutor (cabecera simplificada, sin sidebar)
+└── types/
+    └── index.d.ts          ← Role, User, PageProps, UpcomingNotification, ActionNotification, TutorStudent
 ```
+
+### Patrón de templates (Components/templates/)
+
+Varias páginas son funcionalmente idénticas entre roles (Exercises, Collections, CollectionForm, StudentReport…). Para evitar duplicación, la lógica completa reside en un **componente template** en `Components/templates/`. Cada página en `Pages/{Rol}/` es un **wrapper fino** que solo aporta el `baseUrl` u otros props mínimos de contexto:
+
+```tsx
+// Pages/Admin/Library/Exercises.tsx
+export default function Exercises(props) {
+    return <ExercisesTemplate {...props} baseUrl="/admin" />;
+}
+
+// Pages/Sop/Library/Exercises.tsx
+export default function Exercises(props) {
+    return <ExercisesTemplate {...props} baseUrl="/sop" />;
+}
+```
+
+**Inventario de templates y wrappers que los usan:**
+
+| Template | Props clave | Wrappers |
+|---|---|---|
+| `ExercisesPage` | `baseUrl` | `Admin/Library/Exercises`, `Sop/Library/Exercises`, `Teacher/Library/Exercises` |
+| `CollectionsPage` | `baseUrl` | `Admin/Library/Collections`, `Sop/Library/Collections`, `Teacher/Library/Collections` |
+| `CollectionFormPage` | `baseUrl` | `Admin/Library/CollectionForm`, `Sop/Library/CollectionForm`, `Teacher/Library/CollectionForm` |
+| `GroupsCreateTemplate` | `backUrl`, `availableTutors`, `availableRoles`, `defaultRoleId` | `Admin/Directory/GroupsCreate`, `Sop/Cases/GroupsCreate` |
+| `StudentReportTemplate` | `student`, `trackings`, `sessions`, `baseUrl`, `canEdit` | `Admin/Directory/StudentReport`, `Sop/Cases/StudentReport`, `Teacher/MyClass/StudentReport` |
+| `TrackingCreateTemplate` | `student`, `baseUrl` | `Admin/Directory/TrackingCreate`, `Sop/Cases/TrackingCreate` |
+
+**Regla importante:** aunque el front comparte un template, el back-end debe hacer renders separados por rol. Los props son idénticos, pero Inertia necesita la ruta exacta del componente:
+
+```php
+// ✓ Correcto — render separado por rol
+Inertia::render('Admin/Library/Exercises', $props);
+Inertia::render('Sop/Library/Exercises', $props);
+
+// ✗ Incorrecto — no renderizar el template directamente
+Inertia::render('Components/templates/ExercisesPage', $props);
+```
+
+Si necesitas ocultar una funcionalidad solo para un rol (p.ej. el botón "Nueva Colección" en Teacher), añade la lógica en el wrapper de ese rol, nunca en el template.
 
 ---
 
@@ -413,11 +471,30 @@ enso_games ───────────────────────
 - Queries PostgreSQL → siempre `ILIKE` (insensible a mayúsculas)
 
 ### Front-end
-- Alias `@/` → `resources/js/`
-- No es necesario `import React` (JSX transform automático React 17+)
+
+**Alias de import** (configurado en `vite.config.ts`):
+```
+@/ → resources/js/
+```
+
+**Imports habituales:**
+```tsx
+import MainLayout from '@/Layouts/MainLayout';
+import { PageHeader } from '@/Components/shared/PageHeader';
+import { Button } from '@/Components/ui/Button';
+import { CollectionCard } from '@/Components/shared/CollectionCard';
+import type { GameParams } from '@/Components/games/registry';
+import { usePage, router, Head } from '@inertiajs/react';
+```
+
+**Reglas:**
+- No es necesario `import React` — JSX transform automático (React 17+)
 - Llamadas Inertia: `router.get/post/put/delete(url, data)`
 - Tailwind v4 sin archivo de configuración (`@tailwindcss/vite`)
 - Variables de diseño semánticas: `bg-bg-card`, `text-text-main`, `bg-brand-surface`…
+- Prohibidas clases arbitrarias de Tailwind (`bg-[#abc123]`, `w-[123px]`)
+- Dirección de imports en componentes: `modules/` → `shared/` → `ui/`; nunca al revés
+- Los templates importan siempre desde `@/` (alias absoluto), nunca con rutas relativas `../../`
 
 ### Añadir un nuevo juego
 1. Crear el componente en `resources/js/Components/games/{categoria}/NomJoc.tsx`
@@ -683,13 +760,19 @@ El proyecto usa Tailwind CSS v4 **sin archivo de configuración**. Todos los tok
 resources/js/Components/
 ├── ui/          ← Átomos: Button, Badge, Avatar, Card, Input, Table, SlideOver…
 │                   Sin lógica de negocio. Solo presentación.
-├── shared/      ← Compuestos: SearchBar, Pagination, GameCard, UserAvatar…
+├── shared/      ← Compuestos: SearchBar, Pagination, GameCard, CollectionCard…
 │                   Combinan átomos. Reutilizables entre roles.
-└── modules/     ← Bloques funcionales: Play, Calendar, RiskAlertsTable, AdminRequestForm…
-                    Tienen lógica de dominio. Específicos de un flujo.
+├── modules/     ← Bloques funcionales: Play, Calendar, RiskAlertsTable, AdminRequestForm…
+│                   Tienen lógica de dominio. Específicos de un flujo.
+├── templates/   ← Páginas completas compartidas entre roles.
+│                   Contienen la UI y lógica de una página entera. Los wrappers en
+│                   Pages/{Rol}/ les aportan el baseUrl y props de contexto.
+│                   Ver sección "Patrón de templates" en §4.
+├── games/       ← Componentes de juegos cognitivos + registry.tsx
+└── layout/      ← Header y SideBar (solo usados en Layouts/)
 ```
 
-La dirección de dependencia es estricta: `modules/` puede importar de `shared/` y `ui/`; `shared/` puede importar de `ui/`; nunca al revés.
+La dirección de dependencia es estricta: `modules/` y `templates/` pueden importar de `shared/` y `ui/`; `shared/` puede importar de `ui/`; nunca al revés.
 
 ### Layouts diferenciados por rol
 
