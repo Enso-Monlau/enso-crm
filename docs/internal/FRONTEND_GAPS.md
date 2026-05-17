@@ -1,159 +1,119 @@
-# Análisis de gaps — Front-end faltante
+# Estado de implementación del front-end — Documento histórico
 
-Este documento recoge las páginas y componentes que **faltan o están incompletos** en el front-end actual, cruzando el análisis funcional del proyecto con las páginas Inertia existentes.
+> **Nota importante**: Este documento recoge el análisis de gaps del front-end realizado **durante el desarrollo** de ensō. Muchos de los elementos listados como "pendientes" ya han sido implementados. El documento se conserva por su valor histórico y para la memoria técnica.
+>
+> Para el estado actual de páginas y rutas, consultar `docs/ROLES.md` (mapa de rutas completo) y el árbol real de `resources/js/Pages/`.
 
 ---
 
-## 1. Páginas WIP (archivos existen pero no son páginas Inertia)
+## Estado actual de implementación
 
-~~Los siguientes archivos en `resources/js/Pages/Shared/` solo exportan un componente interno (`GameListItem`) y **no tienen default export como página Inertia**.~~
+### Páginas implementadas (37 páginas Inertia)
 
-✅ **Resuelto** — Los tres archivos han sido convertidos a páginas Inertia reales:
-
-| Archivo | Estado | Props principales |
+| Módulo | Página | Estado |
 | --- | --- | --- |
-| `Shared/Exercises.tsx` | ✅ Implementado | `games: GameData[], pagination, filters: { search?, domain? }` |
-| `Shared/Collections.tsx` | ✅ Implementado | `collections: CollectionListItem[], pagination, filters, canCreate: boolean` |
-| `Shared/CollectionEdit.tsx` | ✅ Implementado | `collection: CollectionEditData, backUrl: string` |
+| Auth | `Login` | ✅ |
+| Auth | `Activation/SetPassword` | ✅ |
+| Auth | `Activation/Error` | ✅ |
+| Admin | `Dashboard` | ✅ |
+| Admin | `Directory/Users` | ✅ |
+| Admin | `Directory/UsersCreate` | ✅ |
+| Admin | `Directory/Groups` | ✅ |
+| Admin | `Directory/GroupsCreate` | ✅ |
+| Admin | `Directory/Roles` | ✅ |
+| Admin | `Directory/StudentReport` | ✅ Ficha completa del alumno |
+| Admin | `Directory/TrackingCreate` | ✅ Formulario nuevo seguimiento |
+| Admin | `Library/Exercises` | ✅ |
+| Admin | `Library/Collections` | ✅ |
+| Admin | `Library/CollectionForm` | ✅ |
+| Admin | `Files` | ✅ |
+| Admin | `Settings` | ✅ |
+| SOP | `Dashboard` | ✅ |
+| SOP | `Calendar` | ✅ |
+| SOP | `Cases/Students` | ✅ |
+| SOP | `Cases/Groups` | ✅ |
+| SOP | `Cases/GroupsCreate` | ✅ |
+| SOP | `Cases/StudentReport` | ✅ Ficha completa con edición |
+| SOP | `Cases/TrackingCreate` | ✅ Formulario nuevo seguimiento |
+| SOP | `Chat` | ✅ |
+| SOP | `Library/Exercises` | ✅ |
+| SOP | `Library/Collections` | ✅ |
+| SOP | `Library/CollectionForm` | ✅ |
+| Teacher | `Dashboard` | ✅ |
+| Teacher | `MyClass/MyStudents` | ✅ |
+| Teacher | `MyClass/MyClasses` | ✅ |
+| Teacher | `MyClass/StudentReport` | ✅ Ficha reducida (solo lectura) |
+| Teacher | `Library/Exercises` | ✅ |
+| Teacher | `Library/Collections` | ✅ |
+| Teacher | `Library/CollectionForm` | ✅ |
+| Student | `Dashboard` | ✅ Reproductor de juegos inline |
+| Student | `MySpace` | ✅ Chat y solicitud de apoyo |
+| Tutor | `Dashboard` | ✅ Aprobaciones de chat y citas |
 
 ---
 
-## 2. Páginas completamente ausentes
+## Páginas aún pendientes
 
-### 2.1 Módulo de alumno — Juegos
-
-✅ **Resuelto** — El reproductor de juegos se ha integrado directamente en `Alumn/Dashboard.tsx` (sin páginas separadas). Al hacer clic en un juego pendiente se abre un overlay de pantalla completa con un `<iframe>` que carga el juego. Al terminar, el juego envía los resultados vía `postMessage` (`{ type: 'enso:game:result', numErrors, duration }`) y el front-end hace `POST /student/game/{id}/result`.
-
-**Cambio en props de `Alumn/Dashboard`:** se añadió `gamePath: string` a `PendingGame`.
-
-```ts
-interface PendingGame {
-    id: string;           // enso_collections_games.id
-    name: string;
-    collectionName: string;
-    dueLabel: string;
-    color?: string;
-    gamePath: string;     // ← NUEVO: URL del juego a embeber en iframe
-}
-```
-
----
-
-### 2.2 Perfil completo del alumno (ficha)
-
-El análisis describe una **ficha central del alumno** con historial de juegos, gráficos de evolución, seguimientos, contactos y ficheros. Actualmente esto solo existe como `StudentsSlideOver` (panel lateral), que es demasiado limitado para la cantidad de información descrita.
-
-| Página faltante | Ruta sugerida | Descripción |
-| --- | --- | --- |
-| `Sop/Cases/StudentProfile` | `GET /sop/students/{id}` | Ficha completa del alumno. Accesible desde la lista de estudiantes. |
-| `Teacher/MyClass/StudentProfile` | `GET /teacher/students/{id}` | Versión reducida de la ficha, sin datos clínicos sensibles. |
-
-**Props esperados para `Sop/Cases/StudentProfile`:**
-```ts
-interface Props {
-    student: StudentSlideOverData;              // datos básicos
-    trackingEntries: TrackingEntry[];           // historial SOP
-    files: StudentFile[];                       // ficheros vinculados
-    familyRelations: FamilyRelation[];          // tutor/familia
-    gameResults: {                              // historial de juegos
-        collectionName: string;
-        gameName: string;
-        domain: string;
-        playedAt: string;
-        numErrors: number;
-        duration: number;
-    }[];
-    riskLevel: 'low' | 'medium' | 'high' | null;
-    alerts: {
-        id: number;
-        description: string;
-        level: 'error' | 'warning' | 'success';
-        detectedAt: string;
-    }[];
-}
-```
-
----
-
-### 2.3 Chat del tutor legal
-
-`Tutor/Dashboard` muestra `activeChatExists: boolean` y permite aprobar/rechazar solicitudes de chat. Sin embargo, **no hay una página donde el tutor pueda leer o participar en el chat** una vez aprobado.
-
-| Página faltante | Ruta sugerida | Descripción |
-| --- | --- | --- |
-| `Tutor/Chat` | `GET /family/chat` | Vista de chat para el tutor legal. Acceso de solo lectura (o con participación, según diseño). |
-
-**Props esperados:**
-```ts
-interface Props {
-    conversationId: string;
-    messages: ChatMessage[];    // mismo tipo que Sop/Chat y Alumn/MySpace
-    currentUserId: string;
-    studentName: string;
-    sopName: string;
-    status: 'approved' | 'closed';
-}
-```
-
----
-
-### 2.4 Generación de informes (SOP)
-
-El análisis menciona explícitamente la generación de **informes PDF** para reuniones con tutoría, familia, y documentación interna. No hay ninguna página ni ruta para esto.
-
-| Página faltante | Ruta sugerida | Descripción |
-| --- | --- | --- |
-| `Sop/Reports` | `GET /sop/reports` | Generador de informes: seleccionar alumno, rango de fechas, tipo de informe. Previsualización y descarga en PDF. |
-
-> Esta funcionalidad está relacionada con **ensō·Report** (IA de generación de texto). En el back-end implicaría un job en cola + endpoint de descarga.
-
----
-
-### 2.5 Gestión de cursos y áreas formativas (Admin)
-
-La base de datos tiene tablas `courses`, `training_areas` y la relación `enso_collections_courses` (colecciones asignadas a cursos). Sin embargo, **no hay ninguna página admin para gestionar cursos** ni para asignar colecciones a cursos.
-
-| Página faltante | Ruta sugerida | Descripción |
-| --- | --- | --- |
-| `Admin/Directory/Courses` | `GET /admin/courses` | CRUD de cursos y áreas formativas. |
-| (Parte de Collections) | — | En `Shared/CollectionEdit` debería poder asignarse la colección a uno o varios cursos. |
-
----
-
-## 3. Rutas API faltantes
-
-Además de las páginas, estos endpoints JSON serán necesarios para las páginas nuevas:
-
-| Endpoint | Método | Usado por | Retorna |
+| Prioridad | Página | Ruta | Descripción |
 | --- | --- | --- | --- |
-| `GET /api/students/{id}/games` | GET | `Sop/Cases/StudentProfile` | Historial de resultados de juegos del alumno |
-| `GET /api/students/{id}/alerts` | GET | `Sop/Cases/StudentProfile` | Alertas activas del alumno |
-| `POST /api/games/{collectionGameId}/result` | POST | `Alumn/Game` | Registra resultado al terminar un juego |
-| `GET /sop/reports/preview` | GET/POST | `Sop/Reports` | Previsualización de informe |
-| `GET /sop/reports/{studentId}/pdf` | GET | `Sop/Reports` | Descarga PDF |
+| 🟡 Baja | `Tutor/Chat` | `GET /family/chat` | El tutor legal no puede leer el chat una vez aprobado. Actualmente solo puede aprobar/rechazar, no visualizar la conversación. |
+| 🟡 Baja | `Sop/Reports` | `GET /sop/reports` | Generación de informes PDF (ensō·Report). Requiere el job de IA implementado y endpoint de descarga. |
+| 🟡 Baja | `Admin/Directory/Courses` | `GET /admin/courses` | CRUD de cursos y áreas formativas. La BD tiene las tablas `courses` y `training_areas` pero no hay UI para gestionarlas. |
 
 ---
 
-## 4. Gaps en el esquema de BD relacionados con el front
+## Endpoints API pendientes
 
-| Gap | Descripción | Impacto en front |
+| Endpoint | Usado por | Estado |
 | --- | --- | --- |
-| Asignación de roles a grupos | `enso_roles_assignations` solo tiene `enso_user_id`, no hay tabla para asignar rol a un `enso_group`. El front en `Admin/Directory/Groups` ya tiene el campo `roleId` en `GroupSlideOverData`, pero el back no tiene dónde persistirlo. | `GroupsSlideOver` tab "role" no puede guardarse hasta que exista la tabla. |
-| `enso_users_games` PK duplicada | La PK `(game_id, student_id)` solo permite una partida por juego por alumno. Si se quiere historial de múltiples partidas hay que añadir `played_at` a la PK o crear una tabla separada. | La ficha de alumno con historial de juegos (`Sop/Cases/StudentProfile`) necesitaría múltiples entradas por juego. |
-| Sin campo `risk` en `enso_users` | El front usa `risk: 'low' | 'medium' | 'high' | null` pero no hay columna en `enso_users` (calculado en back-end o pendiente de migración). | El riesgo del alumno tiene que venir calculado o de una tabla de métricas que no está en el SQL. |
+| `GET /sop/reports/preview` | `Sop/Reports` | ❌ Pendiente (requiere ensō·Report) |
+| `GET /sop/reports/{id}/pdf` | `Sop/Reports` | ❌ Pendiente |
 
 ---
 
-## 5. Resumen priorizado
+## Arquitectura de templates (compartida entre roles)
 
-| Prioridad | Item | Tipo | Estado |
-| --- | --- | --- | --- |
-| ✅ | Convertir `Shared/Exercises`, `Collections`, `CollectionEdit` en páginas Inertia reales | WIP → funcional | Resuelto |
-| ✅ | `Alumn/Games` — listado de juegos pendientes del alumno | Página nueva | Resuelto (integrado en `Alumn/Dashboard`) |
-| ✅ | `Alumn/Game` — reproductor de juego | Página nueva | Resuelto (overlay iframe en `Alumn/Dashboard`) |
-| ✅ | `Admin/Directory/GroupsCreate` — formulario de creación de grupo | Página nueva | Resuelto |
-| 🟠 Media | `Sop/Cases/StudentProfile` — ficha completa del alumno (el SlideOver es insuficiente) | Página nueva | Pendiente |
-| 🟠 Media | `Teacher/MyClass/StudentProfile` — vista reducida de la ficha para el profesor | Página nueva | Pendiente |
-| 🟡 Baja | `Tutor/Chat` — el tutor legal no puede leer el chat una vez aprobado | Página nueva | Pendiente |
-| 🟡 Baja | `Sop/Reports` — generación de informes PDF | Página nueva | Pendiente |
-| 🟡 Baja | `Admin/Directory/Courses` — gestión de cursos | Página nueva | Pendiente |
+Las páginas de Exercises, Collections y CollectionForm son funcionalmente iguales entre Admin, SOP y Teacher. Para evitar duplicación:
+
+- `Components/templates/` contiene los **componentes template** con la lógica completa.
+- Cada `Pages/{Rol}/Library/{Página}.tsx` es un **wrapper fino** que solo aporta el `baseUrl`.
+
+```tsx
+// Pages/Sop/Library/Exercises.tsx — solo esto
+export default function Exercises(props) {
+    return <ExercisesTemplate {...props} baseUrl="/sop" />;
+}
+```
+
+El back-end usa renders separados por rol (no un componente Shared/) para mantener el middleware y los props tipados correctamente por rol.
+
+---
+
+## Juegos cognitivos implementados (22 juegos)
+
+| Categoría | Componente | Estado |
+| --- | --- | --- |
+| Atención | `Gonogo` | ✅ |
+| Atención | `StopSignal` | ✅ |
+| Atención | `SustainedAttention` | ✅ |
+| Atención | `VisualAttention` | ✅ |
+| Atención | `AuditoryAttention` | ✅ |
+| Memoria | `VisualMemory` | ✅ |
+| Memoria | `ReverseSequence` | ✅ |
+| Planificación | `TowerOfHanoi` | ✅ |
+| Planificación | `TrailMaking` | ✅ |
+| Planificación | `LogicalSequences` | ✅ |
+| Planificación | `HiddenRule` | ✅ |
+| Lenguaje | `KnownWords` | ✅ |
+| Lenguaje | `LexicalDecision` | ✅ |
+| Lenguaje | `WordsBox` | ✅ |
+| Lenguaje | `PhonologicAwerness` | ✅ |
+| Visuoespacial | `Ubongo` | ✅ |
+| Visuoespacial | `OverlappedFigures` | ✅ |
+| Visuoespacial | `VisualSearch` | ✅ |
+| Visuoespacial | `ColorDiscrimination` | ✅ |
+| Musical | `MelodicSequence` | ✅ |
+| Musical | `RhythmMemory` | ✅ |
+| Voz | `VoiceFlow` | ✅ |
+
+Todos los componentes están registrados en `registry.tsx` con su slug correspondiente. El `Play.tsx` los renderiza en modo nativo (sin iframe) cuando detecta el slug en el registry.

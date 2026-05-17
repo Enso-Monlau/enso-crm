@@ -86,13 +86,54 @@ app/
 ├── Http/
 │   ├── Controllers/
 │   │   ├── Admin/          ← Controladores del rol admin
-│   │   ├── Sop/            ← Controladores del rol SOP
-│   │   ├── Teacher/        ← Controladores del rol teacher
-│   │   ├── Student/        ← Controladores del rol student
-│   │   ├── Family/         ← Controladores del rol tutor
-│   │   ├── Shared/         ← Controladores compartidos (Inbox)
+│   │   │   ├── DashboardController
+│   │   │   ├── UsersController
+│   │   │   ├── GroupsController
+│   │   │   ├── RolesController
+│   │   │   ├── GamesController       ← catálogo de ejercicios
+│   │   │   ├── CollectionsController
+│   │   │   └── StudentReportController ← ficha completa del alumno
+│   │   ├── Sop/
+│   │   │   ├── DashboardController
+│   │   │   ├── CalendarController    ← citas + aprobaciones tutor
+│   │   │   ├── StudentsController
+│   │   │   ├── GroupsController
+│   │   │   ├── ChatController        ← WebSocket chat con alumno
+│   │   │   ├── GamesController
+│   │   │   ├── CollectionsController
+│   │   │   └── StudentReportController
+│   │   ├── Teacher/
+│   │   │   ├── DashboardController
+│   │   │   ├── StudentsController
+│   │   │   ├── ClassesController
+│   │   │   ├── GamesController
+│   │   │   ├── CollectionsController
+│   │   │   └── StudentReportController
+│   │   ├── Student/
+│   │   │   ├── DashboardController
+│   │   │   ├── GamesController       ← guarda resultado de partida
+│   │   │   ├── MoodController
+│   │   │   ├── MySpaceController
+│   │   │   └── SupportRequestController ← solicitud de chat
+│   │   ├── Tutor/
+│   │   │   ├── DashboardController
+│   │   │   ├── SupportRequestController ← aprobar/rechazar chat
+│   │   │   └── SessionController     ← aprobar/rechazar citas
+│   │   ├── Auth/
+│   │   │   ├── AuthController        ← login local
+│   │   │   ├── MicrosoftAuthController ← OAuth Microsoft (Azure AD)
+│   │   │   └── ActivationController  ← activación cuenta local
 │   │   ├── Api/            ← Endpoints JSON (SlideOvers, buscadores)
-│   │   └── AuthController  ← Login local + OAuth Azure
+│   │   │   ├── SearchController
+│   │   │   ├── UsersController
+│   │   │   ├── GroupsController      ← incluye asignación de colecciones
+│   │   │   ├── RolesController
+│   │   │   ├── StudentsController    ← incluye asignación de colecciones
+│   │   │   ├── GamesController
+│   │   │   ├── GameSessionsController ← toggle validez de sesión
+│   │   │   └── AdminRequestsController ← solicitudes al admin
+│   │   └── Concerns/
+│   │       └── LoadsStudentReport    ← lógica compartida de ficha alumno
 │   └── Middleware/
 │       ├── HandleInertiaRequests   ← Comparte auth.user en todas las páginas
 │       ├── CheckEnsoRole           ← middleware('role:X')
@@ -101,16 +142,19 @@ app/
     ├── EnsoUser            ← Usuario del CRM (activeRole, dashboardPath)
     ├── EnsoRole            ← Rol inmutable (admin, sop, teacher, student, tutor)
     ├── EnsoSlug            ← Permiso granular
-    ├── EnsoGroup           ← Grupo (manual)
+    ├── EnsoGroup           ← Grupo manual
     ├── AdGroup             ← Grupo de Azure AD (sincronizado)
-    ├── EnsoGame            ← Juego cognitivo
+    ├── EnsoGame            ← Juego cognitivo (slug, path, category)
     ├── EnsoCollection      ← Colección de juegos
-    ├── EnsoCollectionGame  ← Juego dentro de colección + parámetros
-    ├── EnsoGameSession     ← Resultado de una partida
-    ├── EnsoSopTracking     ← Notas de seguimiento del SOP
-    ├── EnsoAppointment     ← Cita
-    ├── EnsoMessage         ← Mensaje interno
-    └── EnsoFile            ← Archivo adjunto
+    ├── EnsoCollectionGame  ← Juego dentro de colección + parámetros + risk_rules
+    ├── EnsoGameSession     ← Resultado de una partida (is_valid toggle por SOP)
+    ├── EnsoSopTracking     ← Notas de seguimiento del SOP (con adjuntos PDF)
+    ├── EnsoAppointment     ← Cita (status: pending_tutor / approved / rejected)
+    ├── EnsoSupportRequest  ← Solicitud de chat alumno↔SOP
+    ├── EnsoChatMessage     ← Mensajes de una conversación de apoyo
+    ├── EnsoAdminRequest    ← Solicitudes de usuarios al admin
+    ├── EnsoMessage         ← Mensajería interna (To/CC/BCC)
+    └── EnsoFile            ← Archivo adjunto (table_name + fk_id)
 ```
 
 ### Front-end (`resources/js/`)
@@ -118,25 +162,56 @@ app/
 ```
 resources/js/
 ├── Pages/
-│   ├── Admin/              ← Dashboard, Users, Groups, Roles, Files, Settings
-│   ├── Sop/                ← Dashboard, Calendar, Cases, Chat
-│   ├── Teacher/            ← Dashboard, MyClass
-│   ├── Student/            ← Dashboard (reproductor de juegos), MySpace
-│   ├── Tutor/              ← Dashboard
-│   ├── Auth/               ← Login
-│   └── Shared/             ← Exercises, Collections, CollectionEdit, Inbox
+│   ├── Admin/
+│   │   ├── Dashboard.tsx
+│   │   ├── Directory/
+│   │   │   ├── Users.tsx, UsersCreate.tsx
+│   │   │   ├── Groups.tsx, GroupsCreate.tsx
+│   │   │   ├── Roles.tsx
+│   │   │   ├── StudentReport.tsx    ← ficha completa del alumno
+│   │   │   └── TrackingCreate.tsx   ← formulario nuevo seguimiento
+│   │   ├── Library/
+│   │   │   ├── Exercises.tsx, Collections.tsx, CollectionForm.tsx
+│   │   ├── Files.tsx
+│   │   └── Settings.tsx
+│   ├── Sop/
+│   │   ├── Dashboard.tsx, Calendar.tsx, Chat.tsx
+│   │   ├── Cases/
+│   │   │   ├── Students.tsx, Groups.tsx, GroupsCreate.tsx
+│   │   │   ├── StudentReport.tsx    ← ficha completa del alumno (con edición)
+│   │   │   └── TrackingCreate.tsx
+│   │   └── Library/
+│   │       ├── Exercises.tsx, Collections.tsx, CollectionForm.tsx
+│   ├── Teacher/
+│   │   ├── Dashboard.tsx
+│   │   ├── MyClass/
+│   │   │   ├── MyStudents.tsx, MyClasses.tsx
+│   │   │   └── StudentReport.tsx    ← ficha reducida (sin datos clínicos)
+│   │   └── Library/
+│   │       ├── Exercises.tsx, Collections.tsx, CollectionForm.tsx
+│   ├── Student/
+│   │   ├── Dashboard.tsx            ← reproductor de juegos inline
+│   │   └── MySpace.tsx              ← chat y solicitud de apoyo
+│   ├── Tutor/
+│   │   └── Dashboard.tsx            ← aprobaciones de chat y citas
+│   └── Auth/
+│       ├── Login.tsx
+│       └── Activation/
+│           ├── SetPassword.tsx, Error.tsx
 ├── Components/
-│   ├── ui/                 ← Átomos: Button, Badge, Avatar, Card, Table, SlideOver…
-│   ├── shared/             ← Compuestos transversales: SearchBar, Pagination, GameCard…
-│   ├── modules/            ← Bloques funcionales: Play, Calendar, RiskAlertsTable…
-│   ├── games/              ← Juegos por categoría + registry.tsx (slug → componente)
-│   │   ├── attention/      ← Go/No-Go, Stop Signal, Sustained/Visual/Auditory Attention
-│   │   ├── memory/         ← Visual Memory, Reverse Sequence
-│   │   ├── planning/       ← Tower of Hanoi, Trail Making, Logical Sequences, Hidden Rule
-│   │   ├── language/       ← Known Words, Lexical Decision, Words Box, Phonological Awareness
-│   │   ├── visuospatial/   ← Ubongo, Overlapped Figures, Visual Search, Color Discrimination
-│   │   └── musicals/       ← Melodic Sequence, Rhythm Memory
-│   └── layout/             ← Header (WebSocket subscriptions), SideBar
+│   ├── ui/          ← Átomos: Button, Badge, Avatar, Card, Table, SlideOver…
+│   ├── shared/      ← Compuestos: SearchBar, Pagination, GameCard, UserAvatar…
+│   ├── modules/     ← Bloques funcionales: Play, Calendar, RiskAlertsTable…
+│   ├── templates/   ← Plantillas compartidas por rol (Exercises, Collections, CollectionForm, Inbox)
+│   ├── games/       ← 22 juegos en 7 categorías + registry.tsx (slug → componente)
+│   │   ├── attention/    ← Gonogo, StopSignal, SustainedAttention, VisualAttention, AuditoryAttention
+│   │   ├── memory/       ← VisualMemory, ReverseSequence
+│   │   ├── planning/     ← TowerOfHanoi, TrailMaking, LogicalSequences, HiddenRule
+│   │   ├── language/     ← KnownWords, LexicalDecision, WordsBox, PhonologicAwerness
+│   │   ├── visuospatial/ ← Ubongo, OverlappedFigures, VisualSearch, ColorDiscrimination
+│   │   ├── musicals/     ← MelodicSequence, RhythmMemory
+│   │   └── VoiceFlow/    ← VoiceFlow (reconocimiento voz ES/CA/EN)
+│   └── layout/      ← Header (WebSocket subscriptions), SideBar
 ├── Layouts/
 │   ├── MainLayout.tsx      ← Layout staff (sidebar + header persistente)
 │   └── GamifiedLayout.tsx  ← Layout alumno/tutor (cabecera simplificada)
@@ -200,21 +275,21 @@ Los slugs principales por rol:
 
 ---
 
-## 6. Autenticación (Microsoft OAuth / Azure AD)
+## 6. Autenticación (Microsoft OAuth / Azure AD) y Activación de cuenta
 
 ### Flujo para usuarios de Monlau (`source = 'ad'`)
 
 ```
 Usuario hace clic en "Entrar con Microsoft"
         ↓
-GET /auth/azure → Redirect Azure OAuth (Laravel Socialite)
+GET /auth/microsoft → Redirect Microsoft OAuth (Laravel Socialite)
         ↓
 Usuario se autentica en Microsoft
         ↓
-GET /auth/azure/callback (AuthController)
+GET /auth/microsoft/callback (MicrosoftAuthController)
         ↓
 1. Socialite → perfil (email, nombre, azure_id)
-2. Upsert EnsoUser (source='ad', external_user_id → users.id)
+2. Upsert EnsoUser (source='ad', external_user_id → users.id via tabla emails)
 3. Microsoft Graph API → GET /me/memberOf → grupos AD
 4. Upsert ad_groups + sync enso_user_ad_groups
 5. Propagar a enso_groups vía enso_groups_ad
@@ -756,3 +831,130 @@ php artisan reverb:start
 # 5. Worker de colas (Insight + Report)
 php artisan queue:work
 ```
+
+---
+
+## 16. Informe de alumno (SOP Tracking + Sesiones de Juego)
+
+El módulo de informes proporciona una **ficha completa del alumno** accesible desde tres roles con distintos permisos.
+
+### Rutas
+
+| Rol | Ruta | Middleware | Permisos |
+|---|---|---|---|
+| SOP | `GET /sop/students/{id}/report` | `role:sop`, `slug:support.manage` | Lectura y escritura |
+| Teacher | `GET /teacher/students/{id}/report` | `role:teacher`, `slug:students.view` | Solo lectura |
+| Admin | `GET /admin/users/{id}/report` | `role:admin`, `slug:users.manage` | Lectura y escritura |
+
+### Contenido de la ficha
+
+```
+StudentReport
+├── Datos básicos del alumno (nombre, DNI, grupo, nivel de riesgo)
+├── Historial de sesiones de juego
+│   ├── Nombre del juego, colección, fecha, errores, duración
+│   └── Toggle de validez por sesión (PATCH /api/game-sessions/{id}/is-valid)
+└── Seguimientos cualitativos (EnsoSopTracking)
+    ├── Fecha, notas de texto libre, autor
+    ├── Adjunto PDF opcional
+    ├── Formulario de creación: GET /{role}/{path}/trackings/create
+    ├── Edición inline: PUT /{role}/{path}/trackings/{trackingId}
+    └── Eliminación: DELETE /{role}/{path}/trackings/{trackingId}
+```
+
+### Lógica compartida
+
+La lógica de carga de datos se centraliza en el trait `LoadsStudentReport` (`app/Http/Controllers/Concerns/LoadsStudentReport.php`), utilizado por los tres controladores `StudentReportController`. Garantiza que la misma información se exponga con las mismas consultas independientemente del rol que accede.
+
+### Descarga de ficheros de seguimiento
+
+Los archivos adjuntos a seguimientos se sirven desde la ruta autenticada:
+
+```
+GET /files/tracking/{fileId}
+```
+
+Esta ruta resuelve el nombre del fichero a partir del seguimiento vinculado y devuelve el fichero con el formato `Seguimiento {fecha} - {nombre alumno}.pdf`.
+
+---
+
+## 17. Sistema de solicitudes al administrador (AdminRequests)
+
+Cualquier usuario autenticado puede enviar solicitudes al administrador del sistema mediante un formulario disponible en el dashboard de SOP y Teacher.
+
+### Tipos de solicitud
+
+| Tipo | Descripción |
+|---|---|
+| `suggestion` | Sugerencia de mejora |
+| `create_user` | Solicitud de creación de usuario |
+| `modify_role` | Solicitud de cambio de rol |
+| `other` | Otros |
+
+### Flujo
+
+```
+Usuario (SOP / Teacher) → POST /api/admin-requests
+    → Crea EnsoAdminRequest { status: 'pending', sender_id, type, subject, body }
+    ← 200 OK
+
+Admin → GET /admin/dashboard
+    ← Lista de solicitudes pendientes (últimas 20)
+
+Admin → PATCH /api/admin-requests/{id}/status
+    → Body: { status: 'resolved' | 'dismissed' }
+    ← Estado actualizado
+```
+
+### Tabla `enso_admin_requests`
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `sender_id` | FK `enso_users` | Usuario que envía la solicitud |
+| `type` | enum | `suggestion`, `create_user`, `modify_role`, `other` |
+| `subject` | varchar(200) | Asunto de la solicitud |
+| `body` | text | Descripción detallada |
+| `status` | enum | `pending`, `resolved`, `dismissed` |
+
+---
+
+## 18. Metodología de documentación: SDD con Claude (MCP-Docs)
+
+Durante el desarrollo de ensō se ha aplicado de forma natural una metodología de **documentación continua asistida por IA**, que podríamos llamar **SDD** (Software Design Document) evolutivo o **MCP-Docs**.
+
+### En qué consiste
+
+La carpeta `/docs/` actúa como **fuente de verdad técnica viva**: no es documentación escrita al final del proyecto, sino un conjunto de documentos mantenidos y actualizados en paralelo al desarrollo. Claude Code actúa como arquitecto embebido que:
+
+1. Lee el estado real del código (rutas, controladores, modelos, componentes React).
+2. Detecta discrepancias entre el código y la documentación.
+3. Actualiza los documentos para reflejar la realidad actual del sistema.
+4. Propone mejoras de arquitectura y estructura basándose en el contexto documentado.
+
+### Por qué funciona
+
+A diferencia de la documentación tradicional (escrita una vez, desactualizada rápidamente), este enfoque convierte la documentación en un **artefacto de desarrollo activo**:
+
+- Los documentos en `/docs/` sirven de contexto para Claude en cada sesión de desarrollo.
+- Claude puede responder preguntas sobre el sistema con información precisa y verificable.
+- La documentación se sincroniza con el código sin esfuerzo adicional del equipo.
+
+### Archivos que componen el SDD de ensō
+
+| Archivo | Rol en el SDD |
+|---|---|
+| `ARCHITECTURE.md` | Decisiones de arquitectura, flujos técnicos, convenciones |
+| `MEMORY.md` | Guía de la memoria técnica (estructura del informe académico) |
+| `ROLES.md` | Fuente de verdad del sistema RBAC |
+| `Organization.md` | Metodología de organización del proyecto |
+| `internal/Context.md` | Contexto funcional completo del sistema |
+| `internal/ROUTING.md` | Referencia de controladores y endpoints |
+| `internal/GAME_PLAY_FLOW.md` | Flujo técnico del motor de juegos |
+| `internal/TUTOR_FLOW.md` | Flujo completo del tutor legal |
+
+### Herramientas utilizadas
+
+- **Claude Code** (CLI + extensión VSCode): asistente de desarrollo y documentación.
+- **Linear**: gestión de tareas, ramas de git y seguimiento de issues.
+- **Notion**: documentación de producto, planificación y memoria del equipo.
+- **MCP** (Model Context Protocol): protocolo que permite a Claude acceder a herramientas externas y archivos del proyecto directamente desde la interfaz de desarrollo.

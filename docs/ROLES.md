@@ -114,57 +114,134 @@ El método `EnsoUser::activeRole()` resuelve el rol en tres niveles (prioridad d
 
 ### Admin (`/admin/*`)
 ```
-GET  /admin/dashboard          slug:dashboard.admin
-GET  /admin/users              slug:users.manage
-GET  /admin/users/create       slug:users.manage
-GET  /admin/users/{id}         slug:users.manage
-POST /admin/users              slug:users.manage
-PUT  /admin/users/{id}         slug:users.manage
-DEL  /admin/users/{id}         slug:users.manage
-GET  /admin/groups             slug:groups.manage
-GET  /admin/groups/create      slug:groups.manage
-POST /admin/groups             slug:groups.manage
-PUT  /admin/groups/{id}        slug:groups.manage
-DEL  /admin/groups/{id}        slug:groups.manage
-GET  /admin/roles              slug:roles.manage   (vista informativa)
-PUT  /admin/roles/{id}         slug:roles.manage
-GET  /admin/files              (admin group)
-GET  /admin/settings           (admin group)
+GET    /admin/dashboard                            slug:dashboard.admin
+GET    /admin/users                                slug:users.manage
+GET    /admin/users/create                         slug:users.manage
+GET    /admin/users/{id}                           slug:users.manage
+POST   /admin/users                                slug:users.manage
+PUT    /admin/users/{id}                           slug:users.manage
+DELETE /admin/users/{id}                           slug:users.manage
+GET    /admin/users/{id}/report                    slug:users.manage  ← ficha alumno
+GET    /admin/users/{id}/report/trackings/create   slug:users.manage
+POST   /admin/users/{id}/report/trackings          slug:users.manage
+PUT    /admin/users/{id}/report/trackings/{tid}    slug:users.manage
+DELETE /admin/users/{id}/report/trackings/{tid}    slug:users.manage
+GET    /admin/groups                               slug:groups.manage
+GET    /admin/groups/create                        slug:groups.manage
+POST   /admin/groups                               slug:groups.manage
+PUT    /admin/groups/{id}                          slug:groups.manage
+DELETE /admin/groups/{id}                          slug:groups.manage
+GET    /admin/roles                                slug:roles.manage  (informativa)
+PUT    /admin/roles/{id}                           slug:roles.manage
+POST   /admin/slugs                                slug:roles.manage
+DELETE /admin/slugs/{id}                           slug:roles.manage
+GET    /admin/exercises                            slug:exercises.manage
+PUT    /admin/exercises/{id}                       slug:exercises.manage
+GET    /admin/collections                          slug:collections.manage
+GET    /admin/collections/create                   slug:collections.manage
+POST   /admin/collections                          slug:collections.manage
+GET    /admin/collections/{id}/edit               slug:collections.manage
+PUT    /admin/collections/{id}                    slug:collections.manage
+DELETE /admin/collections/{id}                    slug:collections.manage
+GET    /admin/files                                (admin group)
+GET    /admin/settings                             (admin group)
 ```
 
 ### SOP (`/sop/*`)
 ```
-GET  /sop/dashboard            slug:dashboard.sop
-GET  /sop/calendar             slug:dashboard.sop
-GET  /sop/cases/students       slug:support.manage
-GET  /sop/cases/groups         slug:support.manage
-GET  /sop/chat/{caseId?}       slug:chat.access
+GET    /sop/dashboard                              slug:dashboard.sop
+GET    /sop/calendar                               slug:dashboard.sop
+GET    /sop/cases/students                         slug:support.manage
+GET    /sop/cases/groups                           slug:support.manage
+GET    /sop/cases/groups/create                    slug:support.manage
+POST   /sop/cases/groups                           slug:support.manage
+PUT    /sop/cases/groups/{id}                      slug:support.manage
+DELETE /sop/cases/groups/{id}                      slug:support.manage
+GET    /sop/students/{id}/report                   slug:support.manage ← ficha alumno
+GET    /sop/students/{id}/report/trackings/create  slug:support.manage
+POST   /sop/students/{id}/report/trackings         slug:support.manage
+PUT    /sop/students/{id}/report/trackings/{tid}   slug:support.manage
+DELETE /sop/students/{id}/report/trackings/{tid}   slug:support.manage
+GET    /sop/chat/{caseId?}                         slug:chat.access
+POST   /sop/chat/{caseId}/messages                 slug:chat.access
+POST   /sop/chat/{caseId}/close                    slug:chat.access
+GET    /sop/exercises                              slug:exercises.manage
+PUT    /sop/exercises/{id}                         slug:exercises.manage
+GET    /sop/collections                            slug:collections.manage
+GET    /sop/collections/create                     slug:collections.manage
+POST   /sop/collections                            slug:collections.manage
+GET    /sop/collections/{id}/edit                  slug:collections.manage
+PUT    /sop/collections/{id}                       slug:collections.manage
+DELETE /sop/collections/{id}                       slug:collections.manage
 ```
 
 ### Teacher (`/teacher/*`)
 ```
-GET  /teacher/dashboard        slug:dashboard.teacher
-GET  /teacher/my-class/classes slug:students.view
-GET  /teacher/my-class/students slug:students.view
+GET  /teacher/dashboard                            slug:dashboard.teacher
+GET  /teacher/classes                              slug:students.view
+GET  /teacher/students                             slug:students.view
+GET  /teacher/students/{id}/report                 slug:students.view  ← ficha reducida
+GET  /teacher/exercises                            slug:exercises.view
+GET  /teacher/collections                          slug:collections.manage
+GET  /teacher/collections/{id}/edit               slug:collections.manage
+PUT  /teacher/collections/{id}                    slug:collections.manage
 ```
 
 ### Student (`/student/*`)
 ```
-GET  /student/dashboard        slug:dashboard.student
-GET  /student/my-space         slug:support.request
+GET   /student/dashboard                           slug:dashboard.student
+POST  /student/mood                                slug:mood.set
+POST  /student/game/{collectionGameId}/result      slug:exercises.play
+GET   /student/my-space                            slug:support.request
+POST  /student/support-request                     slug:support.request
+POST  /student/support-request/{id}/messages       slug:support.request
+POST  /student/support-request/{id}/close          slug:support.request
 ```
 
 ### Family/Tutor (`/family/*`)
 ```
-GET  /family/dashboard         slug:dashboard.tutor
+GET   /family/dashboard                            slug:dashboard.tutor
+POST  /family/chat-requests/{id}/approve           slug:support.approve
+POST  /family/chat-requests/{id}/reject            slug:support.approve
+POST  /family/sessions/{id}/approve                slug:support.approve
+POST  /family/sessions/{id}/reject                 slug:support.approve
 ```
 
-### Compartidas
+### API JSON (`/api/*`) — middleware: auth
 ```
-GET  /exercises                slug:exercises.view         (admin, teacher, sop)
-GET  /collections              slug:collections.manage     (admin, teacher, sop)
-GET  /collections/{id}/edit    slug:collections.manage     (admin, teacher, sop)
-GET  /inbox                    slug:mail.access            (admin, sop, teacher, tutor)
+GET    /api/users/search
+GET    /api/groups/search
+GET    /api/ad-groups/search
+GET    /api/slugs/search
+GET    /api/collections/search
+GET    /api/users/{id}
+GET    /api/groups/{id}
+GET    /api/groups/{id}/collections
+PUT    /api/groups/{id}/collections
+GET    /api/roles/{id}
+GET    /api/students/{id}
+POST   /api/students/{id}/tracking
+GET    /api/students/{id}/collections
+PUT    /api/students/{id}/collections
+POST   /api/games/{collectionGameId}/result
+PATCH  /api/game-sessions/{sessionId}/is-valid
+POST   /api/appointments
+PUT    /api/appointments/{id}
+DELETE /api/appointments/{id}
+POST   /api/admin-requests            (cualquier usuario autenticado)
+PATCH  /api/admin-requests/{id}/status (solo admin)
+```
+
+### Rutas de autenticación
+```
+GET  /login                  (guest)
+POST /login                  (guest)
+GET  /auth/microsoft         (guest)
+GET  /auth/microsoft/callback (guest)
+POST /logout                 (auth)
+GET  /activate/{token}       (guest)
+POST /activate/{token}       (guest)
+GET  /files/tracking/{fileId} (auth — descarga de adjuntos de seguimiento)
 ```
 
 ---
@@ -173,16 +250,21 @@ GET  /inbox                    slug:mail.access            (admin, sop, teacher,
 
 Ambos roles comparten las mismas vistas y capacidades educativas, pero difieren en:
 
-| Capacidad                              | SOP | Teacher |
-|----------------------------------------|-----|---------|
-| Ver resultados de alumnos              | ✓   | ✓       |
-| Crear y asignar colecciones a grupos   | ✓   | ✓       |
-| Gestionar casos de apoyo psicológico   | ✓   | ✗       |
-| Chat en tiempo real con alumnos        | ✓   | ✗       |
-| Vista clínica del alumno               | ✓   | ✗       |
-| Correo interno                         | ✓   | ✓       |
+| Capacidad                                    | SOP | Teacher |
+|----------------------------------------------|-----|---------|
+| Ver resultados de alumnos                    | ✓   | ✓       |
+| Ver ficha del alumno (StudentReport)         | ✓   | ✓       |
+| Editar seguimientos (SOP Tracking)           | ✓   | ✗       |
+| Gestionar grupos propios                     | ✓   | ✗       |
+| Crear y editar colecciones                   | ✓   | ✓ (edit)|
+| Gestionar casos de apoyo psicológico         | ✓   | ✗       |
+| Chat en tiempo real con alumnos              | ✓   | ✗       |
+| Acceso a datos clínicos/riesgo del alumno    | ✓   | ✗       |
+| Correo interno                               | ✓   | ✓       |
 
-La diferencia principal es que SOP tiene el componente de salud mental (`support.manage`, `chat.access`) y Teacher no.
+- **SOP** ve la ficha del alumno con edición completa de seguimientos y datos de riesgo.
+- **Teacher** ve la ficha en modo solo lectura, sin datos clínicos sensibles.
+- **Teacher** puede editar colecciones asignadas a sus clases pero no crear nuevas.
 
 ---
 
