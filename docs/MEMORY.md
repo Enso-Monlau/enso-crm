@@ -6,18 +6,43 @@
 
 ## Esquema de la memoria
 
-### 0. Resumen ejecutivo
-- 1 página máximo.
-- Sintetiza el problema, la solución, el stack y el resultado.
-- **Contenido**: redactar libremente una vez todas las secciones estén completas.
+### Agradecimientos
+- **Contenido**: redactar libremente.
+
+---
+
+### Resumen
+- **Contenido**: resumen ejecutivo del proyecto (máx. 1 página). Sintetiza el problema, la solución, el stack y el resultado.
+
+---
+
+### Abstract
+- **Contenido**: versión en inglés del resumen.
+
+---
+
+### Índice
+- Generado a partir del esquema final.
 
 ---
 
 ### 1. Motivación y objetivos
-- Contexto: el centro Monlau necesitaba centralizar el seguimiento cognitivo y emocional del alumnado.
-- Problema: herramientas dispersas, sin historial, sin indicadores de riesgo automatizados.
+
+#### 1.1 Contexto del proyecto
+
+##### 1.1.1 Qué es ensō
+- **Contenido**: describir qué es ensō, para quién está pensado y cuál es su propósito central (`docs/internal/Context.md` §1).
+
+##### 1.1.2 Problema
+- Herramientas dispersas, sin historial, sin indicadores de riesgo automatizados.
+- **Contenido**: desarrollar el problema a partir de `docs/internal/Context.md`.
+
+##### 1.1.3 Objetivos
 - Objetivo principal: CRM interno para el equipo SOP y psicólogas.
-- **Contenido**: redactar libremente a partir del contexto funcional (`docs/internal/Context.md`).
+- **Contenido**: detallar objetivos específicos y funcionales del proyecto.
+
+#### 1.2 Responsabilidades del equipo
+- **Contenido**: describir el reparto de tareas y responsabilidades entre los miembros del equipo.
 
 ---
 
