@@ -69,9 +69,13 @@ Actores: **admin**, **sop**, **teacher**, **student**, **tutor**.
 
 ---
 
-### 3. Planificación
+### 3. Planificación y metodología de trabajo
 - Metodología, fases, diagrama de Gantt.
 - **Contenido**: redactar libremente (sprint history de git, tickets, etc.).
+- **Herramientas de organización**:
+  - **Linear**: gestión de tareas e issues. Cada issue de Linear tiene su rama de git asociada (`ens-XX`). Ver `docs/Organization.md`.
+  - **Notion**: documentación de producto, planning y memoria del equipo.
+  - **Claude Code (MCP-Docs)**: documentación técnica continua asistida por IA. Ver `ARCHITECTURE.md` §18 y `docs/Organization.md`.
 
 ---
 
@@ -157,14 +161,28 @@ Actores: **admin**, **sop**, **teacher**, **student**, **tutor**.
 - **Canales WebSocket activos**: `sop.inbox`, `notifications.user.{id}`, `chat.{id}`.
 - **Mensajería interna (Inbox)**: sistema de mensajes con To, CC y BCC compartido entre los roles con acceso a correo (`admin`, `sop`, `teacher`, `tutor`).
 
-#### 5.5 Procesamiento Asíncrono e Inteligencia Artificial
+#### 5.5 Procesamiento Asíncrono e Inteligencia Artificial (ensō·Insight y ensō·Report)
 → `ARCHITECTURE.md` §14 (Procesamiento asíncrono y jobs).
 → `docs/internal/Context.md` §14.
 
 - Los jobs de Laravel Queue ejecutan el análisis en segundo plano sin bloquear la interfaz.
-- **ensō·Insight**: analiza patrones en los resultados de juegos. Detecta: caídas progresivas de atención, altos niveles de impulsividad, diferencias significativas entre dominios cognitivos, resultados muy inestables en el tiempo.
-- **ensō·Report**: genera resúmenes textuales a partir de los datos procesados por Insight. Facilita la redacción de informes pedagógicos sin lenguaje clínico. Los informes se exportan a PDF desde `Sop/Reports`.
-- Ambos jobs se encolan tras guardar sesiones de juego o al solicitar explícitamente un informe.
+- **ensō·Insight**: analiza patrones en los resultados de juegos. Detecta: caídas progresivas de atención, altos niveles de impulsividad, diferencias significativas entre dominios cognitivos, resultados muy inestables en el tiempo. Actualiza el campo `risk` del alumno (`low | medium | high`) y genera alertas visibles en `Sop/Dashboard`.
+- **ensō·Report**: genera resúmenes textuales a partir de los datos procesados por Insight. Facilita la redacción de informes pedagógicos sin lenguaje clínico. Los informes se exportan a PDF.
+- Ambos jobs se encolan automáticamente tras guardar sesiones de juego o al solicitar explícitamente un informe.
+- Los jobs fallidos se registran en `failed_jobs` y pueden reinspeccionarse con `php artisan queue:failed`.
+
+#### 5.6 Informe de alumno (SOP Tracking + Sesiones)
+→ `ARCHITECTURE.md` §16 (Informe de alumno).
+
+- Accesible desde tres roles con distintos permisos: SOP (lectura/escritura), Teacher (solo lectura), Admin (lectura/escritura).
+- Muestra datos básicos del alumno, historial de sesiones de juego con toggle de validez, y seguimientos cualitativos con adjuntos PDF.
+- La lógica de carga está centralizada en `LoadsStudentReport` (trait compartido entre los tres controladores).
+
+#### 5.7 Sistema de solicitudes al administrador (AdminRequests)
+→ `ARCHITECTURE.md` §17.
+
+- Formulario disponible en el dashboard de SOP y Teacher para enviar solicitudes al admin (sugerencias, creación de usuario, cambio de rol, otros).
+- El admin gestiona las solicitudes desde su propio dashboard (ver, resolver, desestimar).
 
 ---
 
@@ -231,16 +249,16 @@ Entidades: `enso_users`, `enso_groups`, `ad_groups`, `enso_roles`, `enso_collect
 #### 8.2 Limitaciones actuales
 → `docs/internal/DB_GAPS.md` y `docs/internal/FRONTEND_GAPS.md`.
 
-**Gaps de base de datos:**
-- Columnas `stage`, `year`, `tutor_id` en `enso_groups` (bloquean creación y edición de grupos).
-- Tablas `enso_roles_group_assignations` y `enso_roles_ad_group_assignations` (niveles 2 y 3 del RBAC sin operativos).
-- PK `(game_id, student_id)` en `enso_users_games` impide guardar más de una partida por juego (sin historial de evolución).
+> Nota: estos documentos son de carácter histórico y reflejan el estado durante el desarrollo. Para el estado actual, verificar el código.
 
-**Gaps de front-end:**
-- `Sop/Cases/StudentProfile` — ficha completa del alumno (el SlideOver actual es insuficiente).
-- `Teacher/MyClass/StudentProfile` — versión reducida de la ficha para el profesor.
+**Gaps de base de datos pendientes:**
+- Columna `teacher_id` en `enso_groups` (bloquea asignación de tutor de clase a grupo).
+- Tablas `enso_roles_group_assignations` y `enso_roles_ad_group_assignations` (niveles 2 y 3 del RBAC sin operativos — `activeRole()` solo usa el nivel 1 actualmente).
+- PK de historial de partidas: actualmente la tabla `enso_games_sessions` tiene `id` autoincremental y permite múltiples sesiones por alumno y juego.
+
+**Gaps de front-end pendientes:**
 - `Tutor/Chat` — el tutor legal no puede leer el chat una vez aprobado.
-- `Sop/Reports` — generación y descarga de informes PDF.
+- `Sop/Reports` — generación y descarga de informes PDF (ensō·Report).
 - `Admin/Directory/Courses` — gestión de cursos y áreas formativas.
 
 #### 8.3 Trabajo futuro
@@ -274,10 +292,11 @@ Los siguientes 6 diagramas son obligatorios para la memoria. Todos los flujos es
 
 | Documento | Contenido |
 |---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Arquitectura completa: stack, Inertia, WebSockets, estructura de código, RBAC, auth, juegos, colecciones, modelo de datos, convenciones, flujo de comunicación, UI/UX, procesamiento asíncrono, infraestructura |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Arquitectura completa: stack, Inertia, WebSockets, estructura de código, RBAC, auth, juegos, colecciones, modelo de datos, convenciones, flujo de comunicación, UI/UX, procesamiento asíncrono, infraestructura, SDD |
 | [ROLES.md](ROLES.md) | RBAC detallado: 5 roles, todos los slugs, mapa de rutas por rol, flujo de aprobación de apoyo psicológico |
+| [Organization.md](Organization.md) | Metodología de organización del proyecto: Linear, Notion, SDD con Claude (MCP-Docs) |
 
-### Internas (en `docs/internal/`, no incluidas en el entregable)
+### Internas (en `docs/internal/`, referencia de desarrollo)
 
 | Documento | Contenido |
 |---|---|
@@ -285,5 +304,6 @@ Los siguientes 6 diagramas son obligatorios para la memoria. Todos los flujos es
 | `internal/Context.md` | Contexto funcional completo: módulos, modelo de datos, integraciones |
 | `internal/GAME_PLAY_FLOW.md` | Detalle técnico del reproductor: slugs, registry, controladores |
 | `internal/TUTOR_FLOW.md` | Flujo completo del tutor: chat, citas, WebSocket, restricciones |
-| `internal/DB_GAPS.md` | Gaps del esquema de BD identificados durante el desarrollo |
-| `internal/FRONTEND_GAPS.md` | Páginas front-end pendientes de implementar |
+| `internal/DB_GAPS.md` | Gaps del esquema de BD identificados durante el desarrollo (histórico) |
+| `internal/FRONTEND_GAPS.md` | Estado de implementación del front-end (histórico) |
+| `internal/n8n_guide.md` | Configuración de n8n y flujo de invitación de usuarios |

@@ -1,5 +1,7 @@
 # Flujo del Tutor Legal
 
+> **Estado**: Completamente implementado. Este documento describe el flujo tal como existe en producción.
+
 ## Contexto
 
 El tutor legal es el responsable legal de uno o varios alumnos (relación via `enso_tutor_student`). Accede al sistema en `/family/dashboard` con rol `tutor`.
