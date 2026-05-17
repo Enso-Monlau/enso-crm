@@ -159,7 +159,6 @@ enso-crm/
 │       ├── Pages/              ← Páginas Inertia (React) organizadas por rol
 │       │   ├── Admin/
 │       │   ├── Auth/
-│       │   ├── Games/          ← Página de prueba local (solo dev)
 │       │   ├── Sop/
 │       │   ├── Student/
 │       │   ├── Teacher/
