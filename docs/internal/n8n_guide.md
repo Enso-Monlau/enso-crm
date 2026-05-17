@@ -29,6 +29,10 @@ Recuerda tener bien configurado el archivo .env, asegúrate de tener la siguient
 
 N8N_ACTIVATION_WEBHOOK=http://n8n:5678/webhook/send-activation-email
 
+Para usar con mayor comodidad n8n, recuerda a darle a publicar el Workflow:
+
+<img width="1244" height="541" alt="image" src="https://github.com/user-attachments/assets/14b5f7a1-b9c5-43f4-9cf9-1a6bcdc58790" />
+
 
 
 
