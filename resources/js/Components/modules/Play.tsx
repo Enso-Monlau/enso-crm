@@ -22,6 +22,8 @@ export interface PlayableGame {
      * Se pasan directamente al componente React para que configure su dificultad/duración.
      */
     params?: GameParams;
+    color?: string;
+    icon?: string;
 }
 
 export interface GameResult {

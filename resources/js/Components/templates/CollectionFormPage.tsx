@@ -1,12 +1,20 @@
-import { useState, useEffect } from 'react';
-import { router } from '@inertiajs/react';
-import { ArrowLeft, Check, Save } from 'lucide-react';
-import MainLayout from '@/Layouts/MainLayout';
-import { Button } from '@/Components/ui/Button';
-import { CollectionEditorCard, CollectionMeta, CollectionGame, CollectionGroup } from '@/Components/modules/CollectionEditorCard';
-import { GameSelectorPanel, GameOption } from '@/Components/modules/GameSelectorPanel';
-import type { GameParams } from '@/Components/games/registry';
-import { Head } from '@inertiajs/react';
+import { useState, useEffect } from "react";
+import { router } from "@inertiajs/react";
+import { ArrowLeft, Check, Save, Trash2 } from "lucide-react";
+import MainLayout from "@/Layouts/MainLayout";
+import { Button } from "@/Components/ui/Button";
+import {
+    CollectionEditorCard,
+    CollectionMeta,
+    CollectionGame,
+    CollectionGroup,
+} from "@/Components/modules/CollectionEditorCard";
+import {
+    GameSelectorPanel,
+    GameOption,
+} from "@/Components/modules/GameSelectorPanel";
+import type { GameParams } from "@/Components/games/registry";
+import { Head } from "@inertiajs/react";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -15,30 +23,39 @@ export interface CollectionFormPageProps {
         id: string;
         name: string;
         description: string;
-        dueDate?: string;           // 'YYYY-MM-DDTHH:mm'
+        dueDate?: string; // 'YYYY-MM-DDTHH:mm'
         tags: string[];
-        groups: CollectionGroup[];  // [{ id, name }]
+        groups: CollectionGroup[]; // [{ id, name }]
         games: CollectionGame[];
     };
     availableGames: GameOption[];
     baseUrl: string;
     readOnly?: boolean;
+    canDelete?: boolean;
 }
 
 // ─── Template ─────────────────────────────────────────────────────────────────
 
-export default function CollectionFormPage({ collection, availableGames: initialAvailable, baseUrl, readOnly = false }: CollectionFormPageProps) {
+export default function CollectionFormPage({
+    collection,
+    availableGames: initialAvailable,
+    baseUrl,
+    readOnly = false,
+    canDelete = true,
+}: CollectionFormPageProps) {
     const isEditing = !!collection?.id;
 
     const [editorData, setEditorData] = useState<CollectionMeta>({
-        name:        collection?.name        ?? '',
-        description: collection?.description ?? '',
-        dueDate:     collection?.dueDate,
-        tags:        collection?.tags        ?? [],
-        groups:      collection?.groups      ?? [],
+        name: collection?.name ?? "",
+        description: collection?.description ?? "",
+        dueDate: collection?.dueDate,
+        tags: collection?.tags ?? [],
+        groups: collection?.groups ?? [],
     });
-    const [games, setGames]               = useState<CollectionGame[]>(collection?.games ?? []);
-    const [available, setAvailable]       = useState<GameOption[]>(initialAvailable);
+    const [games, setGames] = useState<CollectionGame[]>(
+        collection?.games ?? [],
+    );
+    const [available, setAvailable] = useState<GameOption[]>(initialAvailable);
     const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
     useEffect(() => {
@@ -53,38 +70,54 @@ export default function CollectionFormPage({ collection, availableGames: initial
     const addGame = (gameId: string | number) => {
         const game = available.find((g) => g.id === gameId);
         if (!game) return;
-        setGames((prev) => [...prev, { id: String(game.id), name: game.name, iconType: game.iconType }]);
+        setGames((prev) => [
+            ...prev,
+            {
+                id: String(game.id),
+                name: game.name,
+                icon: game.icon,
+                color: game.color,
+            },
+        ]);
         setAvailable((prev) => prev.filter((g) => g.id !== gameId));
         setHasUnsavedChanges(true);
+    };
+
+    const handleDelete = (id: string) => {
+        router.delete(`${baseUrl}/collections/${id}`, { preserveScroll: true });
     };
 
     const deleteGame = (gameId: string) => {
         const game = games.find((g) => g.id === gameId);
         setGames((prev) => prev.filter((g) => g.id !== gameId));
         if (game) {
-            setAvailable((prev) => [...prev, { id: game.id, name: game.name, iconType: game.iconType }]);
+            setAvailable((prev) => [
+                ...prev,
+                { id: game.id, name: game.name, iconType: game.icon },
+            ]);
         }
         setHasUnsavedChanges(true);
     };
 
     const handleUpdateGame = (gameId: string, params: GameParams) => {
-        setGames((prev) => prev.map((g) =>
-            g.id === gameId ? { ...g, ...params } : g
-        ));
+        setGames((prev) =>
+            prev.map((g) => (g.id === gameId ? { ...g, ...params } : g)),
+        );
         setHasUnsavedChanges(true);
     };
 
     const handleSave = () => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const payload: any = {
-            name:        editorData.name,
+            name: editorData.name,
             description: editorData.description,
-            dueDate:     editorData.dueDate || null,
-            groups:      editorData.groups,
+            dueDate: editorData.dueDate || null,
+            tags: editorData.tags,
+            groups: editorData.groups,
             games: games.map((g) => ({
-                id:        g.id,
+                id: g.id,
                 riskRules: g.riskRules ?? [],
-                xp:        g.xp        ?? null,
+                xp: g.xp ?? null,
             })),
         };
 
@@ -102,28 +135,28 @@ export default function CollectionFormPage({ collection, availableGames: initial
 
     return (
         <MainLayout>
-            <Head title={isEditing ? collection!.name : 'Nueva Colección'} />
+            <Head title={isEditing ? collection!.name : "Nueva Colección"} />
 
             <div className="flex flex-col gap-6 p-6">
-
                 {/* Cabecera */}
                 <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-2">
-                        <Button
-                            variant="ghost"
-                            icon={<ArrowLeft size={16} />}
-                            onClick={() => router.visit(`${baseUrl}/collections`)}
+                        <button
+                            onClick={() =>
+                                router.visit(`${baseUrl}/collections`)
+                            }
+                            className="w-9 h-9 rounded-lg border border-border-line bg-bg-card flex items-center justify-center text-text-muted hover:text-text-main hover:border-text-muted transition-colors"
                         >
-                            Colecciones
-                        </Button>
-                        <span className="text-text-muted text-sm">/</span>
+                            <ArrowLeft size={16} />
+                        </button>
                         <span className="text-xl font-bold font-sans text-text-main">
-                            {isEditing ? collection!.name : 'Nueva Colección'}
+                            {isEditing ? collection!.name : "Nueva Colección"}
                         </span>
                     </div>
+                    <div className="flex gap-4">
 
-                    {!readOnly && (
-                        hasUnsavedChanges ? (
+                    {!readOnly &&
+                        (hasUnsavedChanges ? (
                             <Button
                                 variant="primary"
                                 icon={<Save size={16} />}
@@ -131,26 +164,35 @@ export default function CollectionFormPage({ collection, availableGames: initial
                             >
                                 Confirmar cambios
                             </Button>
-                        ) : (
+                        ) : (isEditing && (
                             <div className="flex items-center gap-1.5 text-sm text-state-success font-medium font-sans px-3 py-2 bg-state-success-subtle rounded-md">
                                 <Check size={15} strokeWidth={2.5} />
                                 Cambios guardados
                             </div>
-                        )
-                    )}
+                        )))}
+
+                     
+                    </div>
+                    
                 </div>
 
-                <div className={readOnly ? 'w-full' : 'grid grid-cols-[1fr_380px] gap-6 items-start'}>
+                <div
+                    className={
+                        readOnly
+                            ? "w-full"
+                            : "grid grid-cols-[1fr_380px] gap-6 items-start"
+                    }
+                >
                     <CollectionEditorCard
                         data={editorData}
                         games={games}
                         onChange={readOnly ? () => {} : handleEditorChange}
                         onDeleteGame={readOnly ? () => {} : deleteGame}
                         onUpdateGame={readOnly ? undefined : handleUpdateGame}
+                        onDeleteCollection={!readOnly && canDelete && collection?.id ? () => handleDelete(collection!.id) : undefined}
                         readOnly={readOnly}
                         initialEditing={!readOnly}
                     />
-
                     {!readOnly && (
                         <div className="sticky top-6">
                             <GameSelectorPanel
@@ -160,7 +202,6 @@ export default function CollectionFormPage({ collection, availableGames: initial
                         </div>
                     )}
                 </div>
-
             </div>
         </MainLayout>
     );

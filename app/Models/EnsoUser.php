@@ -25,7 +25,10 @@ class EnsoUser extends Authenticatable
         'last_name_1',
         'last_name_2',
         'phone_number',
-        'dni',
+        'activation_token',
+        'activation_expires_at',
+        'status',
+        'email_verified_at'
     ];
 
     public $timestamps = true;
@@ -92,7 +95,7 @@ class EnsoUser extends Authenticatable
             'teacher' => '/teacher/dashboard',
             'student' => '/student/dashboard',
             'tutor'   => '/family/dashboard',
-            default   => '/dashboard',
+            default   => '/login',
         };
     }
 
@@ -196,5 +199,17 @@ class EnsoUser extends Authenticatable
     public function studentMetric(): HasOne
     {
         return $this->hasOne(EnsoStudentMetric::class, 'student_id');
+    }
+
+    public function supportRequests(): HasMany
+    {
+        return $this->hasMany(EnsoSupportRequest::class, 'student_id');
+    }
+
+    public function activeSupportRequest(): HasOne
+    {
+        return $this->hasOne(EnsoSupportRequest::class, 'student_id')
+            ->whereNotIn('status', ['rejected', 'closed'])
+            ->latest();
     }
 }

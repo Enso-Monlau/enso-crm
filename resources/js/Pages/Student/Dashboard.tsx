@@ -8,6 +8,7 @@ import { GameCard } from '@/Components/shared/GameCard';
 import { Play, PlayableGame, GameResult } from '@/Components/modules/Play';
 import { Head } from '@inertiajs/react';
 import type { GameParams } from '@/Components/games/registry';
+import { getGameIcon } from '@/Components/shared/gameIconMap';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -18,10 +19,12 @@ interface PendingGame {
     collectionName: string;
     dueLabel: string;
     color?: string;
+    icon?: string;
     gamePath: string;
     xp?: number | null;
     params?: GameParams;
 }
+
 
 interface UpcomingSession {
     id: string;
@@ -34,8 +37,7 @@ interface Props {
     studentName: string;
     todayMood: MoodValue | null;
     pendingGames: PendingGame[];
-    weekActivity: ActivityEntry[];
-    monthActivity: ActivityEntry[];
+    activities: ActivityEntry[];
     totalXp: number;
     upcomingSessions: UpcomingSession[];
 }
@@ -46,8 +48,7 @@ export default function StudentDashboard({
     studentName,
     todayMood,
     pendingGames,
-    weekActivity,
-    monthActivity,
+    activities,
     totalXp,
     upcomingSessions,
 }: Props) {
@@ -65,6 +66,8 @@ export default function StudentDashboard({
             subtitle: game.collectionName,
             gamePath: game.gamePath,
             params:   game.params,
+            color:    game.color ? game.color : '00519f',
+            icon:     game.icon,
         });
     };
 
@@ -89,18 +92,16 @@ export default function StudentDashboard({
                 <div className="flex items-start justify-between gap-4">
                     <div>
                         <h1 className="text-2xl font-bold text-text-main font-sans">
-                            Hola, {studentName} 👋
+                            Hola, {studentName} 
                         </h1>
                         <p className="text-sm text-text-muted font-sans mt-1">
                             ¿Qué tal estás hoy?
                         </p>
                     </div>
-                    {totalXp > 0 && (
                         <div className="flex items-center gap-1.5 bg-brand-surface text-brand-primary px-4 py-2 rounded-full font-bold font-sans text-sm shrink-0 shadow-sm">
                             <Trophy size={16} />
-                            {totalXp} XP
+                            {totalXp > 0 ? totalXp : 0} XP
                         </div>
-                    )}
                 </div>
 
                 {/* Selector de ánimo */}
@@ -141,7 +142,7 @@ export default function StudentDashboard({
                             <h2 className="text-base font-semibold text-text-main font-sans">
                                 Actividades pendientes
                             </h2>
-                            <span className="text-xs font-semibold bg-brand-surface text-brand-primary px-3 py-1 rounded-full font-sans">
+                            <span className="text-xs font-semibold bg-brand-surface px-3 py-1 rounded-full font-sans" >
                                 {pendingGames.length} juego{pendingGames.length !== 1 ? 's' : ''}
                             </span>
                         </div>
@@ -154,7 +155,8 @@ export default function StudentDashboard({
                                     title={game.name}
                                     category={game.collectionName}
                                     description={game.dueLabel}
-                                    icon={<Package size={32} />}
+                                    color={game.color}
+                                    icon={getGameIcon(game.icon)}
                                     xpReward={game.xp ?? 0}
                                     onPlay={() => handlePlayGame(game)}
                                 />
@@ -165,8 +167,7 @@ export default function StudentDashboard({
 
                 {/* Actividad reciente */}
                 <RecentActivityList
-                    weekEntries={weekActivity}
-                    monthEntries={monthActivity}
+                    entries={activities}
                 />
 
             </div>

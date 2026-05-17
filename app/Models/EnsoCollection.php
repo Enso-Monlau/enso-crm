@@ -17,11 +17,13 @@ class EnsoCollection extends Model
         'name',
         'description',
         'due_date',
+        'tags',
     ];
 
     public $timestamps = true;
     protected $casts = [
         'due_date' => 'datetime',
+        'tags'     => 'array',
     ];
 
     // Grupos asignados a esta colección (tabla pivot enso_collections_groups)

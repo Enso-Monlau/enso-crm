@@ -3,34 +3,39 @@
 namespace Database\Seeders;
 
 use App\Models\EnsoAppointment;
-use App\Models\EnsoUser;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class EnsoApptUserSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
         $appointments = EnsoAppointment::all();
-        $users = EnsoUser::limit(10)->get();
 
-        if ($appointments->isEmpty() || $users->isEmpty()) {
-            $this->command->info('No hay citas o usuarios para asignar.');
+        if ($appointments->isEmpty()) {
+            $this->command->info('No hay citas para asignar asistentes.');
             return;
         }
 
-        foreach ($appointments as $appointment) {
-            $randomUsers = $users->random(2)->pluck('id');
-            foreach ($randomUsers as $userId) {
-                \DB::table('enso_appt_user')->updateOrInsert(
-                    [
-                        'appt_id' => $appointment->id,
-                        'user_id' => $userId,
-                    ]
+        foreach ($appointments as $appt) {
+            // Add the directly linked student and SOP as attendees
+            foreach (array_filter([$appt->student_id, $appt->sop_id]) as $userId) {
+                DB::table('enso_appt_user')->updateOrInsert(
+                    ['appt_id' => $appt->id, 'user_id' => $userId]
                 );
+            }
+
+            // For approved appointments with a student, also add their tutor if linked
+            if ($appt->student_id) {
+                $tutorId = DB::table('enso_tutor_student')
+                    ->where('student_id', $appt->student_id)
+                    ->value('tutor_id');
+
+                if ($tutorId) {
+                    DB::table('enso_appt_user')->updateOrInsert(
+                        ['appt_id' => $appt->id, 'user_id' => $tutorId]
+                    );
+                }
             }
         }
     }

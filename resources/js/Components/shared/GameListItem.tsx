@@ -27,6 +27,7 @@ interface GameListItemProps {
     onAdd?:    () => void;
     onSave?:   (params: GameParams) => void;
     onDelete?: () => void;
+    color?: string;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -67,6 +68,7 @@ export const GameListItem: React.FC<GameListItemProps> = ({
     onAdd,
     onSave,
     onDelete,
+    color = '00519f',
 }) => {
     const defaultParams: GameParams = { riskRules: [], xp: null };
     const safeInitial: GameParams = {
@@ -101,11 +103,13 @@ export const GameListItem: React.FC<GameListItemProps> = ({
     };
 
     const baseStyles = "w-full bg-bg-card rounded-lg shadow-sm border border-border-line overflow-hidden transition-all duration-300";
+    
+    const hexColor = color.startsWith('#') ? color : `#${color}`;
 
     const Header = (
         <div className="w-full p-4 flex justify-between items-center gap-4">
             <div className="flex items-center gap-4">
-                <div className="text-brand-primary bg-brand-surface p-2 rounded-lg">
+                <div className="bg-brand-surface p-2 rounded-lg" style={{ color: hexColor }}>
                     {icon}
                 </div>
                 <div className="flex flex-col gap-0.5">

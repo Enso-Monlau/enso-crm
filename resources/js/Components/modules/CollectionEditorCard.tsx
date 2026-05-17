@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Pencil, Save, X, Search, Package, Brain, Plus, CalendarClock, Users, Loader2 } from 'lucide-react';
+import { Pencil, Save, X, Search, Plus, CalendarClock, Users, Loader2, Tag, Trash2 } from 'lucide-react';
+import { getGameIcon } from '@/Components/shared/gameIconMap';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
@@ -27,7 +28,8 @@ export interface CollectionMeta {
 export interface CollectionGame {
   id: string;
   name: string;
-  iconType?: 'box' | 'brain' | 'puzzle';
+  icon?: string | null;
+  color?: string | null;
   riskRules?: RiskRule[];
   xp?: number | null;
 }
@@ -36,6 +38,7 @@ interface CollectionEditorCardProps {
   data: CollectionMeta;
   games: CollectionGame[];
   onChange: (data: CollectionMeta) => void;
+  onDeleteCollection?: () => void;
   onDeleteGame?: (gameId: string) => void;
   onUpdateGame?: (gameId: string, params: GameParams) => void;
   readOnly?: boolean;
@@ -163,16 +166,20 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
   onUpdateGame,
   onChange,
   onDeleteGame,
+  onDeleteCollection,
   readOnly = false,
   initialEditing = false,
   onConfirm,
   onCancel,
   className = ''
 }) => {
-  const [isEditing, setIsEditing] = useState(initialEditing);
-  const [localData, setLocalData] = useState<CollectionMeta>(data);
-  const beforeEditRef = useRef<CollectionMeta>(data);
+  const [isEditing, setIsEditing]   = useState(initialEditing);
+  const [localData, setLocalData]   = useState<CollectionMeta>(data);
+  const beforeEditRef               = useRef<CollectionMeta>(data);
   const [searchTerm, setSearchTerm] = useState('');
+  const [tagInput, setTagInput]     = useState('');
+  const [tagOpen, setTagOpen]       = useState(false);
+  const tagInputRef                 = useRef<HTMLInputElement>(null);
 
   const filteredGames = games.filter(game =>
     game.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -214,8 +221,21 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
   const removeTag = (tagToRemove: string) =>
     update({ ...localData, tags: localData.tags.filter(t => t !== tagToRemove) });
 
+  const addTag = () => {
+    const trimmed = tagInput.trim().toLowerCase().replace(/\s+/g, '-');
+    if (!trimmed || localData.tags.includes(trimmed)) { setTagInput(''); setTagOpen(false); return; }
+    update({ ...localData, tags: [...localData.tags, trimmed] });
+    setTagInput('');
+    setTagOpen(false);
+  };
+
+  const handleTagKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') { e.preventDefault(); addTag(); }
+    if (e.key === 'Escape') { setTagOpen(false); setTagInput(''); }
+  };
+
   return (
-    <Card className={`w-full flex flex-col gap-8 ${className}`}>
+    <Card className={`w-full flex flex-col gap-8 ${className} justify-center `}>
 
       {/* ── Metadatos ──────────────────────────────────────────────────────── */}
       <div className="w-full flex flex-col gap-4">
@@ -325,14 +345,48 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
 
         {/* Tags */}
         <div className="flex-1 flex flex-col gap-3">
-          <div className="flex justify-between items-center">
-            <h3 className="text-sm font-medium font-sans text-text-main">Etiquetas (Tags)</h3>
-            {isEditing && (
-              <Button variant="ghost" icon={<Plus size={14} />} className="h-6 px-2 text-xs">
-                Nuevo Tag
-              </Button>
-            )}
-          </div>
+          <h3 className="text-sm font-medium font-sans text-text-main">Etiquetas</h3>
+
+          {isEditing && (
+            <div className="relative">
+              <div className="flex items-center gap-1.5 bg-bg-card border border-border-line rounded-lg px-3 h-9 focus-within:ring-2 focus-within:ring-brand-primary/30">
+                <Tag size={12} className="text-brand-primary shrink-0" />
+                <input
+                  ref={tagInputRef}
+                  type="text"
+                  value={tagInput}
+                  onChange={e => {
+                    const val = e.target.value;
+                    setTagInput(val);
+                    const normalized = val.trim().toLowerCase().replace(/\s+/g, '-');
+                    setTagOpen(normalized.length > 0 && !localData.tags.includes(normalized));
+                  }}
+                  onKeyDown={handleTagKeyDown}
+                  onFocus={() => {
+                    const normalized = tagInput.trim().toLowerCase().replace(/\s+/g, '-');
+                    if (normalized && !localData.tags.includes(normalized)) setTagOpen(true);
+                  }}
+                  onBlur={() => setTimeout(() => setTagOpen(false), 150)}
+                  placeholder="Añadir etiqueta..."
+                  className="flex-1 text-xs outline-none bg-transparent text-text-main placeholder:text-text-muted"
+                  maxLength={50}
+                />
+              </div>
+              {tagOpen && (
+                <div className="absolute z-50 top-full mt-1 w-full bg-bg-card border border-border-line rounded-lg shadow-lg overflow-hidden">
+                  <button
+                    type="button"
+                    onMouseDown={e => { e.preventDefault(); addTag(); }}
+                    className="w-full text-left px-3 py-2.5 text-sm text-text-main hover:bg-bg-app flex items-center gap-2 transition-colors"
+                  >
+                    <Plus size={13} className="text-brand-primary shrink-0" />
+                    <span>Crear <span className="font-medium">#{tagInput.trim().toLowerCase().replace(/\s+/g, '-')}</span></span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="flex flex-wrap gap-2 bg-bg-card p-3 rounded-lg border border-border-line min-h-12">
             {localData.tags.map(tag => (
               <Badge
@@ -375,7 +429,8 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
                 <GameListItem
                   variant="normal"
                   title={game.name}
-                  icon={game.iconType === 'brain' ? <Brain size={32} /> : <Package size={32} />}
+                  icon={getGameIcon(game.icon, 32)}
+                  color={game.color ? game.color : '00519f'}
                   params={{
                     riskRules: game.riskRules ?? [],
                     xp:        game.xp ?? null,
@@ -395,6 +450,16 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
         </div>
 
       </div>
+      {!readOnly && onDeleteCollection && (
+        <Button
+          variant="danger"
+          icon={<Trash2 size={16} />}
+          onClick={onDeleteCollection}
+          aria-label="Borrar colección"
+        >
+          Eliminar colección
+        </Button>
+      )}
 
     </Card>
   );

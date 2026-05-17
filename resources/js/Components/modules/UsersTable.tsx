@@ -11,7 +11,6 @@ import { IconWrapper } from '../ui/IconWrapper';
 export interface UserData {
     id: string;
     name: string;
-    dni: string;
 
     // Admin
     role?: string;
@@ -33,7 +32,6 @@ interface UsersTableProps {
     users: UserData[];
     role: TableRole;
     onEdit?: (id: string) => void;
-    onDelete?: (id: string) => void;
     onView?: (id: string) => void;
     onReport?: (id: string) => void;
 }
@@ -65,7 +63,6 @@ export const UsersTable: React.FC<UsersTableProps> = ({
     users,
     role,
     onEdit,
-    onDelete,
     onView,
     onReport,
 }) => {
@@ -197,14 +194,12 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                                         onClick={() => onView?.(user.id)}
                                     />
                                 )}
-                                {isSop && (
-                                    <Button
-                                        variant="icon-only"
-                                        icon={<FileText size={16} />}
-                                        aria-label="Ver informe"
-                                        onClick={() => onReport?.(user.id)}
-                                    />
-                                )}
+                                <Button
+                                    variant="icon-only"
+                                    icon={<FileText size={16} />}
+                                    aria-label="Ver informe"
+                                    onClick={() => onReport?.(user.id)}
+                                />
                                 {isAdmin && (
                                     <>
                                         <Button
@@ -213,12 +208,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                                             aria-label="Editar"
                                             onClick={() => onEdit?.(user.id)}
                                         />
-                                        <Button
-                                            variant="danger-icon-rounded"
-                                            icon={<Trash2 size={16} />}
-                                            aria-label="Eliminar"
-                                            onClick={() => onDelete?.(user.id)}
-                                        />
+
                                     </>
                                 )}
                             </div>

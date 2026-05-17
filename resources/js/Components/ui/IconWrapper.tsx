@@ -8,13 +8,15 @@ interface IconWrapperProps {
   variant?: IconVariant;
   theme?: IconTheme;
   className?: string;
+  stylesName?: string;
 }
 
 export const IconWrapper: React.FC<IconWrapperProps> = ({
   icon,
   variant = 'circle',
   theme = 'brand',
-  className = ''
+  className = '',
+  stylesName,
 }) => {
   
   const themeStyles: Record<IconTheme, { bg: string, text: string }> = {
@@ -45,6 +47,7 @@ export const IconWrapper: React.FC<IconWrapperProps> = ({
         ${currentTheme.text}
         ${className}
       `}
+      style={stylesName ? { color: stylesName } : undefined}
     >
       {icon}
     </div>

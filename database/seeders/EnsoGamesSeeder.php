@@ -15,171 +15,165 @@ class EnsoGamesSeeder extends Seeder
     {
         $games = [
             [
+                'name' => 'WordsBox',
+                'description' => 'WordsBox es un juego de atención y memoria semántica en el que el usuario debe identificar las 3 palabras que pertenecen a una categoría entre 6 opciones con distractores. El sistema mide aciertos, errores y precisión a lo largo de 10 rondas cronometradas de 30 segundos cada una.',
+                'category_id' => 1,
+                'path' => 'language/WordsBox',
+                'slug' => 'words-box'
+            ],
+            [
                 'name' => 'Known Words',
-                'description' => 'Juego de selección en el que se presentan palabras reales mezcladas con pseudopalabras. El alumno debe marcar únicamente aquellas que reconoce como palabras existentes. La dificultad aumenta introduciendo pseudopalabras muy parecidas a palabras reales y variando la frecuencia léxica.',
+                'description' => 'KnownWords es un juego de reconocimiento léxico en el que el usuario debe identificar las palabras reales en español dentro de un conjunto que mezcla palabras verdaderas con pseudopalabras inventadas. El sistema mide aciertos, errores y tiempo de respuesta a lo largo de 5 rondas cronometradas de 20 segundos cada una.',
                 'category_id' => 1,
                 'path' => 'language/KnownWords',
                 'slug' => 'known-words'
             ],
             [
                 'name' => 'Decisión Léxica',
-                'description' => 'Se presenta una palabra en pantalla durante un tiempo limitado. El alumno debe decidir rápidamente si es una palabra real o inventada. Se controlan variables como longitud, frecuencia y similitud ortográfica.',
+                'description' => 'Decisión Léxica es un juego de velocidad de procesamiento lingüístico en el que el usuario debe clasificar cada palabra que aparece en pantalla como real o inventada en menos de 2 segundos. El sistema mide precisión, tiempo de reacción y errores diferenciando entre palabras de alta y baja frecuencia a lo largo de 20 estímulos.',
                 'category_id' => 1,
                 'path' => 'language/LexicalDecision',
                 'slug' => 'lexical-decision'
             ],
             [
                 'name' => 'Conciencia fonológica',
-                'description' => 'Conjunto de minijuegos donde el alumno debe identificar rimas, separar sonidos, sustituir fonemas o decidir si dos palabras suenan parecido. El formato es lúdico y progresivo.',
+                'description' => 'Conciencia Fonológica es un juego de procesamiento del lenguaje en el que el usuario debe responder preguntas sobre los sonidos de las palabras: si riman, cuántas sílabas tienen, cómo suenan o qué ocurre al sustituir un fonema. El sistema mide aciertos, errores y tiempo de respuesta por tipo de tarea a lo largo de 12 rondas cronometradas de 20 segundos cada una.',
                 'category_id' => 1,
-                'path' => 'language/Fonologiagame',
-                'slug' => 'phonological-awareness'
-            ],
-            [
-                'name' => 'WordsBox',
-                'description' => 'Juego de arrastrar y soltar palabras dentro de un contenedor siguiendo una regla concreta. La regla puede variar: palabras que empiecen por una letra, que contengan un sonido, que pertenezcan a una categoría semántica o que cumplan una condición ortográfica. La dificultad se adapta aumentando el número de palabras, introduciendo distractores o reduciendo el tiempo.',
-                'category_id' => 1,
-                'path' => 'language/WordsBox',
-                'slug' => 'words-box'
-            ],
-            [
-                'name' => 'Atención selectiva visual',
-                'description' => 'Juego en el que el alumno debe identificar estímulos objetivo entre múltiples distractores visuales. Los estímulos pueden variar en forma, color, orientación o movimiento. La dificultad aumenta incrementando distractores, reduciendo el contraste o acelerando el ritmo.',
-                'category_id' => 2,
-                'path' => 'attention/VisualAttention',
-                'slug' => 'selective-visual-attention'
-            ],
-            [
-                'name' => 'Atención selectiva auditiva',
-                'description' => 'Se presentan sonidos o palabras por audio y el alumno debe responder únicamente a un estímulo concreto, ignorando los demás. Puede incluir ruido de fondo o voces superpuestas.',
-                'category_id' => 2,
-                'path' => 'attention/AuditoryAttention',
-                'slug' => 'selective-auditory-attention'
-            ],
-            [
-                'name' => 'Atención sostenida',
-                'description' => 'Tarea larga, repetitiva y monótona en la que los estímulos objetivo aparecen de forma poco frecuente. No hay refuerzo constante, simulando situaciones reales de concentración prolongada.',
-                'category_id' => 2,
-                'path' => 'attention/SustainedAttention',
-                'slug' => 'sustained-attention'
+                'path' => 'language/PhonologicAwarness',
+                'slug' => 'phonologic-awareness'
             ],
             [
                 'name' => 'Go / No-Go',
-                'description' => 'El alumno debe responder rápidamente a estímulos permitidos y no responder a estímulos prohibidos. La proporción suele favorecer los estímulos “Go” para generar impulsividad.',
+                'description' => 'Go / No-Go es un juego de control inhibitorio en el que el usuario debe pulsar al ver un círculo verde e inhibir la respuesta al ver uno rojo. El sistema mide aciertos, errores de comisión e inhibición, y tiempo de reacción a lo largo de 40 estímulos en 90 segundos.',
                 'category_id' => 2,
                 'path' => 'attention/Gonogo',
                 'slug' => 'go-no-go'
             ],
             [
+                'name' => 'Atención sostenida',
+                'description' => 'Atención Sostenida es un juego de vigilancia continua en el que el usuario debe pulsar únicamente cuando aparece la letra X entre una secuencia de letras aleatorias. El sistema mide aciertos, omisiones, falsas alarmas y tiempo de reacción a lo largo de 3 minutos, analizando también cómo varía el rendimiento por bloques.',
+                'category_id' => 2,
+                'path' => 'attention/SustainedAttention',
+                'slug' => 'sustained-attention'
+            ],
+            [
                 'name' => 'Stop Signal',
-                'description' => '',
+                'description' => 'Stop Signal es un juego de inhibición de respuesta en el que el usuario debe pulsar al ver un círculo verde pero frenar si aparece una señal de stop encima. El sistema ajusta dinámicamente la dificultad según el rendimiento y mide aciertos, fallos de inhibición, omisiones y tiempo de reacción a lo largo de 40 ensayos en 2 minutos.',
                 'category_id' => 2,
                 'path' => 'attention/StopSignal',
                 'slug' => 'stop-signal'
             ],
+
             [
-                'name' => 'Visual Memory',
-                'description' => 'Juego en el que se muestran objetos, símbolos o posiciones durante unos segundos. Posteriormente se ocultan y el alumno debe recordar su ubicación, forma o combinación. La dificultad aumenta añadiendo más elementos, reduciendo el tiempo de exposición o introduciendo distractores.',
-                'category_id' => 3,
-                'path' => 'memory/VisualMemory',
-                'slug' => 'visual-memory'
+                'name' => 'Atención selectiva auditiva',
+                'description' => 'Atención Selectiva Auditiva es un juego de escucha activa en el que el usuario debe pulsar únicamente cuando oye la palabra "casa" entre una secuencia de palabras similares. La dificultad aumenta progresivamente añadiendo ruido de fondo en la segunda mitad y acelerando el habla, mientras el sistema mide aciertos, omisiones, comisiones y tiempo de reacción a lo largo de 20 estímulos.',
+                'category_id' => 2,
+                'path' => 'attention/AuditoryAttention',
+                'slug' => 'auditory-attention'
+            ],
+            [
+                'name' => 'Atención selectiva visual',
+                'description' => 'Atención Selectiva Visual es un juego de discriminación visual en el que el usuario debe pulsar únicamente al ver un círculo azul entre figuras de distintas formas y colores. La dificultad aumenta progresivamente reduciendo el tiempo de exposición, mientras el sistema mide aciertos, omisiones, comisiones y tiempo de reacción a lo largo de 20 estímulos.',
+                'category_id' => 2,
+                'path' => 'attention/VisualAttention',
+                'slug' => 'visual-attention'
             ],
             [
                 'name' => 'Reverse Sequence Memory',
-                'description' => 'Se presenta una secuencia de estímulos (números, colores, sonidos o posiciones) y el alumno debe reproducirla en orden inverso. La longitud de la secuencia aumenta progresivamente.',
+                'description' => 'Reverse Sequence Memory es un juego de memoria de trabajo en el que el usuario observa una secuencia de posiciones en una cuadrícula 3×3 y debe reproducirla en orden inverso. La longitud de la secuencia aumenta o disminuye según el rendimiento, y el sistema mide precisión, errores de orden y longitud máxima alcanzada en 90 segundos.',
                 'category_id' => 3,
                 'path' => 'memory/ReverseSequence',
                 'slug' => 'reverse-sequence'
             ],
             [
-                'name' => 'Clasificación por regla oculta',
-                'description' => 'Se presentan cartas u objetos que pueden clasificarse por distintos criterios posibles (color, forma, número, tamaño). El alumno recibe únicamente feedback de “correcto / incorrecto”, pero la regla no se explica y cambia sin aviso durante el juego.',
+                'name' => 'Visual Memory',
+                'description' => 'Visual Memory es un juego de memoria espacial en el que el usuario debe recordar la posición de varios símbolos en una cuadrícula 4×4 que aparecen brevemente y luego desaparecen. El sistema mide aciertos, errores espaciales y tiempo de respuesta a lo largo de 10 rondas con dificultad creciente.',
+                'category_id' => 3,
+                'path' => 'memory/VisualMemory',
+                'slug' => 'visual-memory'
+            ],
+            [
+                'name' => 'Torre de Hanoi',
+                'description' => 'Torre de Hanoi es un juego de planificación y control ejecutivo en el que el usuario debe mover 4 discos de la torre origen a la torre destino sin colocar nunca un disco grande sobre uno pequeño. El sistema mide movimientos totales, movimientos extra respecto al óptimo, reintentos y eficiencia estratégica en un límite de 3 minutos.',
                 'category_id' => 4,
-                'path' => 'planning/HiddenRule',
-                'slug' => 'hidden-rule'
+                'path' => 'planning/TowerOfHanoi',
+                'slug' => 'tower-of-hanoi'
             ],
             [
                 'name' => 'Secuencias lógicas',
-                'description' => 'El alumno debe completar secuencias numéricas, simbólicas o visuales descubriendo la regla que las gobierna. Las reglas pueden ser simples o combinadas.',
+                'description' => 'Secuencias Lógicas es un juego de razonamiento numérico en el que el usuario debe descubrir el patrón oculto de una serie de números y escribir el siguiente. La dificultad aumenta progresivamente incorporando reglas dobles, y el sistema mide aciertos, errores por tipo de regla e intentos necesarios a lo largo de 8 rondas cronometradas de 40 segundos.',
                 'category_id' => 4,
                 'path' => 'planning/LogicalSequences',
                 'slug' => 'logical-sequences'
             ],
             [
                 'name' => 'Trail Making',
-                'description' => 'Juego de unir elementos lo más rápido posible siguiendo una regla. En el nivel básico se sigue una secuencia simple; en el avanzado se alternan dos criterios.',
+                'description' => 'Trail Making es un juego de velocidad de procesamiento y flexibilidad cognitiva en el que el usuario debe conectar nodos en orden lo más rápido posible: primero solo números, luego alternando número y letra. El sistema mide tiempo de ejecución, errores y el coste cognitivo del cambio de regla entre los dos niveles.',
                 'category_id' => 4,
                 'path' => 'planning/TrailMaking',
                 'slug' => 'trail-making'
             ],
             [
-                'name' => 'Torre de Hanoi',
-                'description' => 'Juego de mover piezas entre columnas siguiendo reglas estrictas para alcanzar un objetivo en el menor número de movimientos posible.',
+                'name' => 'Clasificación por regla oculta',
+                'description' => 'Clasificación por Regla Oculta es un juego de función ejecutiva inspirado en el Wisconsin Card Sorting Test en el que el usuario debe descubrir por ensayo y error la regla para clasificar cartas (color, forma o cantidad) sin que nadie se la diga, y adaptarse cuando la regla cambia sin aviso. El sistema mide aciertos, errores perseverativos y reglas descubiertas a lo largo de 24 intentos.',
                 'category_id' => 4,
-                'path' => 'planning/TowerOfHanoi',
-                'slug' => 'tower-of-hanoi'
+                'path' => 'planning/HiddenRule',
+                'slug' => 'hidden-rule'
             ],
+
+
             [
                 'name' => 'Ubongo',
-                'description' => 'El alumno debe encajar un conjunto de piezas dentro de una forma objetivo. Las piezas pueden rotarse, pero no solaparse. El tiempo y la complejidad aumentan progresivamente.',
+                'description' => 'Ubongo es un juego de razonamiento espacial en el que el usuario debe encajar piezas tipo tetromino dentro de una zona delimitada en un tablero, pudiendo rotarlas antes de colocarlas. El sistema mide rondas resueltas, intentos, rotaciones y tiempo empleado a lo largo de 6 niveles de dificultad creciente.',
                 'category_id' => 5,
                 'path' => 'visuospatial/Ubongo',
                 'slug' => 'ubongo'
             ],
-            [
-                'name' => 'Figuras superpuestas',
-                'description' => 'Se presenta una imagen compleja que contiene varias figuras superpuestas. El alumno debe identificar cuáles están presentes.',
-                'category_id' => 5,
-                'path' => 'visuospatial/EmbeddedFigures',
-                'slug' => 'overlapping-figures'
-            ],
-            [
-                'name' => 'Búsqueda visual',
-                'description' => 'Juego de localizar un estímulo objetivo entre muchos distractores, con o sin límite de tiempo. Puede incluir movimiento.',
-                'category_id' => 5,
-                'path' => 'visuospatial/VisualSearch',
-                'slug' => 'visual-search'
-            ],
+
             [
                 'name' => 'Discriminación cromática',
-                'description' => 'El alumno debe emparejar colores o identificar diferencias sutiles entre tonos similares.',
+                'description' => 'Discriminación de Color es un juego de percepción visual en el que el usuario debe identificar cuál de cuatro tonos es idéntico al color modelo en 8 segundos. La diferencia entre opciones se reduce progresivamente, y el sistema mide aciertos, errores por familia de color y tiempo de respuesta a lo largo de 12 preguntas.',
                 'category_id' => 5,
                 'path' => 'visuospatial/ColorDiscrimination',
                 'slug' => 'color-discrimination'
             ],
+
+            [
+                'name' => 'Figuras superpuestas',
+                'description' => 'Figuras Superpuestas es un juego de discriminación visual en el que el usuario debe reconocer figuras geométricas que se solapan entre sí formando composiciones complejas. El sistema evalúa la capacidad de separar visualmente formas entrelazadas, registrando aciertos, omisiones y confusiones a lo largo de 4 escenas de dificultad progresiva con 20 segundos por escena.',
+                'category_id' => 5,
+                'path' => 'visuospatial/OverlappedFigures',
+                'slug' => 'Overlapped-figures'
+            ],
+            [
+                'name' => 'Búsqueda visual',
+                'description' => 'Atención Selectiva es un juego de búsqueda visual en entorno tridimensional en el que el usuario debe localizar y hacer clic sobre una esfera roja camuflada entre cubos azules en movimiento. El sistema evalúa la velocidad de respuesta, las omisiones y el índice de fatiga cognitiva a lo largo de 8 rondas de dificultad creciente con 10 segundos por ronda.',
+                'category_id' => 5,
+                'path' => 'visuospatial/VisualSearch',
+                'slug' => 'visual-search'
+            ],
+
             [
                 'name' => 'Eco rítmico',
-                'description' => 'El alumno escucha un patrón rítmico breve y debe reproducirlo golpeando una tecla o conjunto de teclas. El ritmo puede ser simple o sincopado y aumentar progresivamente en longitud y complejidad.',
+                'description' => 'Eco Rítmico es un juego de memoria auditiva y reproducción rítmica en el que el usuario escucha un patrón de golpes y debe reproducirlo pulsando un botón en el mismo ritmo. El sistema evalúa la precisión temporal, los errores de omisión y la latencia de inicio a lo largo de 10 rondas de complejidad creciente.',
                 'category_id' => 6,
-                'path' => 'tbd',
-                'slug' => 'rhythmic-echo'
+                'path' => 'musicals/RhythmMemory',
+                'slug' => 'rhythm-memory'
             ],
             [
                 'name' => 'Secuencia melódica',
-                'description' => 'Se reproduce una secuencia de notas y el alumno debe tocarla en el mismo orden. Puede realizarse en modo directo o inverso y con apoyo visual o solo auditivo.',
+                'description' => 'Secuencia Melódica es un juego de memoria musical en el que el usuario escucha una secuencia de notas y debe reproducirla pulsando las teclas correspondientes en el orden correcto. En niveles avanzados la secuencia debe repetirse en orden inverso. El sistema evalúa notas correctas, errores de orden y la diferencia de rendimiento entre modalidad directa e inversa a lo largo de 12 rondas.',
                 'category_id' => 6,
                 'path' => 'musicals/MelodicSequence',
                 'slug' => 'melodic-sequence'
             ],
-            [
-                'name' => 'Inhibición musical',
-                'description' => 'El alumno debe tocar una nota cuando aparece un estímulo, excepto cuando aparece una señal concreta que indica que debe inhibir la respuesta.',
-                'category_id' => 6,
-                'path' => 'tbd',
-                'slug' => 'musical-inhibition'
-            ],
-            [
-                'name' => 'Reconocimiento de voz y fluidez oral multilingüe',
-                'description' => 'Juego basado en reconocimiento de voz en el que el alumno debe **decir palabras en voz alta** siguiendo una consigna concreta. El sistema reconoce, transcribe y valida las palabras pronunciadas.',
-                'category_id' => 7,
-                'path' => 'tbd',
-                'slug' => 'voice-recognition-and-multilingual-oral-fluency'
-            ],
+
         ];
 
         foreach ($games as $game) {
             \DB::table('enso_games')->updateOrInsert(
-                array_merge($game, ['created_at' => now(), 'updated_at' => now()])
+                ['slug' => $game['slug']],
+                array_merge($game, ['updated_at' => now(), 'created_at' => now()])
             );
         }
     }

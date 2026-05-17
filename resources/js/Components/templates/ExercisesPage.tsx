@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { router } from '@inertiajs/react';
-import { Package } from 'lucide-react';
 import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { TableToolbar } from '@/Components/shared/TableToolbar';
@@ -10,6 +9,8 @@ import { GameCard } from '@/Components/shared/GameCard';
 import { Play, PlayableGame } from '@/Components/modules/Play';
 import { GameSlideOver, GameSlideOverData } from '@/Components/modules/GameSlideOver';
 import { Head } from '@inertiajs/react';
+import { getGameIcon } from '@/Components/shared/gameIconMap';
+import {Package} from 'lucide-react'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -20,6 +21,8 @@ export interface Game {
     category: { id: string; name: string } | null;
     path: string;
     slug?: string;
+    icon?: string | null;
+    color?: string | null;
 }
 
 export interface ExercisesPageProps {
@@ -56,15 +59,22 @@ export default function ExercisesPage({ games, categories, filters, baseUrl, can
     };
 
     const handleEdit = (game: Game) => {
-        setEditingGame({ id: game.id, name: game.name, description: game.description, category: game.category?.id?.toString() ?? '' });
+        setEditingGame({
+            id: game.id, name: game.name, description: game.description,
+            category: game.category?.id?.toString() ?? '',
+            icon: game.icon ?? null,
+            color: game.color ?? null,
+        });
         setIsSlideOverOpen(true);
     };
 
     const handleSave = (data: GameSlideOverData) => {
         router.put(`${baseUrl}/exercises/${data.id}`, {
-            name: data.name,
+            name:        data.name,
             description: data.description,
-            category_id : data.category,
+            category_id: data.category,
+            icon:        data.icon ?? null,
+            color:       data.color ?? null,
         }, { preserveState: true });
     };
 
@@ -107,10 +117,11 @@ export default function ExercisesPage({ games, categories, filters, baseUrl, can
                             <GameCard
                                 key={game.id}
                                 variant="normal"
+                                color={game.color ? game.color : "00519f"}
                                 title={game.name}
                                 description={game.description}
                                 category={game.category?.name}
-                                icon={<Package size={48} />}
+                                icon={getGameIcon(game.icon, 48)}
                                 onPlay={() => handlePlay(game)}
                                 onEdit={() => handleEdit(game)}
                                 viewOnly={!canEdit}

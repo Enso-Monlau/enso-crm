@@ -1,12 +1,14 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Link, usePage } from "@inertiajs/react";
+import { Link, router, usePage } from "@inertiajs/react";
 import {
     Menu, Bell, Rocket, Heart, LogOut,
-    CircleHelp, ChevronDown, UserCircle, CalendarClock
+    CircleHelp, ChevronDown, UserCircle, CalendarClock,
 } from "lucide-react";
-import { PageProps, UpcomingNotification } from "../../types";
+import { PageProps, UpcomingNotification, ActionNotification, TutorStudent } from "../../types";
 import { Logo } from "../ui/Logo";
 import { Avatar } from "../ui/Avatar";
+import { SlideOver } from "../ui/SlideOver";
+import { AdminRequestForm } from "../modules/AdminRequestForm";
 
 interface HeaderProps {
     onToggleSidebar: () => void;
@@ -18,36 +20,136 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
 
     if (!user) return null;
 
-    const notifications: UpcomingNotification[] = (props.upcomingNotifications as UpcomingNotification[]) ?? [];
+    const upcomingNotifications: UpcomingNotification[] = (props.upcomingNotifications as UpcomingNotification[]) ?? [];
+    const actionNotifications: ActionNotification[]     = (props.actionNotifications  as ActionNotification[])     ?? [];
+    const tutorStudents: TutorStudent[]                 = (props.tutorStudents        as TutorStudent[])           ?? [];
+    const tutorSelectedStudentId: string | null         = (props.tutorSelectedStudentId as string | null)          ?? null;
 
-    const [dropdownOpen, setDropdownOpen]   = useState(false);
-    const [notifOpen,    setNotifOpen]      = useState(false);
-    const dropdownRef = useRef<HTMLDivElement>(null);
-    const notifRef    = useRef<HTMLDivElement>(null);
+    const [dropdownOpen,     setDropdownOpen]     = useState(false);
+    const [notifOpen,        setNotifOpen]        = useState(false);
+    const [studentMenuOpen,  setStudentMenuOpen]  = useState(false);
+    const [helpOpen,         setHelpOpen]         = useState(false);
 
+    // Notificaciones recibidas via WebSocket (sólo para la sesión activa)
+    const [realtimeNotifs, setRealtimeNotifs] = useState<ActionNotification[]>([]);
+
+    const dropdownRef   = useRef<HTMLDivElement>(null);
+    const notifRef      = useRef<HTMLDivElement>(null);
+    const studentRef    = useRef<HTMLDivElement>(null);
+
+    // ── Suscripciones WebSocket ───────────────────────────────────────────────
+    useEffect(() => {
+        if (!window.Echo) return;
+
+        const userId   = user.id;
+        const userRole = user.role;
+
+        // Canal personal para notificaciones de citas (sesiones)
+        const personalChannel = window.Echo.private(`notifications.user.${userId}`);
+
+        // Handler: citas aprobadas/rechazadas (todos los roles con citas)
+        const apptHandler = (event: {
+            id: string; title: string; status: string; tutorName: string; dateLabel: string;
+        }) => {
+            if (event.status === 'rejected') {
+                setRealtimeNotifs(prev => [...prev, {
+                    id:      `rt-appt-${event.id}-${Date.now()}`,
+                    type:    'rejected_session' as const,
+                    title:   'Sesión rechazada por el tutor',
+                    body:    `${event.title} — ${event.dateLabel}`,
+                    variant: 'red' as const,
+                }]);
+            } else if (event.status === 'approved') {
+                setRealtimeNotifs(prev => [...prev, {
+                    id:      `rt-appt-${event.id}-${Date.now()}`,
+                    type:    'pending_session' as const,
+                    title:   'Sesión aprobada por el tutor',
+                    body:    `${event.title} — ${event.dateLabel}`,
+                    variant: 'green' as const,
+                }]);
+            }
+        };
+
+        // Handler: alumno envía un mensaje (solo tutor)
+        let msgHandler: ((event: { studentName: string }) => void) | null = null;
+        if (userRole === 'tutor') {
+            msgHandler = (event: { studentName: string }) => {
+                setRealtimeNotifs(prev => [...prev, {
+                    id:      `rt-msg-${Date.now()}`,
+                    type:    'pending_chat' as const,
+                    title:   `${event.studentName} ha enviado un mensaje`,
+                    body:    'Ha enviado un mensaje en el chat de orientación',
+                    variant: 'yellow' as const,
+                }]);
+            };
+        }
+
+        // Handler: cambios de estado de chat (solo SOP / admin)
+        let sopHandler: ((event: {
+            conversation: { id: string; studentName: string; status: string };
+            tutorName?: string;
+        }) => void) | null = null;
+
+        if (userRole === 'sop' || userRole === 'admin') {
+            sopHandler = (event) => {
+                const conv = event.conversation;
+                if (conv.status === 'rejected') {
+                    setRealtimeNotifs(prev => [...prev, {
+                        id:      `rt-chat-rej-${conv.id}-${Date.now()}`,
+                        type:    'rejected_chat' as const,
+                        title:   'Chat rechazado por el tutor',
+                        body:    `${conv.studentName} — rechazado por ${event.tutorName ?? 'el tutor'}`,
+                        variant: 'yellow' as const,
+                    }]);
+                } else if (conv.status === 'approved') {
+                    setRealtimeNotifs(prev => [...prev, {
+                        id:      `rt-chat-app-${conv.id}-${Date.now()}`,
+                        type:    'pending_chat' as const,
+                        title:   'Chat aprobado por tutor',
+                        body:    `${conv.studentName} necesita orientación`,
+                        variant: 'green' as const,
+                    }]);
+                }
+            };
+        }
+
+        // Registrar listeners
+        personalChannel.listen('.AppointmentUpdated', apptHandler);
+        if (msgHandler)  personalChannel.listen('.StudentSentMessage', msgHandler);
+        if (sopHandler)  window.Echo.private('sop.inbox').listen('.SupportRequestUpdated', sopHandler);
+
+        return () => {
+            personalChannel.stopListening('.AppointmentUpdated', apptHandler);
+            if (msgHandler) personalChannel.stopListening('.StudentSentMessage', msgHandler);
+            if (sopHandler) window.Echo.private('sop.inbox').stopListening('.SupportRequestUpdated', sopHandler);
+        };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user.id, user.role]);
+
+    // ── Click outside ─────────────────────────────────────────────────────────
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-                setDropdownOpen(false);
-            }
-            if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-                setNotifOpen(false);
-            }
+            if (dropdownRef.current  && !dropdownRef.current.contains(e.target as Node))  setDropdownOpen(false);
+            if (notifRef.current     && !notifRef.current.contains(e.target as Node))     setNotifOpen(false);
+            if (studentRef.current   && !studentRef.current.contains(e.target as Node))   setStudentMenuOpen(false);
         };
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
+
+    const allActionNotifications = [...actionNotifications, ...realtimeNotifs];
+    const totalBellCount         = upcomingNotifications.length + allActionNotifications.length;
 
     const getPageTitle = (currentUrl: string) => {
         if (currentUrl.includes('/dashboard'))   return 'Dashboard';
         if (currentUrl.includes('/users'))        return 'Directorio de Usuarios';
         if (currentUrl.includes('/students'))     return 'Estudiantes';
         if (currentUrl.includes('/calendar'))     return 'Calendario';
+        if (currentUrl.includes('/chat'))         return 'Chat de soporte';
         if (currentUrl.includes('/exercises'))    return 'Ejercicios';
         if (currentUrl.includes('/collections'))  return 'Colecciones';
         if (currentUrl.includes('/games'))        return 'Catálogo de Juegos';
         if (currentUrl.includes('/classes'))      return 'Mis Clases';
-        if (currentUrl.includes('/suggestions'))  return 'Sugerencias';
         return 'Panel de Control';
     };
 
@@ -71,23 +173,61 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         </div>
     );
 
+    const variantClass = (v: ActionNotification['variant']) => {
+        if (v === 'red')    return 'text-state-error';
+        if (v === 'yellow') return 'text-state-warning';
+        return 'text-state-success';
+    };
+
     const NotifDropdown = () => (
-        <div className="absolute right-0 top-10 w-72 bg-bg-card rounded-lg border border-border-line shadow-lg z-50 overflow-hidden">
+        <div className="absolute right-0 top-10 w-80 bg-bg-card rounded-lg border border-border-line shadow-lg z-50 overflow-hidden">
             <div className="px-4 py-3 border-b border-border-line flex items-center justify-between">
-                <p className="text-sm font-bold text-text-main">Próximas sesiones</p>
-                {notifications.length > 0 && (
-                    <span className="text-xs font-semibold bg-brand-surface text-brand-primary px-2 py-0.5 rounded-full">
-                        {notifications.length}
-                    </span>
-                )}
-            </div>
-            {notifications.length === 0 ? (
-                <div className="px-4 py-4 text-sm text-text-muted italic text-center">
-                    Sin sesiones en los próximos 7 días
+                <p className="text-sm font-bold text-text-main">Notificaciones</p>
+                <div className="flex items-center gap-2">
+                    {totalBellCount > 0 && (
+                        <span className="text-xs font-semibold bg-brand-surface text-brand-primary px-2 py-0.5 rounded-full">
+                            {totalBellCount}
+                        </span>
+                    )}
+                    {realtimeNotifs.length > 0 && (
+                        <button
+                            onClick={(e) => { e.stopPropagation(); setRealtimeNotifs([]); }}
+                            className="text-xs text-text-muted hover:text-text-main transition-colors"
+                        >
+                            Limpiar
+                        </button>
+                    )}
                 </div>
-            ) : (
+            </div>
+
+            {/* Solicitudes de acción */}
+            {allActionNotifications.length > 0 && (
+                <div className="py-1 border-b border-border-line">
+                    {allActionNotifications.map((n) => (
+                        <div key={n.id} className="flex items-start gap-3 px-4 py-2.5 hover:bg-bg-app transition-colors">
+                            <span className={`mt-0.5 w-2 h-2 rounded-full shrink-0 ${
+                                n.variant === 'red' ? 'bg-state-error' : n.variant === 'yellow' ? 'bg-state-warning' : 'bg-state-success'
+                            }`} />
+                            <div className="min-w-0">
+                                <p className={`text-xs font-semibold ${variantClass(n.variant)}`}>{n.title}</p>
+                                <p className="text-xs text-text-muted truncate">{n.body}</p>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+
+            {/* Próximas sesiones */}
+            {upcomingNotifications.length === 0 && allActionNotifications.length === 0 ? (
+                <div className="px-4 py-4 text-sm text-text-muted italic text-center">
+                    Sin notificaciones
+                </div>
+            ) : upcomingNotifications.length > 0 && (
                 <div className="py-1">
-                    {notifications.map((n) => (
+                    <p className="px-4 pt-2 pb-1 text-xs font-semibold text-text-muted uppercase tracking-wider">
+                        Próximas sesiones
+                    </p>
+                    {upcomingNotifications.map((n) => (
                         <div key={n.id} className="flex items-start gap-3 px-4 py-2.5 hover:bg-bg-app transition-colors">
                             <CalendarClock size={14} className="text-brand-primary mt-0.5 shrink-0" />
                             <div className="min-w-0">
@@ -104,7 +244,8 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     // ─── Roles profesionales ──────────────────────────────────────────────────────
     if (user?.role === 'admin' || user?.role === 'sop' || user?.role === 'teacher') {
         return (
-            <header className="h-16 shrink-0 bg-bg-card/90 backdrop-blur-md border-b border-border-line flex items-center justify-between px-6 sticky top-0 z-20 shadow-sm font-sans transition-all">
+            <>
+            <header className="h-18 shrink-0 bg-bg-card/90 backdrop-blur-md border-b border-border-line flex items-center justify-between px-6 sticky top-0 z-20 shadow-sm font-sans transition-all">
 
                 <div className="flex items-center gap-4 flex-1">
                     <button
@@ -124,7 +265,6 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 <div className="flex items-center gap-5">
                     <div className="flex items-center gap-4 text-text-main">
 
-                        {/* Bell — only for sop/teacher (upcomingNotifications is shared only for them) */}
                         {(user?.role === 'sop' || user?.role === 'teacher') && (
                             <div className="relative" ref={notifRef}>
                                 <button
@@ -133,7 +273,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                                     aria-label="Notificaciones"
                                 >
                                     <Bell className="w-5 h-5" />
-                                    {notifications.length > 0 && (
+                                    {totalBellCount > 0 && (
                                         <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-state-error rounded-full" />
                                     )}
                                 </button>
@@ -147,10 +287,18 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                             </button>
                         )}
 
-                        <div className="w-px h-4 bg-border-line" />
-                        <button className="p-2 rounded-full hover:text-brand-primary transition-all duration-200">
-                            <CircleHelp className="w-5 h-5" />
-                        </button>
+                        {(user?.role === 'sop' || user?.role === 'teacher') && (
+                            <>
+                                <div className="w-px h-4 bg-border-line" />
+                                <button
+                                    onClick={() => setHelpOpen(true)}
+                                    className="p-2 rounded-full hover:text-brand-primary transition-all duration-200"
+                                    title="Enviar solicitud a administración"
+                                >
+                                    <CircleHelp className="w-5 h-5" />
+                                </button>
+                            </>
+                        )}
                         <div className="w-px h-4 bg-border-line" />
                     </div>
 
@@ -177,11 +325,24 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                     </div>
                 </div>
             </header>
+
+            {(user?.role === 'sop' || user?.role === 'teacher') && (
+                <SlideOver
+                    isOpen={helpOpen}
+                    onClose={() => setHelpOpen(false)}
+                    title="Solicitud a Administración"
+                    description="Envía sugerencias de mejora, solicita la creación de usuarios o pide cambios en los permisos."
+                    width="md"
+                >
+                    <AdminRequestForm />
+                </SlideOver>
+            )}
+            </>
         );
     }
 
-    // ─── Alumno / Tutor ───────────────────────────────────────────────────────────
-    if (user?.role === 'student' || user?.role === 'tutor') {
+    // ─── Alumno ───────────────────────────────────────────────────────────────────
+    if (user?.role === 'student') {
         return (
             <header className="h-20 bg-bg-card border-b border-border-line flex items-center justify-between px-8 sticky top-0 z-50 shadow-sm font-sans">
                 <div className="flex items-center gap-10">
@@ -214,6 +375,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                         />
                         <p className="text-text-main text-sm">
                             Hola, <span className="font-bold">{user?.name}</span>
+                            <span>{user?.email}</span>
                         </p>
                     </button>
                     {dropdownOpen && <LogoutDropdown />}
@@ -222,22 +384,73 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         );
     }
 
-    // ─── Familia ──────────────────────────────────────────────────────────────────
+    // ─── Tutor ────────────────────────────────────────────────────────────────────
+    const selectedStudent = tutorStudents.find(s => s.id === tutorSelectedStudentId) ?? tutorStudents[0] ?? null;
+
+    const changeStudent = (id: string) => {
+        setStudentMenuOpen(false);
+        router.get('/family/dashboard', { student: id }, { preserveState: false });
+    };
+
     return (
         <header className="h-20 bg-bg-card border-b border-border-line flex items-center justify-between px-8 sticky top-0 z-50 shadow-sm font-sans">
-            <div className="flex items-center gap-10">
+            <div className="flex items-center gap-6">
                 <Logo className="h-10 text-brand-primary" />
-                <div className="h-10 px-3 py-1.5 bg-bg-app rounded-lg border border-border-line flex items-center gap-2 cursor-pointer hover:border-brand-primary transition-colors">
-                    <span className="text-text-body text-sm font-medium italic">Hijo: Guillem</span>
-                    <ChevronDown className="w-4 h-4 text-brand-primary" />
-                </div>
+
+                {/* Selector de hijo */}
+                {tutorStudents.length > 0 && (
+                    <div className="relative" ref={studentRef}>
+                        <button
+                            type="button"
+                            onClick={() => setStudentMenuOpen(v => !v)}
+                            className="h-10 px-3 py-1.5 bg-bg-app rounded-lg border border-border-line flex items-center gap-2 hover:border-brand-primary transition-colors"
+                        >
+                            <Avatar name={selectedStudent?.name ?? ''} size="sm" className="bg-brand-surface text-brand-primary" />
+                            <span className="text-text-body text-sm font-medium">
+                                {selectedStudent?.name ?? 'Seleccionar alumno'}
+                            </span>
+                            {tutorStudents.length > 1 && (
+                                <ChevronDown className="w-4 h-4 text-brand-primary" />
+                            )}
+                        </button>
+
+                        {studentMenuOpen && tutorStudents.length > 1 && (
+                            <div className="absolute top-full left-0 mt-1 w-56 bg-bg-card border border-border-line rounded-lg shadow-lg z-50 overflow-hidden">
+                                {tutorStudents.map(s => (
+                                    <button
+                                        key={s.id}
+                                        type="button"
+                                        onClick={() => changeStudent(s.id)}
+                                        className="w-full flex items-center gap-3 px-4 py-3 hover:bg-bg-app transition-colors text-left"
+                                    >
+                                        <Avatar name={s.name} size="sm" />
+                                        <span className="text-sm font-medium text-text-main">{s.name}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
 
-            <div className="flex items-center gap-6">
-                <button className="text-text-muted hover:text-brand-primary transition-colors">
-                    <Bell className="w-5 h-5" />
-                </button>
+            <div className="flex items-center gap-4">
+                {/* Campana con notificaciones de acción */}
+                <div className="relative" ref={notifRef}>
+                    <button
+                        onClick={() => setNotifOpen(!notifOpen)}
+                        className="p-2 text-text-muted hover:text-brand-primary transition-colors relative"
+                        aria-label="Notificaciones"
+                    >
+                        <Bell className="w-5 h-5" />
+                        {allActionNotifications.length > 0 && (
+                            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-state-error rounded-full" />
+                        )}
+                    </button>
+                    {notifOpen && <NotifDropdown />}
+                </div>
+
                 <div className="w-px h-6 bg-border-line" />
+
                 <div className="relative" ref={dropdownRef}>
                     <button
                         onClick={() => setDropdownOpen(!dropdownOpen)}
@@ -253,4 +466,5 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
             </div>
         </header>
     );
+
 };

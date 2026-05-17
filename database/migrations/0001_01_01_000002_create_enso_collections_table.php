@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->text('description')->nullable();
+            $table->json('tags')->nullable();
             $table->timestamp('due_date', 0)->nullable();
             $table->timestamps(0);
             $table->softDeletes('deleted_at', 0);

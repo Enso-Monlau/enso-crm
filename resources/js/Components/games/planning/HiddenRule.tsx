@@ -13,6 +13,10 @@ import {
   XCircle,
   Lightbulb,
   BarChart2,
+  PartyPopper,
+  Palette,
+  Shapes,
+  Hash,
 } from 'lucide-react';
 import { HiddenRuleResult } from '../../../../schemas/gameSchemas';
 
@@ -353,9 +357,10 @@ export const HiddenRule: React.FC<HiddenRuleProps> = ({ onGameComplete }) => {
         <div className="text-center space-y-2">
           <h2 className="text-2xl font-bold text-text-main font-sans">Clasificación por Regla Oculta</h2>
           <p className="text-text-body text-sm font-sans max-w-sm mx-auto">
-            Verás una carta con un color, una forma y un número de figuras. Colócala en el montón correcto
-            (A, B, C o D). El juego te dirá si acertaste o fallaste, pero <strong>nunca te explicará la regla</strong>.
-            ¡Descúbrela tú!
+            Verás una carta con un color, una forma y un número de figuras.
+            Colócala en el montón correcto (A, B, C o D).
+            El juego te dirá si acertaste o fallaste, pero <strong className="text-text-main">nunca te dirá la regla</strong>.
+            ¡Descúbrela tú solo!
           </p>
         </div>
 
@@ -380,12 +385,12 @@ export const HiddenRule: React.FC<HiddenRuleProps> = ({ onGameComplete }) => {
         {/* Pistas de reglas */}
         <div className="flex gap-2 flex-wrap justify-center">
           {[
-            { icon: '🎨', label: 'Color', desc: 'rojo=A · azul=B · verde=C · amarillo=D' },
-            { icon: '🔷', label: 'Forma', desc: 'círculo=A · cuadrado=B · triángulo=C · estrella=D' },
-            { icon: '🔢', label: 'Cantidad', desc: '1=A · 2=B · 3=C · 4=D' },
+            { icon: <Palette className="w-4 h-4" />, label: 'Color', desc: 'rojo=A · azul=B · verde=C · amarillo=D' },
+            { icon: <Shapes className="w-4 h-4" />,  label: 'Forma', desc: 'círculo=A · cuadrado=B · triángulo=C · estrella=D' },
+            { icon: <Hash className="w-4 h-4" />,    label: 'Cantidad', desc: '1=A · 2=B · 3=C · 4=D' },
           ].map(r => (
             <div key={r.label} className="flex flex-col items-center gap-0.5 px-3 py-2 rounded-lg bg-brand-surface">
-              <span className="text-xl">{r.icon}</span>
+              <span className="text-brand-primary">{r.icon}</span>
               <span className="text-xs font-semibold text-brand-primary font-sans">{r.label}</span>
               <span className="text-[10px] text-text-muted font-sans">{r.desc}</span>
             </div>
@@ -395,7 +400,7 @@ export const HiddenRule: React.FC<HiddenRuleProps> = ({ onGameComplete }) => {
         <div className="flex items-center gap-2 px-4 py-3 bg-state-warning-subtle rounded-lg max-w-sm">
           <HelpCircle className="w-4 h-4 text-state-warning shrink-0" />
           <p className="text-xs text-state-warning font-sans">
-            La regla puede cambiar durante el juego. Si empiezas a fallar seguido, ¡cambia de estrategia!
+            La regla puede cambiar de repente. Si empiezas a fallar mucho seguido, ¡prueba una estrategia diferente!
           </p>
         </div>
 
@@ -411,9 +416,11 @@ export const HiddenRule: React.FC<HiddenRuleProps> = ({ onGameComplete }) => {
   if (fase === 'fin') {
     return (
       <div className="flex flex-col items-center justify-center gap-4 min-h-96 p-6">
-        <span className="text-5xl">🧠</span>
-        <h2 className="text-xl font-bold text-text-main font-sans">¡Juego completado!</h2>
-        <p className="text-text-muted text-sm font-sans">Procesando resultados…</p>
+        <div className="flex items-center justify-center w-16 h-16 rounded-full bg-brand-surface">
+          <PartyPopper className="w-8 h-8 text-brand-primary" />
+        </div>
+        <h2 className="text-xl font-bold text-text-main font-sans">¡Lo has conseguido!</h2>
+        <p className="text-text-muted text-sm font-sans">Calculando tu puntuación…</p>
       </div>
     );
   }

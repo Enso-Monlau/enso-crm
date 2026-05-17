@@ -4,7 +4,17 @@ import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
 import { Tag } from '../../ui/Tag';
-import { Brain, RotateCcw, Timer as TimerIcon, Trophy } from 'lucide-react';
+import {
+  Brain,
+  RotateCcw,
+  Timer as TimerIcon,
+  Trophy,
+  Eye,
+  ClipboardList,
+  CheckCircle2,
+  BarChart2,
+  PartyPopper,
+} from 'lucide-react';
 import { ReverseSequenceResult } from '../../../../schemas/gameSchemas';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -25,33 +35,19 @@ interface RoundResult {
   sequenceType: 'positions';
 }
 
-interface GameSummary {
-  gameType: string;
-  summary: {
-    totalAnswers: number;
-    correctAnswers: number;
-    incorrectAnswers: number;
-    accuracy: number;
-    averageResponseTime: number;
-    fastestResponse: number;
-    slowestResponse: number;
-  };
-  detailedResults: RoundResult[];
-}
-
 interface ReverseSequenceProps {
-onGameComplete: (result: ReverseSequenceResult) => void;
+  onGameComplete: (result: ReverseSequenceResult) => void;
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const GAME_CONFIG = {
   initialSequenceLength: 3,
-  maxSequenceLength:     9,
+  maxSequenceLength:     6,
   sequencesPerLevel:     3,
   displaySpeed:          600,
   interSequenceDelay:    300,
-  totalGameTime:         180,
+  totalGameTime:         90,
 };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -64,7 +60,6 @@ export const ReverseSequence: React.FC<ReverseSequenceProps> = ({ onGameComplete
   const [countdown, setCountdown]                   = useState(3);
   const [showingIndex, setShowingIndex]             = useState(-1);
   const [activeButton, setActiveButton]             = useState<number | null>(null);
-  const [isCorrect, setIsCorrect]                   = useState<boolean | null>(null);
   const [consecutiveCorrect, setConsecutiveCorrect] = useState(0);
   const [maxLengthAchieved, setMaxLengthAchieved]   = useState(GAME_CONFIG.initialSequenceLength);
   const [orderErrors, setOrderErrors]               = useState(0);
@@ -140,7 +135,6 @@ export const ReverseSequence: React.FC<ReverseSequenceProps> = ({ onGameComplete
     const newSeq = generateSequence(length);
     setCurrentSequence(newSeq);
     setUserSequence([]);
-    setIsCorrect(null);
     setGamePhase('showing');
     setShowingIndex(-1);
     setTotalAttempts(prev => prev + 1);
@@ -184,34 +178,35 @@ export const ReverseSequence: React.FC<ReverseSequenceProps> = ({ onGameComplete
   };
 
   const checkSequence = (userSeq: number[]): void => {
-    const responseTime    = Date.now() - (sequenceStartTimeRef.current ?? Date.now());
-    const reversedOriginal= [...currentSequence].reverse();
-    const correct         = userSeq.every((val, idx) => val === reversedOriginal[idx]);
+    const responseTime     = Date.now() - (sequenceStartTimeRef.current ?? Date.now());
+    const reversedOriginal = [...currentSequence].reverse();
+    const correct          = userSeq.every((val, idx) => val === reversedOriginal[idx]);
 
-    setIsCorrect(correct);
+    // Pasar directamente a la siguiente ronda sin mostrar feedback
     setGamePhase('feedback');
 
     const newResult: Omit<RoundResult, 'maxLengthAchieved' | 'orderErrors'> = {
-      trialNumber:   totalAttemptsRef.current,
-      stimulus:      currentSequence.join(','),
-      response:      userSeq.join(','),
+      trialNumber:  totalAttemptsRef.current,
+      stimulus:     currentSequence.join(','),
+      response:     userSeq.join(','),
       correct,
       responseTime,
-      type:          'positions',
-      round:         currentSequenceLengthRef.current,
-      errorType:     !correct ? 'order_error' : undefined,
-      sequenceType:  'positions',
+      type:         'positions',
+      round:        currentSequenceLengthRef.current,
+      errorType:    !correct ? 'order_error' : undefined,
+      sequenceType: 'positions',
     };
 
     if (!correct) setOrderErrors(prev => prev + 1);
 
+    // Pausa mínima antes de la siguiente ronda — sin mostrar resultado al usuario
     setTimeout(() => {
       if (correct) {
         handleCorrectSequence(newResult);
       } else {
         handleIncorrectSequence(newResult);
       }
-    }, 1500);
+    }, 600);
   };
 
   const handleCorrectSequence = (partialResult: Omit<RoundResult, 'maxLengthAchieved' | 'orderErrors'>): void => {
@@ -244,9 +239,7 @@ export const ReverseSequence: React.FC<ReverseSequenceProps> = ({ onGameComplete
     setConsecutiveCorrect(0);
 
     let newLength = currentSequenceLengthRef.current;
-    if (prevConsecutive === 0) {
-      // segunda oportunidad en el mismo nivel
-    } else {
+    if (prevConsecutive !== 0) {
       newLength = Math.max(GAME_CONFIG.initialSequenceLength, currentSequenceLengthRef.current - 1);
       setCurrentSequenceLength(newLength);
     }
@@ -316,8 +309,8 @@ export const ReverseSequence: React.FC<ReverseSequenceProps> = ({ onGameComplete
 
   // ── Derived ───────────────────────────────────────────────────────────────
 
-  const timerVariant  = timeLeft <= 15 ? 'red' : timeLeft <= 40 ? 'yellow' : 'blue';
-  const accuracy      = results.length > 0
+  const timerVariant = timeLeft <= 15 ? 'red' : timeLeft <= 40 ? 'yellow' : 'blue';
+  const accuracy     = results.length > 0
     ? Math.round((results.filter(r => r.correct).length / results.length) * 100)
     : 0;
 
@@ -356,12 +349,15 @@ export const ReverseSequence: React.FC<ReverseSequenceProps> = ({ onGameComplete
 
         {/* How to play */}
         <Card className="w-full max-w-md gap-3">
-          <span className="text-sm font-semibold text-text-main font-sans">📋 Cómo jugar</span>
+          <div className="flex items-center gap-2">
+            <ClipboardList className="w-4 h-4 text-brand-primary" />
+            <span className="text-sm font-semibold text-text-main font-sans">Cómo jugar</span>
+          </div>
           <ul className="flex flex-col gap-2 w-full">
             {[
-              'Observa atentamente la secuencia de posiciones iluminadas en la cuadrícula.',
-              'Cuando termine, repite la secuencia en ORDEN INVERSO.',
-              'La dificultad aumentará progresivamente con cada nivel.',
+              'Fíjate bien en qué cuadrados se iluminan y en qué orden.',
+              'Cuando terminen, repítelos en ORDEN INVERSO: el último primero.',
+              'Cada vez que aciertes, la secuencia se hace más larga.',
             ].map((text, i) => (
               <li
                 key={i}
@@ -402,25 +398,12 @@ export const ReverseSequence: React.FC<ReverseSequenceProps> = ({ onGameComplete
 
   if (gamePhase === 'finished') {
     return (
-      <div className="flex flex-col items-center justify-center gap-6 min-h-96 p-6">
-        <Trophy className="w-12 h-12 text-brand-primary" />
-        <h2 className="text-xl font-bold text-text-main font-sans">🎉 ¡Juego completado!</h2>
-        <Card className="w-full max-w-sm gap-3">
-          {[
-            { icon: '🏆', label: 'Longitud máxima', value: String(maxLengthAchieved) },
-            { icon: '✓',  label: 'Precisión',       value: `${accuracy}%` },
-            { icon: '📊', label: 'Total intentos',  value: String(totalAttempts) },
-          ].map(({ icon, label, value }) => (
-            <div key={label} className="flex items-center gap-3 bg-bg-app rounded-md px-3 py-2.5 w-full">
-              <span className="text-xl">{icon}</span>
-              <span className="text-sm text-text-body font-sans flex-1">{label}</span>
-              <span className="text-sm font-bold text-text-main font-sans">{value}</span>
-            </div>
-          ))}
-        </Card>
-        <p className="text-text-muted text-sm font-sans italic">Procesando resultados detallados…</p>
-      </div>
-    );
+          <div className="flex flex-col items-center justify-center gap-4 min-h-96 p-6">
+            <Trophy className="w-14 h-14 text-brand-primary" />
+            <h2 className="text-xl font-bold text-text-main font-sans">¡Juego completado!</h2>
+            <p className="text-text-muted text-sm font-sans">Procesando resultados…</p>
+          </div>
+        );
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -447,7 +430,7 @@ export const ReverseSequence: React.FC<ReverseSequenceProps> = ({ onGameComplete
           />
         </div>
         <Badge
-          label={`⏱ ${timeLeft}s`}
+          label={`${timeLeft}s`}
           variant={timerVariant}
           withDot={false}
           className="h-7 px-3 text-sm font-semibold tabular-nums"
@@ -462,18 +445,26 @@ export const ReverseSequence: React.FC<ReverseSequenceProps> = ({ onGameComplete
         />
       </div>
 
-      {/* Status */}
-      <div
-        className={[
-          'text-center py-3 px-4 rounded-lg text-sm font-semibold font-sans transition-colors duration-200',
-          gamePhase === 'feedback' && isCorrect  ? 'bg-state-success-subtle text-state-success' :
-          gamePhase === 'feedback' && !isCorrect ? 'bg-state-error-subtle text-state-error'     :
-                                                   'bg-bg-app text-text-body',
-        ].join(' ')}
-      >
-        {gamePhase === 'showing'   && `👀 Observa la secuencia (${showingIndex + 1}/${currentSequence.length})`}
-        {gamePhase === 'responding'&& `🔄 Repite en ORDEN INVERSO (${userSequence.length}/${currentSequence.length})`}
-        {gamePhase === 'feedback'  && (isCorrect ? '✅ ¡Correcto!' : '❌ Incorrecto')}
+      {/* Status — neutral only, no correct/incorrect signal */}
+      <div className="text-center py-3 px-4 rounded-lg text-sm font-semibold font-sans bg-bg-app text-text-body">
+        {(gamePhase === 'showing') && (
+          <span className="flex items-center justify-center gap-2">
+            <Eye className="w-4 h-4" />
+            Observa la secuencia ({showingIndex + 1}/{currentSequence.length})
+          </span>
+        )}
+        {gamePhase === 'responding' && (
+          <span className="flex items-center justify-center gap-2">
+            <RotateCcw className="w-4 h-4" />
+            Repite en ORDEN INVERSO ({userSequence.length}/{currentSequence.length})
+          </span>
+        )}
+        {gamePhase === 'feedback' && (
+          <span className="flex items-center justify-center gap-2">
+            <TimerIcon className="w-4 h-4 animate-pulse" />
+            Preparando siguiente…
+          </span>
+        )}
       </div>
 
       {/* 3×3 grid */}

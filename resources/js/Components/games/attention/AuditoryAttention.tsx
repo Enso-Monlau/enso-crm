@@ -4,7 +4,16 @@ import { Howl, Howler } from 'howler';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
-import { Volume2, VolumeX, Ear, Repeat, Timer, Target } from 'lucide-react';
+import {
+  Volume2,
+  Ear,
+  Repeat,
+  Target,
+  Headphones,
+  Clock,
+  Loader2,
+  Trophy,
+} from 'lucide-react';
 
 import { AuditoryAttentionResult } from '@/../schemas/gameSchemas';
 
@@ -12,18 +21,13 @@ import { AuditoryAttentionResult } from '@/../schemas/gameSchemas';
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const TOTAL_ROUNDS = 20;
-// Palabra objetivo que el alumno debe detectar
 const PALABRA_OBJETIVO = 'casa';
 
-// Palabras distractoras (similares fonéticamente o misma categoría)
 const PALABRAS_DISTRACTORAS = [
   'masa', 'tasa', 'pasa', 'basa', 'raza',
   'cama', 'cara', 'caja', 'cala', 'cana',
   'mesa', 'cosa', 'fosa', 'rosa', 'boca',
 ];
-
-// Ruido de fondo: ficheros de data URI vacíos o generados en runtime con AudioContext
-// Lo generamos con AudioContext puro (ruido blanco) y se lo pasamos a Howler como blob
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -39,29 +43,12 @@ interface RoundResult {
   conRuido: boolean;
 }
 
-interface GameSummary {
-  gameType: string;
-  summary: {
-    totalAnswers: number;
-    correctAnswers: number;
-    accuracy: number;
-    averageResponseTime: number;
-    omisiones: number;
-    comisiones: number;
-    erroresConRuido: number;
-    erroresSinRuido: number;
-    patronRuido: string;
-  };
-  detailedResults: RoundResult[];
-}
-
 interface AuditoryAttentionProps {
-onGameComplete: (result: AuditoryAttentionResult) => void;
+  onGameComplete: (result: AuditoryAttentionResult) => void;
 }
 
 // ─── Helpers: Audio ───────────────────────────────────────────────────────────
 
-// Genera un blob de ruido blanco usando AudioContext y lo convierte en data URL
 function generarRuidoBlanco(duracionSeg: number): Promise<string> {
   return new Promise((resolve) => {
     const sampleRate = 22050;
@@ -69,7 +56,6 @@ function generarRuidoBlanco(duracionSeg: number): Promise<string> {
     const buffer = new ArrayBuffer(44 + numSamples * 2);
     const view = new DataView(buffer);
 
-    // WAV header
     const writeString = (offset: number, str: string) => {
       for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
     };
@@ -87,7 +73,6 @@ function generarRuidoBlanco(duracionSeg: number): Promise<string> {
     writeString(36, 'data');
     view.setUint32(40, numSamples * 2, true);
 
-    // Ruido blanco a volumen bajo (0.15)
     for (let i = 0; i < numSamples; i++) {
       const sample = Math.floor((Math.random() * 2 - 1) * 0.15 * 32767);
       view.setInt16(44 + i * 2, sample, true);
@@ -100,7 +85,6 @@ function generarRuidoBlanco(duracionSeg: number): Promise<string> {
   });
 }
 
-// Síntesis de voz: devuelve una Promise que resuelve cuando termina de hablar
 function hablarPalabra(palabra: string, rate = 0.9): Promise<void> {
   return new Promise((resolve) => {
     window.speechSynthesis.cancel();
@@ -127,7 +111,7 @@ function generarSecuencia(): Ronda[] {
   const secuencia: Ronda[] = [];
   for (let i = 0; i < TOTAL_ROUNDS; i++) {
     const esObjetivo = Math.random() < 0.35;
-    const conRuido = i >= 10; // segunda mitad con ruido de fondo
+    const conRuido = i >= 10;
     const palabra = esObjetivo
       ? PALABRA_OBJETIVO
       : PALABRAS_DISTRACTORAS[Math.floor(Math.random() * PALABRAS_DISTRACTORAS.length)];
@@ -136,20 +120,21 @@ function generarSecuencia(): Ronda[] {
   return secuencia;
 }
 
-// ─── Component ───────────────────────────────────────────────────────────────
+// ─── Component ────────────────────────────────────────────────────────────────
 
 export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComplete }) => {
   const [fase, setFase] = useState<'instrucciones' | 'cargando' | 'jugando' | 'fin'>('instrucciones');
   const [rondaActual, setRondaActual] = useState(0);
   const [esperandoInput, setEsperandoInput] = useState(false);
-  const [feedback, setFeedback] = useState<'correcto' | 'error' | null>(null);
   const [ruidoActivo, setRuidoActivo] = useState(false);
   const [resultados, setResultados] = useState<RoundResult[]>([]);
-  const [palabraVisible, setPalabraVisible] = useState<string | null>(null); // para mostrar feedback visual
+  // 'escuchando' = mic pulsando, 'preparando' = entre rondas
+  const [estadoEstimulo, setEstadoEstimulo] = useState<'preparando' | 'escuchando'>('preparando');
 
   const secuenciaRef = useRef<Ronda[]>([]);
   const rondaRef = useRef(0);
   const respondioRef = useRef(false);
+  const esperandoInputRef = useRef(false); // espejo ref de esperandoInput — evita closures obsoletos
   const tiempoInicioRef = useRef(0);
   const resultadosRef = useRef<RoundResult[]>([]);
   const ruidoHowlRef = useRef<Howl | null>(null);
@@ -159,17 +144,26 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
 
   useEffect(() => { resultadosRef.current = resultados; }, [resultados]);
 
+  // Setter envolvente que mantiene la ref sincronizada con el estado
+  const setEsperandoInputSync = (val: boolean) => {
+    esperandoInputRef.current = val;
+    setEsperandoInput(val);
+  };
+
   const limpiar = () => {
+    corriendo.current = false;
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
     window.speechSynthesis.cancel();
     if (ruidoHowlRef.current) {
       ruidoHowlRef.current.stop();
+      ruidoHowlRef.current.unload();
+      ruidoHowlRef.current = null;
     }
   };
 
   useEffect(() => () => limpiar(), []);
 
-  // ── Terminar juego ──────────────────────────────────────────────────────
+  // ── Terminar juego ──────────────────────────────────────────────────────────
 
   const terminarJuego = useCallback((res: RoundResult[]) => {
     corriendo.current = false;
@@ -212,7 +206,7 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
     }, 0);
   }, [onGameComplete]);
 
-  // ── Reproducir ronda ────────────────────────────────────────────────────
+  // ── Reproducir ronda ────────────────────────────────────────────────────────
 
   const reproducirRonda = useCallback(async (indice: number) => {
     if (!corriendo.current) return;
@@ -225,47 +219,41 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
     rondaRef.current = indice;
     respondioRef.current = false;
     setRondaActual(indice);
-    setFeedback(null);
-    setPalabraVisible(null);
+    setEstadoEstimulo('preparando');
 
-    // Gestionar ruido de fondo con Howler
+    // Gestionar ruido de fondo
     if (ronda.conRuido && ruidoHowlRef.current) {
-      if (!ruidoHowlRef.current.playing()) {
-        ruidoHowlRef.current.play();
-      }
+      if (!ruidoHowlRef.current.playing()) ruidoHowlRef.current.play();
       setRuidoActivo(true);
     } else if (!ronda.conRuido && ruidoHowlRef.current?.playing()) {
       ruidoHowlRef.current.stop();
       setRuidoActivo(false);
     }
 
-    // Pausa breve antes de hablar
     await new Promise(r => setTimeout(r, 400));
     if (!corriendo.current) return;
 
-    // Velocidad aumenta con dificultad (cada 5 rondas)
     const dificultad = Math.floor(indice / 5);
-    const rate = 0.9 + dificultad * 0.08; // 0.9 → 1.14
+    const rate = 0.9 + dificultad * 0.08;
 
-    tiempoInicioRef.current = Date.now();
-    setEsperandoInput(true);
-
-    // Mostrar indicador de escucha
-    setPalabraVisible('👂');
+    tiempoInicioRef.current = 0; // se setea al terminar de hablar
+    setEsperandoInputSync(true);
+    setEstadoEstimulo('escuchando');
 
     await hablarPalabra(ronda.palabra, rate);
     if (!corriendo.current) return;
 
-    setPalabraVisible(null);
+    // Empezar a medir RT justo cuando termina de hablar
+    tiempoInicioRef.current = Date.now();
 
-    // Ventana de respuesta: 1500ms tras terminar de hablar
+    // Ventana de respuesta: 1500 ms — sin feedback visual al expirar
     const ventanaRespuesta = 1500;
     timeoutRef.current = setTimeout(() => {
       if (!corriendo.current) return;
-      setEsperandoInput(false);
+      setEsperandoInputSync(false);
+      setEstadoEstimulo('preparando');
 
       if (!respondioRef.current) {
-        // No respondió
         const omision = ronda.esObjetivo;
         const nuevoRes: RoundResult = {
           ronda: indice + 1,
@@ -278,10 +266,6 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
           correcto: !ronda.esObjetivo,
           conRuido: ronda.conRuido,
         };
-        if (omision) {
-          setFeedback('error');
-          setPalabraVisible('✗');
-        }
         setResultados(prev => {
           const nuevos = [...prev, nuevoRes];
           resultadosRef.current = nuevos;
@@ -289,18 +273,18 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
         });
       }
 
+      // Pausa breve entre rondas sin mostrar resultado
       timeoutRef.current = setTimeout(() => {
-        setFeedback(null);
-        setPalabraVisible(null);
         reproducirRonda(indice + 1);
-      }, 500);
+      }, 400);
     }, ventanaRespuesta);
   }, [terminarJuego]);
 
-  // ── Responder ───────────────────────────────────────────────────────────
+  // ── Responder ───────────────────────────────────────────────────────────────
 
   const handleResponder = useCallback(() => {
-    if (!esperandoInput || respondioRef.current) return;
+    // Usar la ref en lugar del estado para evitar closures obsoletos
+    if (!esperandoInputRef.current || respondioRef.current) return;
 
     respondioRef.current = true;
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -309,9 +293,8 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
     const ronda = secuenciaRef.current[rondaRef.current];
     const correcto = ronda.esObjetivo;
 
-    setEsperandoInput(false);
-    setFeedback(correcto ? 'correcto' : 'error');
-    setPalabraVisible(correcto ? '✓' : '✗');
+    setEsperandoInputSync(false);
+    setEstadoEstimulo('preparando');
 
     const nuevoRes: RoundResult = {
       ronda: rondaRef.current + 1,
@@ -331,12 +314,11 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
       return nuevos;
     });
 
+    // Pausa breve entre rondas sin mostrar resultado
     timeoutRef.current = setTimeout(() => {
-      setFeedback(null);
-      setPalabraVisible(null);
       reproducirRonda(rondaRef.current + 1);
-    }, 500);
-  }, [esperandoInput, reproducirRonda]);
+    }, 400);
+  }, [reproducirRonda]);
 
   // Tecla espacio
   useEffect(() => {
@@ -350,7 +332,7 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
     return () => window.removeEventListener('keydown', handleKey);
   }, [fase, handleResponder]);
 
-  // ── Empezar ─────────────────────────────────────────────────────────────
+  // ── Empezar ─────────────────────────────────────────────────────────────────
 
   const empezarJuego = async () => {
     setFase('cargando');
@@ -359,7 +341,6 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
     setResultados([]);
     gameStartRef.current = Date.now();
 
-    // Pre-generar ruido blanco (3 segundos en loop)
     const ruidoDataUrl = await generarRuidoBlanco(3);
     ruidoHowlRef.current = new Howl({
       src: [ruidoDataUrl],
@@ -371,18 +352,17 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
     corriendo.current = true;
     setFase('jugando');
 
-    // Pequeña pausa para que el alumno se prepare
     timeoutRef.current = setTimeout(() => {
       reproducirRonda(0);
     }, 800);
   };
 
-  // ── Stats en tiempo real ────────────────────────────────────────────────
+  // ── Stats en tiempo real ────────────────────────────────────────────────────
   const aciertos = resultados.filter(r => r.correcto).length;
   const omisiones = resultados.filter(r => r.omision).length;
   const comisiones = resultados.filter(r => r.comision).length;
 
-  // ── RENDER: Instrucciones ────────────────────────────────────────────────
+  // ── RENDER: Instrucciones ───────────────────────────────────────────────────
 
   if (fase === 'instrucciones') {
     return (
@@ -393,14 +373,14 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
             Escucharás palabras una a una. Pulsa el botón (o la barra espaciadora){' '}
             <strong>solo</strong> cuando escuches la palabra{' '}
             <span className="font-bold text-brand-primary">"{PALABRA_OBJETIVO}"</span>.
-            Ignora todas las demás.
+            Si escuchas otra palabra, no hagas nada y espera.
           </p>
         </div>
 
         {/* Palabra objetivo */}
         <div className="flex flex-col items-center gap-2">
           <span className="text-xs text-text-muted uppercase tracking-widest font-sans font-medium">
-            Palabra objetivo
+            Palabra a escuchar
           </span>
           <div className="px-8 py-4 bg-brand-surface rounded-2xl border-2 border-brand-primary/30">
             <span className="text-3xl font-bold text-brand-primary font-sans capitalize">
@@ -408,7 +388,7 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
             </span>
           </div>
           <span className="text-sm text-brand-primary font-sans font-semibold">
-            "{PALABRA_OBJETIVO}" → ¡Pulsa!
+            ¿Escuchas "{PALABRA_OBJETIVO}"? → ¡Pulsa!
           </span>
         </div>
 
@@ -442,30 +422,30 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
     );
   }
 
-  // ── RENDER: Cargando ─────────────────────────────────────────────────────
+  // ── RENDER: Cargando ────────────────────────────────────────────────────────
 
   if (fase === 'cargando') {
     return (
       <div className="flex flex-col items-center justify-center gap-4 min-h-96 p-6">
-        <span className="text-4xl animate-pulse">🔊</span>
+        <Loader2 className="w-12 h-12 text-brand-primary animate-spin" />
         <p className="text-text-muted text-sm font-sans">Preparando audio…</p>
       </div>
     );
   }
 
-  // ── RENDER: Fin ───────────────────────────────────────────────────────────
+  // ── RENDER: Fin ─────────────────────────────────────────────────────────────
 
   if (fase === 'fin') {
     return (
       <div className="flex flex-col items-center justify-center gap-4 min-h-96 p-6">
-        <span className="text-5xl">🎯</span>
+        <Trophy className="w-14 h-14 text-brand-primary" />
         <h2 className="text-xl font-bold text-text-main font-sans">¡Juego completado!</h2>
         <p className="text-text-muted text-sm font-sans">Procesando resultados…</p>
       </div>
     );
   }
 
-  // ── RENDER: Jugando ───────────────────────────────────────────────────────
+  // ── RENDER: Jugando ─────────────────────────────────────────────────────────
 
   const progreso = (rondaActual / TOTAL_ROUNDS) * 100;
 
@@ -487,7 +467,7 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
             <Badge label="Sin ruido" variant="gray" withDot={false} className="h-7 px-3 text-sm" />
           )}
           <Badge
-            label={`✓ ${aciertos}`}
+            label={`${aciertos} correctas`}
             variant="green"
             withDot={false}
             className="h-7 px-3 text-sm font-semibold"
@@ -503,7 +483,7 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
         />
       </div>
 
-      {/* Stimulus area */}
+      {/* Stimulus area — sin feedback de correcto/incorrecto */}
       <Card
         className="w-full items-center justify-center cursor-pointer active:scale-[0.98] transition-transform"
         onClick={handleResponder}
@@ -512,33 +492,23 @@ export const AuditoryAttention: React.FC<AuditoryAttentionProps> = ({ onGameComp
           className="flex flex-col items-center justify-center gap-4 py-10 w-full"
           style={{ minHeight: 200 }}
         >
-          {/* Icono de estado */}
+          {/* Icono de estado — solo muestra si estás escuchando o esperando */}
           <div
             className={[
-              'text-7xl transition-all duration-200',
-              esperandoInput ? 'scale-110' : 'scale-90 opacity-50',
-              feedback === 'correcto' ? 'drop-shadow-lg' : '',
+              'transition-all duration-200',
+              esperandoInput ? 'scale-110 opacity-100' : 'scale-90 opacity-40',
             ].join(' ')}
           >
-            {feedback === 'correcto' && '✅'}
-            {feedback === 'error' && '❌'}
-            {!feedback && palabraVisible}
-            {!feedback && !palabraVisible && '⏳'}
+            {estadoEstimulo === 'escuchando' ? (
+              <Headphones className="w-20 h-20 text-brand-primary" />
+            ) : (
+              <Clock className="w-20 h-20 text-text-muted" />
+            )}
           </div>
 
           {/* Texto de estado */}
-          <span
-            className={[
-              'text-sm font-semibold font-sans',
-              feedback === 'correcto' ? 'text-state-success' : '',
-              feedback === 'error' ? 'text-state-error' : '',
-              !feedback ? 'text-text-muted' : '',
-            ].join(' ')}
-          >
-            {feedback === 'correcto' && '¡Correcto! Era la palabra clave'}
-            {feedback === 'error' && 'Ese era un distractor'}
-            {!feedback && esperandoInput && 'Escucha atentamente…'}
-            {!feedback && !esperandoInput && !palabraVisible && 'Preparando…'}
+          <span className="text-sm font-semibold font-sans text-text-muted">
+            {esperandoInput ? 'Escucha atentamente…' : 'Preparando…'}
           </span>
 
           {/* Indicador de ruido */}

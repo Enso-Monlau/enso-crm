@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { router, Head } from '@inertiajs/react';
 import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
@@ -36,16 +36,6 @@ interface StudentDetail {
     familyRelations: FamilyRelation[];
 }
 
-function makeEmptyGroup(availableRoles: { value: string; label: string }[]): GroupSlideOverData {
-    const studentRole = availableRoles.find(r =>
-        r.label.toLowerCase() === 'student' || r.label.toLowerCase() === 'alumno'
-    );
-    return {
-        id: '', name: '', tutorIds: [], tutors: [], members: [], adGroupIds: [], adGroups: [],
-        roleId: studentRole?.value ?? '', roleName: studentRole?.label ?? '', source: 'local',
-    };
-}
-
 export default function Groups({ groups, pagination, filters, availableRoles, availableTutors }: Props) {
     const [search, setSearch]               = useState(filters.search ?? '');
     const [groupOpen, setGroupOpen]         = useState(false);
@@ -61,11 +51,6 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
         fetch(`/api/groups/${nid}`)
             .then(r => r.json())
             .then((data: GroupSlideOverData) => { setSelectedGroup(data); setGroupOpen(true); });
-    };
-
-    const handleNewGroup = () => {
-        setSelectedGroup(makeEmptyGroup(availableRoles));
-        setGroupOpen(true);
     };
 
     const handleViewMember = (userId: string) => {
@@ -103,15 +88,10 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
             tutorIds:      data.tutorIds,
             adGroupIds:    data.adGroupIds,
             members:       data.members,
-            collectionIds: data.collectionIds,  // undefined si no se abrió la pestaña
+            collectionIds: data.collectionIds,
         };
-
-        if (!data.id) {
-            router.post('/sop/cases/groups', payload, { preserveScroll: true });
-        } else {
-            const nid = data.id.startsWith('enso-') ? data.id.slice(5) : data.id;
-            router.put(`/sop/cases/groups/${nid}`, payload, { preserveScroll: true });
-        }
+        const nid = data.id.startsWith('enso-') ? data.id.slice(5) : data.id;
+        router.put(`/sop/cases/groups/${nid}`, payload, { preserveScroll: true });
     };
 
     const loadUsers    = async (q: string): Promise<AsyncOption[]> => (await fetch(`/api/users/search?q=${encodeURIComponent(q)}`)).json();
@@ -131,7 +111,8 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
                             placeholder="Buscar grupo..." variant="compact" />
                     }
                     actions={
-                        <Button variant="primary" icon={<Plus size={16} />} iconPosition="left" onClick={handleNewGroup}>
+                        <Button variant="primary" icon={<Plus size={16} />} iconPosition="left"
+                            onClick={() => router.get('/sop/cases/groups/create')}>
                             Nuevo grupo
                         </Button>
                     }

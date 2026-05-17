@@ -21,11 +21,10 @@ interface GroupsTableProps {
     groups: GroupData[];
     role: 'admin' | 'edu' | 'sop';
     onEdit?: (id: string) => void;
-    onDelete?: (id: string) => void;
     onView?: (id: string) => void;
 }
 
-export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, onDelete, onView }) => {
+export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, onView }) => {
     const isAdmin = role === 'admin';
 
     return (
@@ -115,20 +114,12 @@ export const GroupsTable: React.FC<GroupsTableProps> = ({ groups, role, onEdit, 
                         <TableCell>
                             <div className="flex items-center justify-end gap-2">
                                 {isAdmin ? (
-                                    <>
                                         <Button
                                             variant="icon-only"
                                             icon={<Pencil size={16} />}
                                             aria-label="Editar"
                                             onClick={() => onEdit?.(group.id)}
                                         />
-                                        <Button
-                                            variant="danger-icon-rounded"
-                                            icon={<Trash2 size={16} />}
-                                            aria-label="Eliminar"
-                                            onClick={() => onDelete?.(group.id)}
-                                        />
-                                    </>
                                 ) : (
                                     <Button
                                         variant="icon-only"

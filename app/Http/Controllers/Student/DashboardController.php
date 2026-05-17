@@ -45,6 +45,8 @@ class DashboardController extends Controller
                 'id'             => (string) $cg->id,
                 'slug'           => $cg->game->slug,
                 'name'           => $cg->game->name,
+                'icon'           => $cg->game->icon,
+                'color'          => $cg->game->color,
                 'collectionName' => $cg->collection->name,
                 'gamePath'       => $cg->game->path,
                 'dueLabel'       => $cg->collection->due_date
@@ -66,36 +68,20 @@ class DashboardController extends Controller
             ->limit(20)
             ->get();
 
-        $now = now();
-
         $toEntry = fn($session) => [
             'id'            => (string) $session->id,
             'gameName'      => $session->collectionGame->game->name ?? '—',
             'subtitle'      => $session->played_at?->isoFormat('DD MMM'),
-            'points'        => max(0, 100 - (($session->data['numErrors'] ?? 0) * 10)),
-            'pointsVariant' => match (true) {
-                ($session->data['numErrors'] ?? 0) === 0 => 'complete',
-                ($session->data['numErrors'] ?? 0) < 5   => 'partial',
-                default                                   => 'incomplete',
-            },
+            'xp'            => (int) $session->xp,
             'dotColor' => '#5D44A6',
         ];
-
-        $weekActivity  = $recentSessions
-            ->filter(fn($s) => $s->played_at?->gte($now->copy()->subWeek()))
-            ->map($toEntry)
-            ->values();
-
-        $monthActivity = $recentSessions
-            ->filter(fn($s) => $s->played_at?->gte($now->copy()->subMonth()))
-            ->map($toEntry)
-            ->values();
 
         // ── 6. Próximas citas ─────────────────────────────────────────────────────
         $upcomingSessions = EnsoAppointment::whereHas(
             'attendees',
             fn($q) => $q->where('user_id', $student->id)
         )
+            ->where('status', 'approved')
             ->where('start_time', '>=', now())
             ->where('start_time', '<=', now()->addDays(14))
             ->orderBy('start_time')
@@ -112,8 +98,7 @@ class DashboardController extends Controller
             'studentName'      => $student->fullName(),
             'todayMood'        => $student->todayMood()->value('mood'),
             'pendingGames'     => $pending,
-            'weekActivity'     => $weekActivity,
-            'monthActivity'    => $monthActivity,
+            'activities'     => $recentSessions->map($toEntry),
             'upcomingSessions' => $upcomingSessions,
         ]);
     }

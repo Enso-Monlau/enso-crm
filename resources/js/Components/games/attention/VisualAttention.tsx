@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Badge } from '../../ui/Badge';
-import { Timer, Target, Repeat, Eye } from 'lucide-react';
+import { Timer, Target, Repeat, Eye, Trophy } from 'lucide-react';
 import { VisualAttentionResult } from '../../../../schemas/gameSchemas';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -304,7 +304,8 @@ export const VisualAttention: React.FC<VisualAttentionProps> = ({ onGameComplete
         <div className="text-center space-y-2">
           <h2 className="text-2xl font-bold text-text-main font-sans">Atención Selectiva Visual</h2>
           <p className="text-text-body text-sm font-sans">
-            Pulsa el botón (o la barra espaciadora) <strong>solo</strong> cuando aparezca un{' '}
+            Aparecerán figuras de colores una a una. Pulsa el botón (o la barra espaciadora){' '}
+            <strong>solo</strong> cuando veas un{' '}
             <span className="font-semibold text-blue-500">círculo azul</span>.
             Ignora todas las demás figuras.
           </p>
@@ -313,7 +314,7 @@ export const VisualAttention: React.FC<VisualAttentionProps> = ({ onGameComplete
         {/* Target preview */}
         <div className="flex flex-col items-center gap-2">
           <span className="text-xs text-text-muted uppercase tracking-widest font-sans font-medium">
-            Estímulo objetivo
+            Tu objetivo
           </span>
           <div className="p-4 bg-brand-surface rounded-2xl border-2 border-brand-primary/30">
             <ShapeSVG shape="circle" color="#3b82f6" size={72} />
@@ -325,7 +326,7 @@ export const VisualAttention: React.FC<VisualAttentionProps> = ({ onGameComplete
         <div className="flex gap-4 flex-wrap justify-center">
           <Card className="items-center text-center min-w-36">
             <Repeat className="w-7 h-7 text-brand-primary" />
-            <span className="text-xs text-text-muted uppercase tracking-wide font-medium font-sans">Estímulos</span>
+            <span className="text-xs text-text-muted uppercase tracking-wide font-medium font-sans">Figuras</span>
             <span className="text-2xl font-bold text-brand-primary font-sans">{TOTAL_ROUNDS}</span>
           </Card>
           <Card className="items-center text-center min-w-36">
@@ -352,7 +353,7 @@ export const VisualAttention: React.FC<VisualAttentionProps> = ({ onGameComplete
   if (fase === 'fin') {
     return (
       <div className="flex flex-col items-center justify-center gap-4 min-h-96 p-6">
-        <span className="text-5xl">🎯</span>
+        <Trophy className="w-14 h-14 text-brand-primary" />
         <h2 className="text-xl font-bold text-text-main font-sans">¡Juego completado!</h2>
         <p className="text-text-muted text-sm font-sans">Procesando resultados…</p>
       </div>
@@ -369,21 +370,21 @@ export const VisualAttention: React.FC<VisualAttentionProps> = ({ onGameComplete
       {/* Header */}
       <div className="flex justify-between items-center">
         <Badge
-          label={`Estímulo ${rondaActual + 1} / ${TOTAL_ROUNDS}`}
+          label={`Figura ${rondaActual + 1} / ${TOTAL_ROUNDS}`}
           variant="blue"
           withDot={false}
           className="h-7 px-3 text-sm font-semibold"
         />
         <div className="flex gap-2">
           <Badge
-            label={`✓ ${aciertos}`}
+            label={`${aciertos} correctas`}
             variant="green"
             withDot={false}
             className="h-7 px-3 text-sm font-semibold"
           />
           {comisiones > 0 && (
             <Badge
-              label={`✗ ${comisiones}`}
+              label={`${comisiones} errores`}
               variant="red"
               withDot={false}
               className="h-7 px-3 text-sm font-semibold"
@@ -436,7 +437,7 @@ export const VisualAttention: React.FC<VisualAttentionProps> = ({ onGameComplete
                 feedback === 'correcto' ? 'text-state-success' : 'text-state-error',
               ].join(' ')}
             >
-              {feedback === 'correcto' ? '¡Correcto!' : 'Distractor'}
+              {feedback === 'correcto' ? '¡Correcto!' : 'Era un distractor'}
             </span>
           )}
 
@@ -459,11 +460,11 @@ export const VisualAttention: React.FC<VisualAttentionProps> = ({ onGameComplete
           className="min-w-48 h-14 text-base"
           icon={<Eye className="w-5 h-5" />}
         >
-          ¡Es el objetivo!
+          ¡Es el círculo azul!
         </Button>
       </div>
 
-      {/* Live stats (pequeñas) */}
+      {/* Live stats */}
       <div className="flex justify-center gap-4 pt-1">
         <span className="text-xs text-text-muted font-sans">
           Omisiones: <span className="font-semibold text-state-warning">{omisiones}</span>

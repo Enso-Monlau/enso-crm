@@ -102,9 +102,9 @@ const StopSignalTrialSchema = z.object({
 });
 
 const StopSignalDetailSchema = z.object({
-   gameType:     z.literal('stopsignal'),
-  totalTrials:  z.number().int().min(0),
-  totalAnswers: z.number().int().min(0),
+  gameType:        z.literal('stopsignal'),
+  totalTrials:     z.number().int().min(0),
+  totalAnswers:    z.number().int().min(0),
   goTrials:        z.number().int().min(0),
   stopTrials:      z.number().int().min(0),
   correctAnswers:  z.number().int().min(0),
@@ -425,25 +425,19 @@ export type MelodicSequenceResult = z.infer<typeof MelodicSequenceResultSchema>;
 // ─────────────────────────────────────────────────────────────────────────────
 
 // RhythmMemory
-const RhythmAttemptSchema = z.object({
-  id:           z.string(),
-  expectedTime: z.number().min(0),
-  actualTime:   z.number().min(0),
-  offset:       z.number(),
-});
-
 const RhythmMemoryTrialSchema = z.object({
-  round:     z.number().int().min(0),
-  success:   z.boolean(),
-  avgOffset: z.number(),
-  attempts:  z.array(RhythmAttemptSchema),
+  ronda:           z.number().int().min(1),
+  patronBPM:       z.array(z.number()),
+  golpesEsperados: z.number().int().min(0),
+  golpesDados:     z.number().int().min(0),
+  desfases:        z.array(z.number()),
+  erroresRitmo:    z.number().int().min(0),
+  latenciaInicio:  z.number(),
+  precision:       z.number().min(0).max(100),
 });
 
 const RhythmMemoryDetailSchema = z.object({
   gameType:            z.literal('rhythmMemory'),
-  totalRounds:         z.number().int().min(0),
-  completedRounds:     z.number().int().min(0),
-  avgPrecision:        z.number(),
   totalAnswers:        z.number().int().min(0),
   correctAnswers:      z.number().int().min(0),
   accuracy:            z.number().min(0).max(100),
@@ -504,7 +498,7 @@ const LogicalSequencesTrialSchema = z.object({
   response:     z.unknown(),
   correct:      z.boolean(),
   responseTime: z.number().min(0),
-  attempts:     z.number().int().min(1).optional(),
+  attempts:     z.number().int().min(0).optional(),
   abandoned:    z.boolean().optional(),
 });
 
@@ -707,9 +701,9 @@ const VisualSearchDetailSchema = z.object({
   gameType:            z.literal('visualsearch'),
   gameId:              z.string().uuid(),
   totalTrials:         z.number().int().min(0),
-  totalAnswers:        z.number().int().min(0), // ← añadir
+  totalAnswers:        z.number().int().min(0),
   correctAnswers:      z.number().int().min(0),
-  accuracy:            z.number().min(0).max(1),
+  accuracy:            z.number().min(0).max(1),   // 0–1
   averageResponseTime: z.number().min(0),
   fatigueIndex:        z.number().nullable(),
   detailedResults:     z.array(VisualSearchTrialSchema).min(1),
@@ -724,10 +718,10 @@ export type VisualSearchResult = z.infer<typeof VisualSearchResultSchema>;
 // Union discriminada para validar cualquier resultado sin saber el juego de antemano
 // ─────────────────────────────────────────────────────────────────────────────
 
-// export const AnyGameResultSchema = z.discriminatedUnion('gameType', [
-//   // Se discrimina por el campo gameType dentro del primer elemento de detail.
-//   // Para usarlo: AnyGameDetailSchema.parse(result.detail[0])
-// ]).or(z.unknown()); // fallback permisivo si se añaden juegos nuevos
+//export const AnyGameResultSchema = z.discriminatedUnion('gameType', [
+//  // Se discrimina por el campo gameType dentro del primer elemento de detail.
+//  // Para usarlo: AnyGameDetailSchema.parse(result.detail[0])
+//]).or(z.unknown()); // fallback permisivo si se añaden juegos nuevos
 
 /**
  * Valida el objeto detail[0] de cualquier juego.
@@ -740,7 +734,6 @@ export const AnyGameDetailSchema = z.discriminatedUnion('gameType', [
   SustainedAttentionDetailSchema,
   VisualAttentionDetailSchema,
   FonologiaDetailSchema,
-  KnownWordsDetailSchema,
   LexicalDecisionDetailSchema,
   WordsBoxDetailSchema,
   ReverseSequenceDetailSchema,

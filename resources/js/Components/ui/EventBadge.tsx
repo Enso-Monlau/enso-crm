@@ -1,7 +1,7 @@
 import React from 'react';
-import { CalendarClock, BookOpen } from 'lucide-react';
+import { CalendarClock, BookOpen, TriangleAlert, Clock } from 'lucide-react';
 
-export type EventTheme = 'brand' | 'fp' | 'eso' | 'gray';
+export type EventTheme = 'brand' | 'fp' | 'eso' | 'gray' | 'warning' | 'pending';
 
 interface EventBadgeProps {
   time?: string;
@@ -22,15 +22,19 @@ export const EventBadge: React.FC<EventBadgeProps> = ({
 }) => {
 
   const themeStyles: Record<EventTheme, string> = {
-    brand: 'bg-brand-surface border-brand-primary text-brand-primary',
-    fp:    'bg-fp-surface border-fp-primary text-fp-primary',
-    eso:   'bg-eso-surface border-eso-primary text-eso-primary',
-    gray:  'bg-bg-app border-text-muted text-text-body',
+    brand:   'bg-brand-surface   border-brand-primary   text-brand-primary',
+    fp:      'bg-fp-surface      border-fp-primary      text-fp-primary',
+    eso:     'bg-eso-surface     border-eso-primary     text-eso-primary',
+    gray:    'bg-bg-app          border-text-muted      text-text-body',
+    warning: 'bg-state-warning-subtle border-state-warning text-state-warning',
+    pending: 'bg-state-warning-subtle/60 border-state-warning/50 text-state-warning',
   };
 
   const icon =
-    type === 'appointment' ? <CalendarClock size={10} className="shrink-0 opacity-70" /> :
-    type === 'collection'  ? <BookOpen      size={10} className="shrink-0 opacity-70" /> :
+    theme === 'warning'         ? <TriangleAlert size={10} className="shrink-0 opacity-90" /> :
+    theme === 'pending'         ? <Clock         size={10} className="shrink-0 opacity-70" /> :
+    type  === 'appointment'     ? <CalendarClock size={10} className="shrink-0 opacity-70" /> :
+    type  === 'collection'      ? <BookOpen      size={10} className="shrink-0 opacity-70" /> :
     null;
 
   return (

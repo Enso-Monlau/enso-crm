@@ -123,6 +123,7 @@ function paginationMeta($paginator): array {
 | `EnsoCollectionGame` | `enso_collections_games` |
 | `EnsoGameSession` | `enso_games_sessions` |
 | `EnsoSopTracking` | `enso_sop_tracking` |
+| `EnsoAdminRequest` | `enso_admin_requests` |
 | `EnsoMessage` | `enso_messages` |
 | `EnsoAppointment` | `enso_appointments` |
 | `EnsoFile` | `enso_files` |
@@ -190,15 +191,45 @@ return redirect('/login');
 ## 4. Admin — middleware: `['auth', 'role:admin']`
 
 ### `GET /admin/dashboard` → `Admin\DashboardController@index()`
+
+KPIs reales + panel de solicitudes recibidas de SOP y Teachers.
+
 ```php
 return Inertia::render('Admin/Dashboard', [
-    'totalUsers'   => EnsoUser::whereNull('deleted_at')->count(),
-    'totalGames'   => EnsoGame::count(),
-    'activeAlerts' => 0, // TODO: cuando exista enso_student_metrics → count risk_level = 'high'
-    'systemStatus' => 'ok',
-    'logs'         => [], // TODO: leer últimas 20 entradas del log de Laravel o tabla de auditoría
+    'stats' => [
+        'students' => (int) ($usersByRole['student'] ?? 0),
+        'teachers' => (int) ($usersByRole['teacher'] ?? 0),
+        'sops'     => (int) ($usersByRole['sop']     ?? 0),
+        'tutors'   => (int) ($usersByRole['tutor']   ?? 0),
+    ],
+    'openSopCases'         => EnsoSupportRequest::whereIn('status', ['pending_tutor', 'approved'])->count(),
+    'pendingAppointments'  => EnsoAppointment::where('status', 'pending_tutor')->count(),
+    'pendingAdminRequests' => EnsoAdminRequest::where('status', 'pending')->count(),
+    'adminRequests'        => [...], // últimas 20, con sender info
 ]);
 ```
+
+### `POST /api/admin-requests` → `Api\AdminRequestsController@store()`
+
+Cualquier usuario autenticado puede enviar. Body: `{ type, subject, body }`. Tipos válidos: `suggestion | create_user | modify_role | other`.
+
+### `PATCH /api/admin-requests/{id}/status` → `Api\AdminRequestsController@updateStatus()`
+
+Solo admin. Body: `{ status: 'resolved' | 'dismissed' }`.
+
+---
+
+### Tabla `enso_admin_requests`
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `id` | bigint PK | |
+| `sender_id` | FK `enso_users` | Usuario que envía la solicitud |
+| `type` | `suggestion` \| `create_user` \| `modify_role` \| `other` | Tipo |
+| `subject` | varchar(200) | Asunto |
+| `body` | text | Descripción detallada |
+| `status` | `pending` \| `resolved` \| `dismissed` | Estado (default: pending) |
+| `created_at`, `updated_at` | timestamps | |
 
 ---
 
@@ -551,22 +582,30 @@ Tags CRUD (llamados desde la página de Settings vía fetch o Inertia):
 ## 5. SOP — middleware: `['auth', 'role:sop']`
 
 ### `GET /sop/dashboard` → `Sop\DashboardController@index()`
-```php
-// Alumnos con nivel de riesgo alto
-// TODO: cuando exista enso_student_metrics, hacer JOIN
-// Por ahora devolver array vacío
-$riskAlerts = []; // EnsoUser::whereHas('metrics', fn($q) => $q->where('risk_level','high'))->limit(20)->get()
 
+Panel principal: **casos SOP activos** (solicitudes de chat `pending_tutor` + `approved`), ordenadas por actividad reciente.
+
+```php
 return Inertia::render('Sop/Dashboard', [
-    'riskAlerts' => collect($riskAlerts)->map(fn($u) => [
-        'id'    => $u->id,
-        'name'  => $u->fullName(),
-        'email' => $u->email,
-        'level' => 'error',  // TODO: desde metrics.risk_level → mapear a 'error'|'warning'|'success'
-        'href'  => "/sop/students/{$u->id}",
-    ]),
+    'activeCases' => EnsoSupportRequest::with(['student', 'latestMessage'])
+        ->whereIn('status', ['pending_tutor', 'approved'])
+        ->orderByDesc('updated_at')
+        ->limit(10)
+        ->get()
+        ->map(fn($r) => [
+            'id'            => (string) $r->id,
+            'studentName'   => $r->student?->fullName(),
+            'studentEmail'  => $r->student?->email,
+            'status'        => $r->status,
+            'lastMessage'   => $r->latestMessage?->content ?? 'Sin mensajes',
+            'lastMessageAt' => ...,
+            'href'          => '/sop/chat/' . $r->id,
+        ]),
 ]);
 ```
+
+Quick actions funcionales: Chat de orientación, Nuevo seguimiento, Agendar cita, Ver alumnado, Informes.
+Formulario inferior: **AdminRequestForm** (solicitud al administrador con selector de tipo).
 
 ---
 
@@ -740,28 +779,23 @@ return Inertia::render('Sop/Chat', [
 ## 6. Teacher — middleware: `['auth', 'role:teacher']`
 
 ### `GET /teacher/dashboard` → `Teacher\DashboardController@index()`
+
+Panel principal: **alumnos con colecciones pendientes** — para cada alumno de los grupos del teacher, calcula cuántos juegos de colección no ha completado y el % de progreso.
+
 ```php
-// Alumnos de los grupos del teacher con sus niveles de alerta
-$teacherGroups = EnsoGroup::whereHas('members', fn($q) => $q->where('user_id', Auth::id()))->pluck('id');
-
-$students = EnsoUser::query()
-    ->whereHas('groups', fn($q) => $q->whereIn('enso_group_id', $teacherGroups))
-    ->whereHas('activeRoleAssignation.role', fn($q) => $q->where('name', 'student'))
-    ->whereNull('deleted_at')
-    ->limit(30)
-    ->get();
-
+// Lógica:
+// 1. managedGroups() con 'ensoUsers' + 'collections.collectionGames' eager loaded
+// 2. Por cada alumno → collectionGameIds de sus grupos
+// 3. EnsoGameSession::where(student_id)->whereIn(collection_game_id)->distinct → playedCount
+// 4. pending = total - played; solo se devuelven alumnos con pending > 0
+// 5. Ordenados por pending desc, max 15
 return Inertia::render('Teacher/Dashboard', [
-    'todayStudents' => $students->map(fn($u) => [
-        'id'    => $u->id,
-        'name'  => $u->fullName(),
-        'email' => $u->email,
-        'group' => $u->primaryGroup()?->name ?? '—',
-        'level' => 'success',   // TODO: desde enso_student_metrics.risk_level
-        'href'  => "/teacher/students/{$u->id}",
-    ]),
+    'pendingStudents' => [...], // [{ id, name, group, pending, total, completionPct, href }]
 ]);
 ```
+
+Quick actions funcionales: Mis clases (`/teacher/classes`), Mis alumnos (`/teacher/students`), Colecciones (`/teacher/collections`), Mensajes.
+Formulario inferior: **AdminRequestForm**.
 
 ---
 
