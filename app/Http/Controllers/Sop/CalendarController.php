@@ -61,6 +61,9 @@ class CalendarController extends Controller
                         'theme'           => $theme,
                         'status'          => $a->status,
                         'rejectedByTutor' => $rejectedByTutor,
+                        'isOnline'        => (bool) $a->is_online,
+                        'location'        => $a->location,
+                        'meetingLink'     => $a->meeting_link,
                         'time'            => Carbon::parse($a->start_time)->format('H:i'),
                         'startDate'       => Carbon::parse($a->start_time)->format('Y-m-d'),
                         'startTime'       => Carbon::parse($a->start_time)->format('H:i'),
@@ -107,12 +110,15 @@ class CalendarController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'title' => 'required|string|max:255',
-            'startDate' => 'required|date',
-            'startTime' => 'required',
-            'endDate' => 'required|date|after_or_equal:startDate',
-            'endTime' => 'required|after_or_equal:startTime',
-            'attendees' => 'nullable|array',
+            'title'       => 'required|string|max:255',
+            'startDate'   => 'required|date',
+            'startTime'   => 'required',
+            'endDate'     => 'required|date|after_or_equal:startDate',
+            'endTime'     => 'required|after_or_equal:startTime',
+            'attendees'   => 'nullable|array',
+            'isOnline'    => 'boolean',
+            'location'    => 'nullable|string|max:255',
+            'meetingLink' => 'nullable|url|max:500',
         ]);
 
         $start_time = Carbon::parse($data['startDate'] . ' ' . $data['startTime']);
@@ -120,11 +126,10 @@ class CalendarController extends Controller
 
         DB::transaction(function () use ($data, $start_time, $end_time) {
             $attendeeIds = collect($data['attendees'] ?? [])
-                ->map(fn($u) => is_array($u) ? $u['id'] : $u)
+                ->map(fn($u) => \is_array($u) ? $u['id'] : $u)
                 ->filter()
                 ->values();
 
-            // Si algún asistente es alumno, la sesión requiere aprobación del tutor
             $studentId = null;
             if ($attendeeIds->isNotEmpty()) {
                 $studentId = EnsoUser::whereIn('id', $attendeeIds)
@@ -136,12 +141,15 @@ class CalendarController extends Controller
             $needsTutorApproval = $studentId && $this->studentHasTutor($studentId);
 
             $appointment = EnsoAppointment::create([
-                'title'      => $data['title'],
-                'start_time' => $start_time,
-                'end_time'   => $end_time,
-                'student_id' => $studentId,
-                'sop_id'     => $studentId ? Auth::id() : null,
-                'status'     => $needsTutorApproval ? 'pending_tutor' : 'approved',
+                'title'        => $data['title'],
+                'start_time'   => $start_time,
+                'end_time'     => $end_time,
+                'is_online'    => $data['isOnline'] ?? false,
+                'location'     => ($data['isOnline'] ?? false) ? null : ($data['location'] ?? null),
+                'meeting_link' => ($data['isOnline'] ?? false) ? ($data['meetingLink'] ?? null) : null,
+                'student_id'   => $studentId,
+                'sop_id'       => $studentId ? Auth::id() : null,
+                'status'       => $needsTutorApproval ? 'pending_tutor' : 'approved',
             ]);
 
             if ($attendeeIds->isNotEmpty()) {
@@ -155,12 +163,15 @@ class CalendarController extends Controller
     public function update(Request $request, $id)
     {
         $data = $request->validate([
-            'title' => 'required|string|max:255',
-            'startDate' => 'required|date',
-            'startTime' => 'required',
-            'endDate' => 'required|date|after_or_equal:startDate',
-            'endTime' => 'required|after_or_equal:startTime',
-            'attendees' => 'nullable|array',
+            'title'       => 'required|string|max:255',
+            'startDate'   => 'required|date',
+            'startTime'   => 'required',
+            'endDate'     => 'required|date|after_or_equal:startDate',
+            'endTime'     => 'required|after_or_equal:startTime',
+            'attendees'   => 'nullable|array',
+            'isOnline'    => 'boolean',
+            'location'    => 'nullable|string|max:255',
+            'meetingLink' => 'nullable|url|max:500',
         ]);
 
         $start_time = Carbon::parse($data['startDate'] . ' ' . $data['startTime']);
@@ -170,11 +181,10 @@ class CalendarController extends Controller
             $appointment = EnsoAppointment::findOrFail($id);
 
             $attendeeIds = collect($data['attendees'] ?? [])
-                ->map(fn($u) => is_array($u) ? $u['id'] : $u)
+                ->map(fn($u) => \is_array($u) ? $u['id'] : $u)
                 ->filter()
                 ->values();
 
-            // Detectar si hay un alumno entre los asistentes
             $newStudentId = null;
             if ($attendeeIds->isNotEmpty()) {
                 $newStudentId = EnsoUser::whereIn('id', $attendeeIds)
@@ -183,7 +193,6 @@ class CalendarController extends Controller
                     ?->id;
             }
 
-            // Si el alumno ha cambiado, resetear el flujo de aprobación
             $statusFields = [];
             if ($newStudentId !== $appointment->student_id) {
                 $needsTutorApproval = $newStudentId && $this->studentHasTutor($newStudentId);
@@ -194,10 +203,15 @@ class CalendarController extends Controller
                 ];
             }
 
+            $isOnline = $data['isOnline'] ?? false;
+
             $appointment->update([
-                'title'      => $data['title'],
-                'start_time' => $start_time,
-                'end_time'   => $end_time,
+                'title'        => $data['title'],
+                'start_time'   => $start_time,
+                'end_time'     => $end_time,
+                'is_online'    => $isOnline,
+                'location'     => $isOnline ? null : ($data['location'] ?? null),
+                'meeting_link' => $isOnline ? ($data['meetingLink'] ?? null) : null,
                 ...$statusFields,
             ]);
 

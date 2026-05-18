@@ -24,6 +24,7 @@ use App\Http\Controllers\Teacher\CollectionsController as TeacherCollectionsCont
 use App\Http\Controllers\Teacher\GamesController as TeacherGamesController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\MicrosoftAuthController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Admin\GroupsController;
 use App\Http\Controllers\Admin\RolesController;
 use App\Http\Controllers\Admin\UsersController as UsersController;
@@ -85,6 +86,9 @@ Route::middleware('auth')->group(function () {
     })->name('dashboard');
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
 
     Route::get('/files/tracking/{fileId}', function (string $fileId) {
         $file     = EnsoFile::where('table_name', 'enso_sop_tracking')->findOrFail($fileId);

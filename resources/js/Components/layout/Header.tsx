@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { Link, router, usePage } from "@inertiajs/react";
 import {
     Menu, Bell, Rocket, Heart, LogOut,
-    CircleHelp, ChevronDown, UserCircle, CalendarClock,
+    CircleHelp, ChevronDown, UserCircle, CalendarClock, User,
 } from "lucide-react";
 import { PageProps, UpcomingNotification, ActionNotification, TutorStudent } from "../../types";
 import { Logo } from "../ui/Logo";
@@ -160,6 +160,13 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 <p className="text-xs text-text-muted truncate">{user?.email}</p>
             </div>
             <div className="py-1">
+                <Link
+                    href="/profile"
+                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-text-body hover:bg-bg-app transition-colors text-left"
+                >
+                    <User size={16} className="text-text-muted" />
+                    Mi perfil
+                </Link>
                 <Link
                     href="/logout"
                     method="post"

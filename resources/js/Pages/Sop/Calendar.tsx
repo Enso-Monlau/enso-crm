@@ -68,12 +68,15 @@ export default function Calendar({ days, currentDateLabel, currentMonth, current
 
     const handleDayClick = (date: string) => {
         setSelectedAppointment({
-            title: '',
-            startDate: date,
-            startTime: '09:00',
-            endDate: date,
-            endTime: '10:00',
-            attendees: [],
+            title:       '',
+            startDate:   date,
+            startTime:   '09:00',
+            endDate:     date,
+            endTime:     '10:00',
+            attendees:   [],
+            isOnline:    false,
+            location:    '',
+            meetingLink: '',
         });
         setSlideOverOpen(true);
     };
@@ -88,6 +91,9 @@ export default function Calendar({ days, currentDateLabel, currentMonth, current
             endDate:         event.endDate        ?? '',
             endTime:         event.endTime        ?? '',
             attendees:       event.attendees      ?? [],
+            isOnline:        event.isOnline       ?? false,
+            location:        event.location       ?? '',
+            meetingLink:     event.meetingLink    ?? '',
             status:          event.status         as AppointmentSlideOverData['status'],
             rejectedByTutor: event.rejectedByTutor,
         });
