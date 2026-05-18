@@ -373,8 +373,8 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                             size="sm"
                             className="bg-brand-surface text-brand-primary group-hover:scale-105 transition-transform"
                         />
-                        <p className="text-text-main text-sm">
-                            Hola, <span className="font-bold">{user?.name}</span>
+                        <p className="text-text-main text-sm text-end">
+                            Hola, <span className="font-bold">{user?.name}</span><br></br>
                             <span>{user?.email}</span>
                         </p>
                     </button>
