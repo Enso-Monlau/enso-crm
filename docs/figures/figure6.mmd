@@ -1,0 +1,50 @@
+flowchart TD
+    classDef actor fill:#f1f5f9,stroke:#94a3b8,color:#1e293b
+    classDef step  fill:#dbeafe,stroke:#3b82f6,color:#1e40af
+    classDef db    fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef dec   fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef game  fill:#fce7f3,stroke:#db2777,color:#831843
+    classDef alert fill:#fff7ed,stroke:#ea580c,color:#7c2d12
+
+    subgraph CFG ["SOP — Configuración de colecciones"]
+        direction TB
+        SOP(["SOP"]):::actor
+        COL["Crea colección (enso_collections)\nAñade juegos con parámetros por juego:\nmin_errors · max_errors\nmin_time · max_time\nrisk_rules (JSON)"]:::db
+        ASG["Asigna colección a:\ngrupos Enso (enso_collections_groups)\nalumnos individuales (enso_users_collections)"]:::db
+    end
+
+    subgraph DASH ["Alumno — Dashboard"]
+        direction TB
+        STU(["Alumno"]):::actor
+        CTRL["Student/DashboardController::index()\nCalcula pendingGames:\njuegos asignados − EnsoGameSessions completadas"]:::step
+        CARDS["GameCards en Student/Dashboard\nListado de juegos pendientes"]:::step
+    end
+
+    subgraph PLAY_BOX ["Reproductor — Play.tsx"]
+        direction TB
+        PLAY["Play.tsx — pantalla completa"]:::game
+        REG{"slug registrado\nen registry.tsx?"}:::dec
+        NAT["Modo React nativo\nRenderiza componente React\nGameComponentProps\nonGameComplete(numErrors, duration, detail)"]:::game
+        IFR["Modo iframe\ngamePath cargado en iframe\nwindow.addEventListener('message')\n{ type: 'enso:game:result', numErrors, duration }"]:::game
+    end
+
+    subgraph SAVE ["Guardado y evaluación automática"]
+        direction TB
+        POST["POST /student/game/{collectionGameId}/result\nStudent/GamesController::result()"]:::step
+        SES["Crea EnsoGameSession\ncollection_game_id · student_id\nnum_errors · duration · played_at\nis_valid = true (por defecto)"]:::db
+        EVAL{"Valores dentro\nde algún rango\nde risk_rules?"}:::dec
+        ALT["Genera alerta automática\nlevel: low | medium | high"]:::alert
+        NALT["Sin alerta"]:::db
+        SOPD["Alerta visible en Sop/Dashboard\n\nSOP puede invalidar sesiones\nmediante toggle is_valid\ndesde StudentReport"]:::alert
+    end
+
+    SOP --> COL --> ASG
+    ASG -->|"Alumno accede al CRM"| STU
+    STU --> CTRL --> CARDS
+    CARDS -->|"Pulsa Jugar"| PLAY
+    PLAY --> REG
+    REG -->|"Sí"| NAT --> POST
+    REG -->|"No / juego externo"| IFR --> POST
+    POST --> SES --> EVAL
+    EVAL -->|"Sí"| ALT --> SOPD
+    EVAL -->|"No"| NALT

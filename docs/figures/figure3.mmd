@@ -1,4 +1,4 @@
-flowchart LR
+flowchart TD
     classDef external fill:#f1f5f9,stroke:#94a3b8,color:#1e293b
     classDef service  fill:#dbeafe,stroke:#3b82f6,color:#1e40af
     classDef data     fill:#dcfce7,stroke:#16a34a,color:#14532d
@@ -10,42 +10,41 @@ flowchart LR
 
     %% ── Contenedores Docker ────────────────────────────────────────────────────
     subgraph DOCKER ["Docker Compose — red: laravel"]
-        direction LR
+        direction TB
 
         subgraph NGX ["nginx"]
-            direction TB
-            NGX_SVC["nginx:alpine<br/>Proxy inverso"]:::service
+            direction LR
             NGX_P(["8000 : 80"]):::port
+            NGX_SVC["nginx:alpine<br/>Proxy inverso"]:::service
         end
 
         subgraph APP ["app"]
-            direction TB
-            APP_SVC["PHP 8.4-FPM<br/>Laravel (Inertia, Artisan)"]:::service
+            direction LR
             APP_P(["interno : 9000<br/>FastCGI"]):::port
+            APP_SVC["PHP 8.4-FPM<br/>Laravel (Inertia, Artisan)"]:::service
         end
 
         subgraph QUEUE ["queue"]
-            direction TB
             QUEUE_SVC["PHP 8.4-FPM<br/>php artisan queue:work"]:::service
         end
 
         subgraph RVB ["reverb"]
-            direction TB
-            RVB_SVC["Laravel Reverb<br/>php artisan reverb:start"]:::service
+            direction LR
             RVB_P(["8080 : 8080<br/>WebSocket"]):::port
+            RVB_SVC["Laravel Reverb<br/>php artisan reverb:start"]:::service
         end
 
         subgraph PG ["postgres"]
-            direction TB
-            PG_SVC["PostgreSQL 16"]:::data
+            direction LR
             PG_P(["5433 : 5432"]):::port
+            PG_SVC["PostgreSQL 16"]:::data
             VOL_PG[("postgres_data<br/>volumen persistente")]:::volume
         end
 
         subgraph N8N ["n8n"]
-            direction TB
-            N8N_SVC["n8nio/n8n:latest<br/>Automatización SMTP"]:::service
+            direction LR
             N8N_P(["5678 : 5678"]):::port
+            N8N_SVC["n8nio/n8n:latest<br/>Automatización SMTP"]:::service
             VOL_N8N[("n8n_data<br/>volumen persistente")]:::volume
         end
     end

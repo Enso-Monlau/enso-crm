@@ -1,0 +1,85 @@
+flowchart TD
+    classDef actor   fill:#f1f5f9,stroke:#94a3b8,color:#1e293b
+    classDef step    fill:#dbeafe,stroke:#3b82f6,color:#1e40af
+    classDef ws      fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef dec     fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef status  fill:#fce7f3,stroke:#db2777,color:#831843
+    classDef blocked fill:#fee2e2,stroke:#ef4444,color:#7f1d1d
+    classDef notif   fill:#fff7ed,stroke:#ea580c,color:#7c2d12
+
+    subgraph CHAT ["① Flujo de chat de apoyo psicológico"]
+        direction TB
+        STU(["Alumno — MySpace"]):::actor
+        C_AGE{"¿El alumno\nes menor de edad?"}:::dec
+
+        C_MIN_TUT{"¿Tiene tutor\nlegal asignado?"}:::dec
+        C_ADU_TUT{"¿Tiene tutor\nlegal asignado?"}:::dec
+
+        C_BLOCK["BLOQUEADO\nNoTutorScreen en MySpace\nbackend: abort 422"]:::blocked
+
+        C_PEND["POST /student/support-request\nstatus = 'pending_tutor'"]:::step
+        C_AUTO["POST /student/support-request\nstatus = 'approved' (directo)\nsin paso de aprobación"]:::step
+
+        WS1[["broadcast SupportRequestUpdated\n→ private-sop.inbox"]]:::ws
+        SOPV["SOP ve solicitud en Sop/Chat\nen tiempo real"]:::notif
+
+        TUT(["Tutor — Dashboard\n(solo flujo con tutor)"]):::actor
+        C_DEC{"¿Aprueba\no rechaza?"}:::dec
+        C_APR["POST /family/chat-requests/{id}/approve\nstatus = 'approved'"]:::step
+        C_REJ["POST /family/chat-requests/{id}/reject\nstatus = 'rejected'"]:::step
+        WS2[["broadcast SupportRequestUpdated\n→ private-sop.inbox\n→ private-notifications.user.{studentId}"]]:::ws
+
+        C_ACTIVE["Chat activo · private-chat.{id}\nMensajes: ChatMessageSent\nTutor notificado: StudentSentMessage"]:::status
+        C_CLOSE["Cierre por SOP o alumno\nstatus = 'closed'"]:::step
+    end
+
+    subgraph APPT ["② Flujo paralelo — Citas (Calendario SOP)"]
+        direction TB
+        SOPC(["SOP — Sop/Calendar"]):::actor
+        CAPT["SOP crea cita con alumno\nEnsoAppointment\ntitle · start_time · end_time\nlocation · observations · outlook_event_id"]:::step
+
+        A_AGE{"¿El alumno\nes menor de edad?"}:::dec
+        A_MIN_TUT{"¿Tiene tutor\nlegal asignado?"}:::dec
+        A_ADU_TUT{"¿Tiene tutor\nlegal asignado?"}:::dec
+
+        A_BLOCK["BLOQUEADO\nAlumno no elegible como asistente"]:::blocked
+        A_PEND["status = 'pending_tutor'\nsop_id = Auth::id()"]:::status
+        A_AUTO["status = 'approved' (directo)"]:::status
+
+        TUT2(["Tutor — Dashboard\n(solo flujo con tutor)"]):::actor
+        A_DEC{"¿Aprueba\no rechaza?"}:::dec
+        A_APR["POST /family/sessions/{id}/approve\nstatus = 'approved'"]:::step
+        A_REJ["POST /family/sessions/{id}/reject\nstatus = 'rejected'\nbadge warning en calendario"]:::step
+        WS3[["broadcast AppointmentUpdated\n→ private-notifications.user.{sopId}"]]:::ws
+        SOPN["SOP notificado\nCalendario recarga router.reload"]:::notif
+    end
+
+    STU --> C_AGE
+    C_AGE -->|"Sí (menor)"| C_MIN_TUT
+    C_AGE -->|"No (adulto)"| C_ADU_TUT
+
+    C_MIN_TUT -->|"No tiene tutor"| C_BLOCK
+    C_MIN_TUT -->|"Tiene tutor"| C_PEND
+
+    C_ADU_TUT -->|"No tiene tutor"| C_AUTO
+    C_ADU_TUT -->|"Tiene tutor"| C_PEND
+
+    C_PEND --> WS1 --> SOPV
+    C_PEND --> TUT --> C_DEC
+    C_DEC -->|"Aprueba"| C_APR --> WS2 --> C_ACTIVE --> C_CLOSE
+    C_DEC -->|"Rechaza"| C_REJ --> WS2
+    C_AUTO --> C_ACTIVE
+
+    SOPC --> CAPT --> A_AGE
+    A_AGE -->|"Sí (menor)"| A_MIN_TUT
+    A_AGE -->|"No (adulto)"| A_ADU_TUT
+
+    A_MIN_TUT -->|"No tiene tutor"| A_BLOCK
+    A_MIN_TUT -->|"Tiene tutor"| A_PEND
+
+    A_ADU_TUT -->|"No tiene tutor"| A_AUTO
+    A_ADU_TUT -->|"Tiene tutor"| A_PEND
+
+    A_PEND --> TUT2 --> A_DEC
+    A_DEC -->|"Aprueba"| A_APR --> WS3 --> SOPN
+    A_DEC -->|"Rechaza"| A_REJ --> WS3
