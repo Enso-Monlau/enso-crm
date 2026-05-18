@@ -246,28 +246,7 @@ Entidades: `enso_users`, `enso_groups`, `ad_groups`, `enso_roles`, `enso_collect
 #### 8.1 Objetivos alcanzados
 - **Contenido**: redactar libremente a partir de los objetivos definidos en §1.1.3 y las funcionalidades implementadas en §5.
 
-#### 8.2 Limitaciones actuales
-→ `docs/internal/DB_GAPS.md` y `docs/internal/FRONTEND_GAPS.md`.
-
-> Nota: estos documentos son de carácter histórico y reflejan el estado durante el desarrollo. Para el estado actual, verificar el código.
-
-**Gaps de base de datos pendientes:**
-- Columna `teacher_id` en `enso_groups` (bloquea asignación de tutor de clase a grupo).
-- Tablas `enso_roles_group_assignations` y `enso_roles_ad_group_assignations` (niveles 2 y 3 del RBAC sin operativos — `activeRole()` solo usa el nivel 1 actualmente).
-- PK de historial de partidas: actualmente la tabla `enso_games_sessions` tiene `id` autoincremental y permite múltiples sesiones por alumno y juego.
-
-**Gaps de front-end pendientes:**
-- `Tutor/Chat` — el tutor legal no puede leer el chat una vez aprobado.
-- `Sop/Reports` — generación y descarga de informes PDF (ensō·Report).
-- `Admin/Directory/Courses` — gestión de cursos y áreas formativas.
-
-#### 8.3 Trabajo futuro
-- Implementar los niveles 2 y 3 de resolución de rol (`EnsoUser::activeRole()`).
-- Habilitar historial completo de sesiones de juego y gráficos de evolución en la ficha del alumno.
-- Completar el flujo de informes PDF (`ensō·Report` + `Sop/Reports`).
-- Añadir la vista de chat para el tutor legal (`Tutor/Chat`).
-- Sincronización bidireccional con Outlook/Teams para las citas del calendario SOP.
-- Gestión de cursos y áreas formativas desde el panel de administración.
+#### 8.2 Trabajo futuro
 
 ---
 
