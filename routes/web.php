@@ -1,9 +1,14 @@
 <?php
 
 use App\Http\Controllers\Admin\CollectionsController as AdminCollectionsController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\GamesController as AdminGamesController;
 use App\Http\Controllers\Admin\StudentReportController as AdminStudentReportController;
+use App\Http\Controllers\Api\AdminRequestsController;
+use App\Http\Controllers\Sop\DashboardController as SopDashboardController;
+use App\Http\Controllers\Teacher\DashboardController as TeacherDashboardController;
 use App\Http\Controllers\Api\GameSessionsController as ApiGameSessionsController;
+use App\Http\Controllers\Auth\ActivationController;
 use App\Http\Controllers\Sop\CalendarController;
 use App\Http\Controllers\Sop\ChatController as SopChatController;
 use App\Http\Controllers\Student\MySpaceController as StudentMySpaceController;
@@ -58,6 +63,12 @@ Route::middleware('guest')->group(function () {
         ->name('login.microsoft.redirect');
     Route::get('/auth/microsoft/callback', [MicrosoftAuthController::class, 'callback'])
         ->name('login.microsoft.callback');
+
+    Route::get('/activate/{token}', [ActivationController::class, 'showForm'])
+        ->name('activation.form');
+
+    Route::post('/activate/{token}', [ActivationController::class, 'activate'])
+        ->name('activation.submit');
 });
 
 // ─── Autenticados ─────────────────────────────────────────────────────────────
@@ -67,7 +78,11 @@ Route::middleware('auth')->group(function () {
         return redirect()->to(auth()->user()->dashboardPath());
     })->name('home');
 
-    Route::get('/dashboard', fn() => Inertia::render('Dashboard'))->name('dashboard');
+    // Fallback para usuarios sin rol asignado — redirige al inicio
+    Route::get('/dashboard', function () {
+        $path = auth()->user()?->dashboardPath() ?? '/login';
+        return $path === '/dashboard' ? redirect('/login') : redirect($path);
+    })->name('dashboard');
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -87,13 +102,7 @@ Route::middleware('auth')->group(function () {
 
 Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin', 'slug:dashboard.admin'])->group(function () {
 
-    Route::get('/dashboard', fn() => Inertia::render('Admin/Dashboard', [
-        'totalUsers' => EnsoUser::count(),
-        'totalGames' => EnsoGame::count(),
-        'activeAlerts' => 0,
-        'systemStatus' => 'OK',
-        'logs' => [],
-    ]))->name('dashboard');
+    Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
     Route::prefix('/users')->name('users.')->middleware('slug:users.manage')->group(function () {
         Route::get('/', [UsersController::class, 'index'])->name('index');
@@ -153,9 +162,7 @@ Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin', 'slug
 
 Route::prefix('/sop')->name('sop.')->middleware(['auth', 'role:sop', 'slug:dashboard.sop'])->group(function () {
 
-    Route::get('/dashboard', fn() => Inertia::render('Sop/Dashboard', [
-        'riskAlerts' => [],
-    ]))->name('dashboard');
+    Route::get('/dashboard', [SopDashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar');
 
@@ -203,9 +210,7 @@ Route::prefix('/sop')->name('sop.')->middleware(['auth', 'role:sop', 'slug:dashb
 
 Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher', 'slug:dashboard.teacher'])->group(function () {
 
-    Route::get('/dashboard', fn() => Inertia::render('Teacher/Dashboard', [
-        'todayStudents' => [],
-    ]))->name('dashboard');
+    Route::get('/dashboard', [TeacherDashboardController::class, 'index'])->name('dashboard');
 
     Route::prefix('/classes')->name('classes')->middleware('slug:students.view')->group(function () {
         Route::get('/',  [TeacherClassesController::class,  'index'])->name('classes');
@@ -298,4 +303,12 @@ Route::prefix('/api')->name('api.')->middleware(['auth'])->group(function () {
     Route::post('/appointments', [CalendarController::class, 'store']);
     Route::put('/appointments/{id}', [CalendarController::class, 'update']);
     Route::delete('/appointments/{id}', [CalendarController::class, 'destroy']);
+
+    // Solicitudes al administrador (cualquier rol autenticado puede enviar)
+    Route::post('/admin-requests', [AdminRequestsController::class, 'store'])->name('admin-requests.store');
 });
+
+// Cambio de estado de solicitud admin (solo admin)
+Route::patch('/api/admin-requests/{id}/status', [AdminRequestsController::class, 'updateStatus'])
+    ->middleware(['auth', 'role:admin'])
+    ->name('api.admin-requests.status');

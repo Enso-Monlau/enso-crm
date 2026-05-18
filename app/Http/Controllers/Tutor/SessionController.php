@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Tutor;
 
+use App\Events\AppointmentUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoAppointment;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +20,8 @@ class SessionController extends Controller
 
         $appointment->update(['status' => 'approved']);
 
+        broadcast(new AppointmentUpdated($appointment->fresh(), $tutor->fullName()));
+
         return back();
     }
 
@@ -32,6 +35,8 @@ class SessionController extends Controller
         abort_unless($appointment->status === 'pending_tutor', 422, 'La sesión no está pendiente de aprobación.');
 
         $appointment->update(['status' => 'rejected']);
+
+        broadcast(new AppointmentUpdated($appointment->fresh(), $tutor->fullName()));
 
         return back();
     }

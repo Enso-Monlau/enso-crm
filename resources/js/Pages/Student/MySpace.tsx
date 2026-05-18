@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Heart, Send, X, Clock, MessageCircleHeart, Info, ShieldAlert } from 'lucide-react';
+import { Heart, Send, X, Clock, MessageCircleHeart, ShieldAlert, UserX } from 'lucide-react';
 import { router, Head } from '@inertiajs/react';
 import GamifiedLayout from '@/Layouts/GamifiedLayout';
 import { Button } from '@/Components/ui/Button';
@@ -18,6 +18,7 @@ interface ChatMessage {
 
 interface Props {
     status: SpaceStatus;
+    hasTutor: boolean;
     conversationId: string | null;
     messages: ChatMessage[];
     currentUserId: string;
@@ -26,10 +27,24 @@ interface Props {
 
 // ─── Pantallas ────────────────────────────────────────────────────────────────
 
-const NoneScreen: React.FC<{ onRequest: () => void }> = ({ onRequest }) => (
-    <div className="flex flex-col items-center justify-center py-16 px-6 gap-10 text-center max-w-lg mx-auto bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-[2rem] shadow-sm mt-8">
+const NoTutorScreen: React.FC = () => (
+    <div className="flex flex-col items-center justify-center py-16 px-6 gap-8 text-center max-w-md mx-auto bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-4xl shadow-sm mt-8">
+        <div className="w-24 h-24 rounded-full bg-bg-app flex items-center justify-center">
+            <UserX size={40} className="text-text-muted" />
+        </div>
         <div className="flex flex-col gap-3 items-center">
-           
+            <Badge label="Sin tutor asignado" variant="gray" />
+            <h2 className="text-xl font-bold text-text-main font-sans">Función no disponible</h2>
+            <p className="text-sm text-text-body font-sans leading-relaxed max-w-xs">
+                Para poder solicitar ayuda al equipo de orientación necesitas tener un tutor legal registrado en el sistema. Habla con tu centro para que lo den de alta.
+            </p>
+        </div>
+    </div>
+);
+
+const NoneScreen: React.FC<{ onRequest: () => void }> = ({ onRequest }) => (
+    <div className="flex flex-col items-center justify-center py-16 px-6 gap-10 text-center max-w-lg mx-auto bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-4xl shadow-sm mt-8">
+        <div className="flex flex-col gap-3 items-center">
             <h2 className="text-2xl font-bold text-text-main font-sans">Mi espacio seguro</h2>
             <p className="text-sm text-text-body font-sans leading-relaxed max-w-sm">
                 ¿Sientes que necesitas hablar con alguien? Toca el corazón para solicitar ayuda al equipo de orientación. Estamos aquí para escucharte.
@@ -43,29 +58,21 @@ const NoneScreen: React.FC<{ onRequest: () => void }> = ({ onRequest }) => (
                 className="group relative w-32 h-32 rounded-full bg-state-error-subtle flex items-center justify-center transition-all duration-300 hover:scale-105 active:scale-95 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-state-error z-10"
                 aria-label="Solicitar ayuda"
             >
-                {/* Efecto de pulso suave de fondo */}
-                <div className="absolute inset-0 rounded-full bg-state-error-subtle animate-ping opacity-50 group-hover:opacity-100 duration-1000 pointer-events-none"></div>
+                <div className="absolute inset-0 rounded-full bg-state-error-subtle animate-ping opacity-50 group-hover:opacity-100 duration-1000 pointer-events-none" />
                 <Heart size={64} className="text-state-error fill-state-error relative z-20 transition-transform group-hover:scale-110 duration-300" />
             </button>
         </div>
-
-
     </div>
 );
 
 const PendingScreen: React.FC<{ pendingTutor: boolean }> = ({ pendingTutor }) => (
-    <div className="flex flex-col items-center justify-center py-16 px-6 gap-8 text-center max-w-md mx-auto bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-[2rem] shadow-sm mt-8">
+    <div className="flex flex-col items-center justify-center py-16 px-6 gap-8 text-center max-w-md mx-auto bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-4xl shadow-sm mt-8">
         <div className="w-24 h-24 rounded-full bg-state-warning-subtle flex items-center justify-center relative">
-            <div className="absolute inset-0 rounded-full border-4 border-state-warning/20 border-t-state-warning animate-spin pointer-events-none"></div>
+            <div className="absolute inset-0 rounded-full border-4 border-state-warning/20 border-t-state-warning animate-spin pointer-events-none" />
             <Clock size={40} className="text-state-warning" />
         </div>
-        
         <div className="flex flex-col gap-3 items-center">
-            <Badge
-                label={pendingTutor ? 'Autorización pendiente' : 'Revisión en curso'}
-                variant="yellow"
-                withDot
-            />
+            <Badge label={pendingTutor ? 'Autorización pendiente' : 'Revisión en curso'} variant="yellow" withDot />
             <h2 className="text-xl font-bold text-text-main font-sans">
                 {pendingTutor ? 'Esperando a tu tutor' : 'Esperando al equipo'}
             </h2>
@@ -80,11 +87,10 @@ const PendingScreen: React.FC<{ pendingTutor: boolean }> = ({ pendingTutor }) =>
 );
 
 const RejectedScreen: React.FC = () => (
-    <div className="flex flex-col items-center justify-center py-16 px-6 gap-8 text-center max-w-md mx-auto bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-[2rem] shadow-sm mt-8">
+    <div className="flex flex-col items-center justify-center py-16 px-6 gap-8 text-center max-w-md mx-auto bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-4xl shadow-sm mt-8">
         <div className="w-24 h-24 rounded-full bg-state-error-subtle flex items-center justify-center">
             <ShieldAlert size={40} className="text-state-error" />
         </div>
-        
         <div className="flex flex-col gap-3 items-center">
             <Badge label="Solicitud rechazada" variant="red" withDot />
             <h2 className="text-xl font-bold text-text-main font-sans">No se pudo autorizar</h2>
@@ -92,7 +98,6 @@ const RejectedScreen: React.FC = () => (
                 Tu tutor legal ha denegado esta solicitud. Si sigues necesitando ayuda, habla con alguien de confianza en persona o vuelve a intentarlo más tarde.
             </p>
         </div>
-
         <Button onClick={() => router.post('/student/support-request', {}, { preserveState: false })} className="w-full sm:w-auto">
             Volver a solicitar
         </Button>
@@ -111,18 +116,14 @@ const ChatScreen: React.FC<{
     const [sending, setSending]   = useState(false);
     const bottomRef               = useRef<HTMLDivElement>(null);
 
-    // Sincronizar mensajes cuando Inertia recarga (p.ej. al volver a la página)
-    useEffect(() => {
-        setMessages(initialMessages);
-    }, [initialMessages]);
+    useEffect(() => { setMessages(initialMessages); }, [initialMessages]);
 
-    // Suscripción WebSocket al canal privado de la conversación
     useEffect(() => {
         if (isClosed || !window.Echo) return;
 
         const channel = window.Echo.private(`chat.${conversationId}`);
         channel.listen('.ChatMessageSent', (e: ChatMessage) => {
-            setMessages((prev) => [...prev, e]);
+            setMessages(prev => [...prev, e]);
         });
 
         return () => {
@@ -146,7 +147,7 @@ const ChatScreen: React.FC<{
                 { content },
                 { headers: { 'X-Socket-ID': socketId } },
             );
-            setMessages((prev) => [...prev, data as ChatMessage]);
+            setMessages(prev => [...prev, data as ChatMessage]);
         } catch {
             setInput(content);
         } finally {
@@ -163,7 +164,7 @@ const ChatScreen: React.FC<{
     };
 
     return (
-        <div className="flex flex-col h-[calc(100vh-8rem)] max-h-[800px] min-h-0 bg-bg-card rounded-[2rem] outline-1 -outline-offset-1 outline-border-line overflow-hidden shadow-sm">
+        <div className="flex flex-col h-[calc(100vh-8rem)] max-h-200 min-h-0 bg-bg-card rounded-4xl outline-1 -outline-offset-1 outline-border-line overflow-hidden shadow-sm">
 
             {/* Header */}
             <div className="flex items-center gap-4 px-6 py-5 border-b border-border-line shrink-0 bg-bg-card z-10">
@@ -172,20 +173,21 @@ const ChatScreen: React.FC<{
                 </div>
                 <div className="flex flex-col flex-1 min-w-0">
                     <span className="text-base font-bold text-text-main font-sans truncate">Conversación con Orientación</span>
-                </div>
-                <div className="flex items-center gap-4 shrink-0">
-                    {!isClosed && (
-                        <button
-                            type="button"
-                            onClick={handleClose}
-                            className="p-2 rounded-xl text-text-muted hover:text-state-error hover:bg-state-error-subtle transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-state-error"
-                            aria-label="Cerrar conversación"
-                            title="Cerrar conversación"
-                        >
-                            <X size={20} />
-                        </button>
+                    {sopName && sopName !== '—' && (
+                        <span className="text-sm text-text-muted font-sans truncate">{sopName}</span>
                     )}
                 </div>
+                {!isClosed && (
+                    <button
+                        type="button"
+                        onClick={handleClose}
+                        className="p-2 rounded-xl text-text-muted hover:text-state-error hover:bg-state-error-subtle transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-state-error"
+                        aria-label="Cerrar conversación"
+                        title="Cerrar conversación"
+                    >
+                        <X size={20} />
+                    </button>
+                )}
             </div>
 
             {isClosed && (
@@ -204,7 +206,7 @@ const ChatScreen: React.FC<{
                         </p>
                     </div>
                 )}
-                {messages.map((msg) => {
+                {messages.map(msg => {
                     const isOwn = msg.senderId === currentUserId;
                     return (
                         <div
@@ -227,16 +229,16 @@ const ChatScreen: React.FC<{
                 <div ref={bottomRef} />
             </div>
 
-            {/* Input */}
+            {/* Input (oculto si está cerrado) */}
             {!isClosed && (
                 <div className="px-6 py-5 border-t border-border-line shrink-0 flex gap-3 items-end bg-bg-card">
                     <textarea
                         value={input}
-                        onChange={(e) => setInput(e.target.value)}
+                        onChange={e => setInput(e.target.value)}
                         onKeyDown={handleKeyDown}
                         placeholder="Escribe tu mensaje aquí..."
                         rows={1}
-                        className="flex-1 max-h-32 min-h-[44px] resize-none bg-bg-app rounded-xl px-4 py-3 text-sm text-text-main font-sans placeholder:text-text-muted outline-1 -outline-offset-1 outline-border-line focus:outline-brand-primary focus:bg-bg-card transition-all"
+                        className="flex-1 max-h-32 min-h-11 resize-none bg-bg-app rounded-xl px-4 py-3 text-sm text-text-main font-sans placeholder:text-text-muted outline-1 -outline-offset-1 outline-border-line focus:outline-brand-primary focus:bg-bg-card transition-all"
                     />
                     <button
                         type="button"
@@ -257,6 +259,7 @@ const ChatScreen: React.FC<{
 
 export default function StudentSpace({
     status,
+    hasTutor,
     conversationId,
     messages,
     currentUserId,
@@ -280,10 +283,15 @@ export default function StudentSpace({
         <GamifiedLayout>
             <Head title="Mi espacio" />
 
-            {/* Container principal para darle un ancho de lectura óptimo y centrado */}
             <div className="max-w-4xl mx-auto w-full">
-                
-                {status === 'none' && (
+
+                {/* Sin tutor asignado */}
+                {status === 'none' && !hasTutor && (
+                    <NoTutorScreen />
+                )}
+
+                {/* Con tutor: mostrar botón de solicitud */}
+                {status === 'none' && hasTutor && (
                     <NoneScreen onRequest={handleRequest} />
                 )}
 
@@ -304,7 +312,7 @@ export default function StudentSpace({
                         conversationId={conversationId}
                     />
                 )}
-                
+
             </div>
         </GamifiedLayout>
     );

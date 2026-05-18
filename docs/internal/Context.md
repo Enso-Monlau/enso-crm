@@ -33,6 +33,7 @@ Existen **dos tipos de usuario** en el sistema, gestionados en tablas separadas:
 
 ### 3.1 Usuarios Monlau (`users` + `users_data`)
 
+
 - Son los **usuarios del colegio**: alumnos, profesores, tutores legales, personal.
 - Se **sincronizan automáticamente** con la base de datos del centro (Alexia, ERP escolar). Campo clave: `alexia_guid_persona`.
 - Se autentican mediante **Azure AD** (Microsoft). Sus grupos de AD se importan automáticamente en `ad_groups`.
@@ -51,9 +52,11 @@ users (Monlau)
 enso_users (source='local')  ← usuarios externos, sin vinculación
 ```
 
-### 3.3 Flujo de login para usuarios de Monlau (Azure AD)
+### 3.3 Flujo de login para usuarios de Monlau (Microsoft OAuth)
 
 Cuando un usuario de Monlau entra por primera vez (o en sesiones sucesivas), se ejecuta el siguiente flujo en `MicrosoftAuthController@callback`:
+
+> La ruta es `GET /auth/microsoft/callback` (no `/auth/azure/callback` — el controlador se llama `MicrosoftAuthController`).
 
 ```
 1. OAuth Azure (Socialite) → perfil del usuario (email, nombre, azure_id)
@@ -135,19 +138,19 @@ La resolución se ejecuta en `EnsoUser::activeRole()` al hacer login. Actualment
 
 ## 6. Módulo de juegos cognitivos
 
-### 6.1 Juegos (`enso_games`)
+### 6.1 Juegos implementados (`enso_games` + `registry.tsx`)
 
-Cada juego es una aplicación independiente con una URL de acceso (`path`). Los juegos están organizados por dominios cognitivos:
+Hay **22 juegos cognitivos** implementados como componentes React nativos, organizados por dominio. Cada uno está registrado en `registry.tsx` con su slug:
 
-| Dominio | Juegos |
+| Dominio | Juegos (componente) |
 | --- | --- |
-| Lenguaje y lectura | WordsBox, KnownWords, Decisión léxica, RAN, Conciencia fonológica |
-| Atención y control inhibitorio | Atención selectiva visual/auditiva, Atención sostenida, Go/No-Go, Stop Signal |
-| Memoria y memoria de trabajo | Visual Memory, Reverse Sequence Memory, N-Back, Corsi visoespacial |
-| Funciones ejecutivas | Clasificación por regla oculta, Secuencias lógicas, Trail Making, Torre de Hanoi |
-| Visuoespacial y perceptivo | Ubongo, Cubo 3D, Figuras superpuestas, Búsqueda visual, Discriminación cromática |
-| Musical | Eco rítmico, Secuencia melódica, Bimanual alterno, Inhibición musical, Cambio de regla musical, Lectura musical rápida |
-| Voz multilingüe | Reconocimiento de voz y fluidez oral (ES/CA/EN) |
+| Atención | Go/No-Go (`Gonogo`), Stop Signal (`StopSignal`), Atención Sostenida (`SustainedAttention`), Atención Visual (`VisualAttention`), Atención Auditiva (`AuditoryAttention`) |
+| Memoria | Visual Memory (`VisualMemory`), Reverse Sequence (`ReverseSequence`) |
+| Planificación | Torre de Hanoi (`TowerOfHanoi`), Trail Making (`TrailMaking`), Secuencias Lógicas (`LogicalSequences`), Regla Oculta (`HiddenRule`) |
+| Lenguaje | Known Words (`KnownWords`), Decisión Léxica (`LexicalDecision`), Words Box (`WordsBox`), Conciencia Fonológica (`PhonologicAwerness`) |
+| Visuoespacial | Ubongo (`Ubongo`), Figuras Superpuestas (`OverlappedFigures`), Búsqueda Visual (`VisualSearch`), Discriminación Cromática (`ColorDiscrimination`) |
+| Musical | Secuencia Melódica (`MelodicSequence`), Memoria Rítmica (`RhythmMemory`) |
+| Voz | VoiceFlow — reconocimiento de voz multilingüe ES/CA/EN (`VoiceFlow`) |
 
 ### 6.2 Colecciones (`enso_collections`)
 
@@ -172,20 +175,26 @@ Colecciones pendientes =
 
 > **Nota de esquema:** La tabla `enso_collections_groups` no está en el `init.sql` actual. Ver `DB_GAPS.md` gap #4.
 
-### 6.3 Resultados de juego (`enso_users_games`)
+### 6.3 Resultados de juego (`enso_games_sessions`)
 
 Cuando un alumno completa un juego:
-- Se registra en `enso_users_games` con `num_errors` y `duration`.
+- Se registra en `enso_games_sessions` con `num_errors`, `duration`, `collection_game_id` y `student_id`.
+- El SOP puede marcar una sesión como inválida (`is_valid = false`) desde el StudentReport, para excluirla del análisis sin eliminarla.
 - El alumno no recibe correcciones ni valoraciones visibles.
-- Los resultados alimentan el perfil cognitivo del alumno, visible solo para SOP y Teacher.
+- Los resultados alimentan el perfil cognitivo del alumno, visible para SOP, Teacher y Admin en el módulo de informe (`StudentReport`).
 
 ---
 
 ## 7. Módulo de seguimiento SOP (`enso_sop_tracking`)
 
-El equipo SOP puede añadir **notas de seguimiento** vinculadas a un alumno (`student_id → enso_users.id`). Cada entrada tiene fecha y texto libre.
+El equipo SOP puede añadir **notas de seguimiento** vinculadas a un alumno (`student_id → enso_users.id`). Cada entrada tiene:
+- Fecha del seguimiento
+- Texto libre (notas cualitativas: observaciones, decisiones, relación con resultados)
+- Adjunto PDF opcional (almacenado en `enso_files`)
 
-Es el historial cualitativo del alumno: observaciones de entrevistas, decisiones de seguimiento, relación con resultados de juegos.
+El historial de seguimientos se muestra en el módulo `StudentReport`, accesible desde `/sop/students/{id}/report`, `/teacher/students/{id}/report` y `/admin/users/{id}/report`.
+
+La lógica de carga está centralizada en el trait `LoadsStudentReport` compartido entre los tres controladores.
 
 ---
 

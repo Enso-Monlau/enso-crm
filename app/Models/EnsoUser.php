@@ -25,7 +25,10 @@ class EnsoUser extends Authenticatable
         'last_name_1',
         'last_name_2',
         'phone_number',
-        'dni',
+        'activation_token',
+        'activation_expires_at',
+        'status',
+        'email_verified_at'
     ];
 
     public $timestamps = true;
@@ -92,7 +95,7 @@ class EnsoUser extends Authenticatable
             'teacher' => '/teacher/dashboard',
             'student' => '/student/dashboard',
             'tutor'   => '/family/dashboard',
-            default   => '/dashboard',
+            default   => '/login',
         };
     }
 

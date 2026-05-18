@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Sop;
 
 use App\Events\ChatMessageSent;
+use App\Events\SupportRequestUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoChatMessage;
 use App\Models\EnsoSupportRequest;
@@ -17,7 +18,8 @@ class ChatController extends Controller
     {
         $sop = Auth::user();
 
-        $conversations = EnsoSupportRequest::with(['student', 'messages' => fn($q) => $q->latest('sent_at')->limit(1)])
+        // latestMessage usa latestOfMany → eager load correcto, devuelve el ÚLTIMO mensaje
+        $conversations = EnsoSupportRequest::with(['student', 'latestMessage'])
             ->whereIn('status', ['pending_tutor', 'approved', 'closed'])
             ->orderByDesc('updated_at')
             ->get()
@@ -26,9 +28,9 @@ class ChatController extends Controller
                 'studentId'     => (string) $r->student_id,
                 'studentName'   => $r->student->fullName(),
                 'studentEmail'  => $r->student->email ?? '',
-                'lastMessage'   => $r->messages->first()?->content ?? 'Sin mensajes',
-                'lastMessageAt' => $r->messages->first()?->sent_at
-                    ? Carbon::parse($r->messages->first()->sent_at)->diffForHumans()
+                'lastMessage'   => $r->latestMessage?->content ?? 'Sin mensajes',
+                'lastMessageAt' => $r->latestMessage?->sent_at
+                    ? Carbon::parse($r->latestMessage->sent_at)->diffForHumans()
                     : $r->created_at->diffForHumans(),
                 'unreadCount'   => 0,
                 'status'        => $r->status,
@@ -42,17 +44,18 @@ class ChatController extends Controller
                 ->findOrFail($caseId);
 
             $activeConversation = [
-                'id'           => (string) $supportRequest->id,
-                'studentId'    => (string) $supportRequest->student_id,
-                'studentName'  => $supportRequest->student->fullName(),
-                'studentEmail' => $supportRequest->student->email ?? '',
-                'lastMessage'  => '',
-                'lastMessageAt'=> '',
-                'unreadCount'  => 0,
-                'status'       => $supportRequest->status,
+                'id'            => (string) $supportRequest->id,
+                'studentId'     => (string) $supportRequest->student_id,
+                'studentName'   => $supportRequest->student->fullName(),
+                'studentEmail'  => $supportRequest->student->email ?? '',
+                'lastMessage'   => '',
+                'lastMessageAt' => '',
+                'unreadCount'   => 0,
+                'status'        => $supportRequest->status,
             ];
 
-            if ($supportRequest->status === 'approved') {
+            // Cargar mensajes tanto en conversaciones activas como cerradas
+            if (in_array($supportRequest->status, ['approved', 'closed'])) {
                 $messages = $supportRequest->messages->map(fn($m) => [
                     'id'         => (string) $m->id,
                     'senderId'   => (string) $m->sender_id,
@@ -62,8 +65,8 @@ class ChatController extends Controller
                     'sentAt'     => Carbon::parse($m->sent_at)->isoFormat('HH:mm'),
                 ])->values()->all();
 
-                // Asignar SOP a la conversación si no tiene uno
-                if (!$supportRequest->sop_id) {
+                // Asignar SOP solo en conversaciones todavía abiertas
+                if ($supportRequest->status === 'approved' && !$supportRequest->sop_id) {
                     $supportRequest->update(['sop_id' => $sop->id]);
                 }
             }
@@ -80,10 +83,12 @@ class ChatController extends Controller
     public function close(string $caseId)
     {
         $supportRequest = EnsoSupportRequest::where('id', $caseId)
-            ->whereIn('status', ['approved'])
+            ->where('status', 'approved')
             ->firstOrFail();
 
         $supportRequest->update(['status' => 'closed']);
+
+        broadcast(new SupportRequestUpdated($supportRequest->fresh()));
 
         return redirect()->route('sop.chat');
     }

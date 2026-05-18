@@ -1,20 +1,22 @@
 import React, { useState } from 'react';
+import { TriangleAlert, Trash2 } from 'lucide-react';
 import { SlideOver } from '../ui/SlideOver';
 import { TextInput } from '../ui/TextInput';
 import { Button } from '../ui/Button';
 import { AsyncSelect, AsyncOption } from '../shared/AsyncSelect';
 import { SelectedItem } from '../shared/SelectedItem';
-import { Trash2 } from 'lucide-react';
 
 export interface AppointmentSlideOverData {
     id?: string;
     title: string;
-    startDate: string;  
-    startTime: string;  
+    startDate: string;
+    startTime: string;
     endDate: string;
     endTime: string;
     attendees: { id: string; name: string }[];
     outlookEventId?: string;
+    status?: 'pending_tutor' | 'approved' | 'rejected';
+    rejectedByTutor?: string;
 }
 
 interface AppointmentSlideOverProps {
@@ -43,7 +45,10 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
     onSave,
     onDelete,
 }) => {
-    const isEditing = !!appointment?.id;
+    const isEditing   = !!appointment?.id;
+    const isRejected  = appointment?.status === 'rejected';
+    const isPending   = appointment?.status === 'pending_tutor';
+
     const [draft, setDraft] = useState<AppointmentSlideOverData>(
         appointment ?? emptyAppointment
     );
@@ -106,14 +111,43 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
                     )}
                     <div className="flex gap-2">
                         <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-                        <Button onClick={handleSave} disabled={!isValid}>
-                            {isEditing ? 'Guardar cambios' : 'Crear cita'}
-                        </Button>
+                        {!isRejected && (
+                            <Button onClick={handleSave} disabled={!isValid}>
+                                {isEditing ? 'Guardar cambios' : 'Crear cita'}
+                            </Button>
+                        )}
                     </div>
                 </div>
             }
         >
             <div className="flex flex-col gap-5">
+                {isRejected && (
+                    <div className="flex items-start gap-3 px-4 py-3 bg-state-warning-subtle rounded-lg border border-state-warning/40">
+                        <TriangleAlert size={18} className="text-state-warning shrink-0 mt-0.5" />
+                        <div className="flex flex-col gap-0.5">
+                            <p className="text-sm font-semibold text-state-warning">
+                                Sesión rechazada por el tutor
+                            </p>
+                            {appointment?.rejectedByTutor && (
+                                <p className="text-sm text-text-body">
+                                    Rechazada por el tutor {' '}
+                                    <span className="font-medium">{appointment.rejectedByTutor}</span>.
+                                </p>
+                            )}
+                            <p className="text-xs text-text-muted mt-0.5">
+                                Puedes eliminar esta cita y crear una nueva para reprogramarla.
+                            </p>
+                        </div>
+                    </div>
+                )}
+
+                {isPending && (
+                    <div className="flex items-center gap-2 px-4 py-2.5 bg-state-warning-subtle/60 rounded-lg border border-state-warning/30">
+                        <span className="text-xs font-medium text-state-warning">
+                            Pendiente de aprobación del tutor legal
+                        </span>
+                    </div>
+                )}
 
                 <TextInput
                     label="Título"
@@ -121,6 +155,7 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
                     value={draft.title}
                     onChange={(e) => setDraft({ ...draft, title: e.target.value })}
                     required
+                    disabled={isRejected}
                 />
 
                 {/* Fecha y hora de inicio */}
@@ -131,16 +166,17 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
                             type="date"
                             value={draft.startDate}
                             onChange={(e) => setDraft({ ...draft, startDate: e.target.value })}
+                            disabled={isRejected}
                         />
                         <TextInput
                             type="time"
                             value={draft.startTime}
                             onChange={(e) => setDraft({ ...draft, startTime: e.target.value })}
+                            disabled={isRejected}
                         />
                     </div>
                 </div>
 
-                {/* Fecha y hora de fin */}
                 <div className="flex flex-col gap-1.5">
                     <span className="text-sm font-medium text-text-body font-sans">Fin</span>
                     <div className="grid grid-cols-2 gap-3">
@@ -148,44 +184,62 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
                             type="date"
                             value={draft.endDate}
                             onChange={(e) => setDraft({ ...draft, endDate: e.target.value })}
+                            disabled={isRejected}
                         />
                         <TextInput
                             type="time"
                             value={draft.endTime}
                             onChange={(e) => setDraft({ ...draft, endTime: e.target.value })}
+                            disabled={isRejected}
                         />
                     </div>
                 </div>
 
                 {/* Asistentes */}
-                <div className="flex flex-col gap-3">
-                    <AsyncSelect
-                        label="Añadir asistente"
-                        placeholder="Buscar usuario por nombre o email..."
-                        loadOptions={loadUsers}
-                        value=""
-                        onChange={handleAttendeeSelect}
-                    />
+                {!isRejected && (
+                    <div className="flex flex-col gap-3">
+                        <AsyncSelect
+                            label="Añadir asistente"
+                            placeholder="Buscar usuario por nombre o email..."
+                            loadOptions={loadUsers}
+                            value=""
+                            onChange={handleAttendeeSelect}
+                        />
 
-                    {draft.attendees.length > 0 && (
-                        <div className="flex flex-col gap-1.5">
-                            <p className="text-xs font-semibold text-text-muted uppercase tracking-wider">
-                                Asistentes ({draft.attendees.length})
-                            </p>
-                            <div className="flex flex-col gap-1">
-                                {draft.attendees.map((a) => (
-                                    <SelectedItem
-                                        key={a.id}
-                                        title={a.name}
-                                        onRemove={() => removeAttendee(a.id)}
-                                    />
-                                ))}
+                        {draft.attendees.length > 0 && (
+                            <div className="flex flex-col gap-1.5">
+                                <p className="text-xs font-semibold text-text-muted uppercase tracking-wider">
+                                    Asistentes ({draft.attendees.length})
+                                </p>
+                                <div className="flex flex-col gap-1">
+                                    {draft.attendees.map((a) => (
+                                        <SelectedItem
+                                            key={a.id}
+                                            title={a.name}
+                                            onRemove={() => removeAttendee(a.id)}
+                                        />
+                                    ))}
+                                </div>
                             </div>
-                        </div>
-                    )}
-                </div>
+                        )}
+                    </div>
+                )}
 
-                {/* Badge Outlook si está sincronizado */}
+                {isRejected && draft.attendees.length > 0 && (
+                    <div className="flex flex-col gap-1.5">
+                        <p className="text-xs font-semibold text-text-muted uppercase tracking-wider">
+                            Asistentes ({draft.attendees.length})
+                        </p>
+                        <div className="flex flex-col gap-1">
+                            {draft.attendees.map((a) => (
+                                <div key={a.id} className="px-3 py-2 bg-bg-app rounded-lg text-sm text-text-body">
+                                    {a.name}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
                 {appointment?.outlookEventId && (
                     <div className="flex items-center gap-2 px-4 py-3 bg-state-info-subtle rounded-lg">
                         <span className="text-sm text-state-info">

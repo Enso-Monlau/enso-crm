@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Student;
 
 use App\Events\ChatMessageSent;
+use App\Events\StudentSentMessage;
+use App\Events\SupportRequestUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoChatMessage;
 use App\Models\EnsoSupportRequest;
@@ -18,18 +20,22 @@ class SupportRequestController extends Controller
         /** @var EnsoUser $student */
         $student = Auth::user();
 
+        abort_unless($student->tutors()->exists(), 422, 'Necesitas un tutor legal asignado para solicitar ayuda.');
+
         $alreadyExists = EnsoSupportRequest::where('student_id', $student->id)
             ->whereNotIn('status', ['rejected', 'closed'])
             ->exists();
 
         abort_if($alreadyExists, 422, 'Ya tienes una solicitud activa.');
 
-        EnsoSupportRequest::create([
+        $supportRequest = EnsoSupportRequest::create([
             'student_id'   => $student->id,
             'sop_id'       => null,
             'requested_by' => 'student',
             'status'       => 'pending_tutor',
         ]);
+
+        broadcast(new SupportRequestUpdated($supportRequest->fresh()));
 
         return back();
     }
@@ -44,6 +50,8 @@ class SupportRequestController extends Controller
             ->firstOrFail();
 
         $supportRequest->update(['status' => 'closed']);
+
+        broadcast(new SupportRequestUpdated($supportRequest->fresh()));
 
         return back();
     }
@@ -67,6 +75,12 @@ class SupportRequestController extends Controller
         ]);
 
         broadcast(new ChatMessageSent($message))->toOthers();
+
+        // Notificar al tutor legal del alumno
+        $tutor = $student->tutors()->first();
+        if ($tutor) {
+            broadcast(new StudentSentMessage($student, $tutor));
+        }
 
         return response()->json([
             'id'         => (string) $message->id,

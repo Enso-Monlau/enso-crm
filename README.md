@@ -1,6 +1,5 @@
 # ensō CRM
 
-=======
 CRM interno para el **equipo de orientación (SOP) y psicólogas** del centro educativo Monlau. Centraliza el acompañamiento del alumnado a nivel cognitivo, emocional y educativo: juegos cognitivos, seguimientos, comunicación, citas y generación de indicadores de riesgo.
 
 > ensō **no diagnostica**. Genera indicadores que ayudan al equipo profesional a tomar decisiones.
@@ -11,13 +10,15 @@ CRM interno para el **equipo de orientación (SOP) y psicólogas** del centro ed
 
 | Capa | Tecnología | Versión |
 |---|---|---|
-| Back-end | Laravel (PHP) | 12.x / PHP 8.2+ |
+| Back-end | Laravel (PHP) | 12.x / PHP 8.4 |
 | Front-end | React + TypeScript | 19.x |
 | SPA bridge | Inertia.js | 2.x |
 | Base de datos | PostgreSQL | 16 |
 | Estilos | Tailwind CSS | v4 |
 | Build | Vite | 7.x |
-| Infraestructura | Docker (PHP-FPM + Nginx + PostgreSQL) | — |
+| WebSockets | Laravel Reverb | — |
+| Automatización | n8n (self-hosted) | latest |
+| Infraestructura | Docker (PHP-FPM + Nginx + PostgreSQL + n8n) | — |
 
 Dependencias frontend destacadas: `lucide-react`, `zod`, `i18next`, `uuid`.
 
@@ -77,6 +78,12 @@ docker compose exec app php artisan migrate
 # Frontend
 npm install
 npm run dev
+
+# WebSockets (necesario para chat y notificaciones en tiempo real)
+php artisan reverb:start
+
+# Worker de colas (necesario para ensō·Insight y ensō·Report)
+php artisan queue:work
 ```
 
 ### Puertos
@@ -85,6 +92,8 @@ npm run dev
 |---|---|
 | Aplicación web (Nginx) | `8000` |
 | PostgreSQL | `5433` |
+| n8n (automatización / email) | `5678` |
+| Laravel Reverb (WebSockets) | `8080` |
 
 ### Credenciales por defecto (Docker)
 
@@ -111,13 +120,14 @@ Navegador
               └── PostgreSQL (Eloquent ORM)
 ```
 
-Los **juegos cognitivos** son aplicaciones independientes (Phaser, Three.js, Tone.js, Web Speech API) embebidas en el CRM vía `<iframe>`. Al terminar, el juego envía los resultados mediante `window.postMessage`:
+Los **juegos cognitivos** son aplicaciones React independientes embebidas en el CRM. Al terminar, el juego reporta los resultados mediante el callback `onGameComplete`:
 
 ```js
-// El juego envía:
-{ type: 'enso:game:result', numErrors: number, duration: number }
+// Modo componente React (juego nativo en registry.tsx):
+onGameComplete({ numErrors: number, duration: number, detail?: any[] })
 
-// El CRM recoge el mensaje y hace POST /student/game/{id}/result
+// Modo iframe (juego externo — fallback):
+window.parent.postMessage({ type: 'enso:game:result', numErrors, duration }, '*')
 ```
 
 ---
@@ -128,30 +138,34 @@ Los **juegos cognitivos** son aplicaciones independientes (Phaser, Three.js, Ton
 enso-crm/
 ├── app/
 │   ├── Http/
-│   │   ├── Controllers/        ← Controladores por rol (Admin/, Sop/, Teacher/, Student/, Family/, Api/)
-│   │   └── Middleware/         ← HandleInertiaRequests, CheckEnsoRole
+│   │   ├── Controllers/        ← Controladores por rol (Admin/, Sop/, Teacher/, Student/, Tutor/, Api/)
+│   │   │   └── Concerns/       ← LoadsStudentReport (lógica compartida de informes)
+│   │   └── Middleware/         ← HandleInertiaRequests, CheckEnsoRole, CheckEnsoSlug
+│   ├── Events/                 ← Eventos WebSocket (ChatMessageSent, SupportRequestUpdated…)
 │   └── Models/                 ← Modelos Eloquent (EnsoUser, EnsoGame, EnsoCollection…)
 ├── database/
-│   └── sql/
-│       └── 02-estructura.sql   ← Esquema completo de PostgreSQL
+│   └── migrations/             ← Migraciones de Laravel (orden cronológico)
 ├── docker/                     ← Configuración PHP-FPM, Nginx, PostgreSQL
 ├── docs/
-│   ├── Context.md              ← Contexto funcional y técnico detallado
-│   ├── ROUTING.md              ← Guía completa de back-end: controladores, queries, responses
-│   ├── FRONTEND_GAPS.md        ← Estado del front-end y pendientes
-│   └── DB_GAPS.md              ← Gaps del esquema de BD para el equipo de back-end
+│   ├── ARCHITECTURE.md         ← Arquitectura completa y decisiones técnicas
+│   ├── MEMORY.md               ← Guía de la memoria técnica (estructura del TFG/informe)
+│   ├── ROLES.md                ← RBAC: roles, slugs, mapa de rutas
+│   ├── Organization.md         ← Metodología de organización: Linear, Notion, SDD
+│   └── internal/               ← Documentación de referencia para desarrollo
+├── n8n/
+│   └── workflows/              ← Workflows exportados de n8n (JSON)
 ├── resources/
 │   └── js/
 │       ├── Pages/              ← Páginas Inertia (React) organizadas por rol
 │       │   ├── Admin/
-│       │   ├── Alumn/
 │       │   ├── Auth/
-│       │   ├── Shared/
 │       │   ├── Sop/
+│       │   ├── Student/
 │       │   ├── Teacher/
 │       │   └── Tutor/
 │       ├── Components/
-│       │   ├── modules/        ← SlideOvers y componentes complejos (Calendar, Chat…)
+│       │   ├── games/          ← 22 juegos en 6 dominios + registry.tsx
+│       │   ├── modules/        ← Bloques funcionales (Play, Calendar, Chat…)
 │       │   ├── shared/         ← Componentes reutilizables entre roles
 │       │   └── ui/             ← Primitivos de UI (Button, Card, Badge, Input…)
 │       └── Layouts/            ← MainLayout (staff) + GamifiedLayout (alumno/tutor)
@@ -171,18 +185,18 @@ El sistema tiene **5 roles fijos** (no se pueden crear más, pero sus permisos/s
 
 | Rol | Acceso | Dashboard |
 |---|---|---|
-| `admin` | Gestión completa: usuarios, grupos, roles, ficheros, settings | `/admin/dashboard` |
+| `admin` | Gestión completa: usuarios, grupos, roles, informes, settings | `/admin/dashboard` |
 | `sop` | Orientación: alumnos, seguimientos, chat, calendario, colecciones | `/sop/dashboard` |
 | `teacher` | Docente: ver sus clases y alumnos, ejercicios y colecciones | `/teacher/dashboard` |
 | `student` | Alumno: jugar, ver actividad, chat con SOP | `/student/dashboard` |
-| `tutor` | Tutor legal: ver datos del alumno, aprobar/rechazar solicitudes de chat | `/family/dashboard` |
+| `tutor` | Tutor legal: ver datos del alumno, aprobar/rechazar solicitudes de chat y citas | `/family/dashboard` |
 
 ### Autenticación
 
 - **Usuarios locales** (`source = 'local'`): email + contraseña → `POST /login`
-- **Usuarios Monlau** (`source = 'ad'`): Azure OAuth vía Laravel Socialite → `GET /auth/azure`
+- **Usuarios Monlau** (`source = 'ad'`): Microsoft OAuth vía Laravel Socialite → `GET /auth/microsoft`
 
-El callback de Azure AD ejecuta en cada login: upsert de `enso_users`, sincronización de grupos AD via Microsoft Graph API, propagación a `enso_groups`, y resolución de rol en 3 niveles. La redirección post-login es automática según el rol.
+El callback de Microsoft ejecuta en cada login: upsert de `enso_users`, sincronización de grupos AD via Microsoft Graph API, propagación a `enso_groups`, y resolución de rol en 3 niveles. La redirección post-login es automática según el rol.
 
 ### Asignación de roles (3 niveles)
 
@@ -193,7 +207,6 @@ Los roles se resuelven en orden de prioridad (el primero que aplica gana):
 | 1 | Directa al usuario | `enso_roles_assignations` |
 | 2 | Via grupo Enso | `enso_roles_group_assignations` |
 | 3 | Via grupo AD | `enso_roles_ad_group_assignations` |
-La redirección post-login se hace automáticamente según el rol del usuario.
 
 ---
 
@@ -208,8 +221,6 @@ users (Monlau/Alexia ERP)
 enso_users [source='local']   ← usuarios externos (psicólogas externas, etc.)
 ```
 
-Todos los roles, juegos, seguimientos y comunicaciones operan sobre `enso_users`.
-
 ### Dos tipos de grupos
 
 ```
@@ -223,65 +234,101 @@ enso_groups             ← grupos manuales creados en ensō
 ### Juegos y colecciones
 
 ```
-enso_games                         ← catálogo de juegos (con URL externa)
-enso_collections                   ← colecciones de juegos
-  └── enso_collections_games       ← juego + parámetros (min/max errores, tiempo)
-enso_collections_groups           ← colección asignada a un grupo de enso
-enso_games_sessions                   ← resultado de partida (student_id, game_id, num_errors, duration)
+enso_games                         ← catálogo de 22 juegos cognitivos (slug + path)
+enso_collections                   ← colecciones de juegos (creadas por SOP/Teacher)
+  └── enso_collections_games       ← juego + parámetros (min/max errores, tiempo, risk_rules)
+enso_collections_groups           ← colección asignada a un grupo enso
+enso_games_sessions               ← resultado de partida (student_id, collection_game_id, num_errors, duration)
 ```
 
 ---
 
-=======
-## Páginas front-end (24 páginas Inertia)
+## Páginas front-end (37 páginas Inertia)
 
 | Módulo | Páginas |
 |---|---|
-| Auth | `Login` |
-| Admin | `Dashboard`, `Directory/Users`, `Directory/UsersCreate`, `Directory/Groups`, `Directory/GroupsCreate`, `Directory/Roles`, `Files`, `Settings` |
-| SOP | `Dashboard`, `Calendar`, `Cases/Students`, `Cases/Groups`, `Chat` |
-| Teacher | `Dashboard`, `MyClass/MyStudents`, `MyClass/MyClasses` |
-| Alumno | `Dashboard` (con reproductor de juegos inline), `MySpace` (chat) |
-| Tutor | `Dashboard` |
-| Shared | `Exercises` (catálogo), `Collections` (lista), `CollectionEdit` (editor), `Inbox` |
+| Auth | `Login`, `Activation/SetPassword`, `Activation/Error` |
+| Admin | `Dashboard`, `Directory/Users`, `Directory/UsersCreate`, `Directory/Groups`, `Directory/GroupsCreate`, `Directory/Roles`, `Directory/StudentReport`, `Directory/TrackingCreate`, `Files`, `Settings`, `Library/Exercises`, `Library/Collections`, `Library/CollectionForm` |
+| SOP | `Dashboard`, `Calendar`, `Cases/Students`, `Cases/Groups`, `Cases/GroupsCreate`, `Cases/StudentReport`, `Cases/TrackingCreate`, `Chat`, `Library/Exercises`, `Library/Collections`, `Library/CollectionForm` |
+| Teacher | `Dashboard`, `MyClass/MyStudents`, `MyClass/MyClasses`, `MyClass/StudentReport`, `Library/Exercises`, `Library/Collections`, `Library/CollectionForm` |
+| Alumno | `Dashboard` (reproductor de juegos inline), `MySpace` (chat y solicitud de apoyo) |
+| Tutor | `Dashboard` (aprobaciones de chat y citas) |
 
-Los SlideOvers (`StudentsSlideOver`, `GroupsSlideOver`, `UsersSlideOver`, `RoleSlideOver`, `AppointmentsSlideOver`) son componentes que cargan datos vía `/api/{entity}/{id}` al abrirse.
+Los SlideOvers (`StudentsSlideOver`, `GroupsSlideOver`, `UsersSlideOver`, `RoleSlideOver`, `AppointmentsSlideOver`) cargan datos vía `/api/{entity}/{id}` al abrirse.
 
 ---
 
 ## Módulos funcionales
 
-### Juegos cognitivos
+### Juegos cognitivos (22 juegos en 6 dominios)
 
-Dominios cubiertos: lenguaje y lectura, atención, memoria de trabajo, funciones ejecutivas, visuoespacial, musical y voz multilingüe. Los resultados alimentan el perfil cognitivo del alumno (visible solo para SOP y Teacher).
+| Dominio | Juegos implementados |
+|---|---|
+| Atención | Go/No-Go, Stop Signal, Atención Sostenida, Atención Visual, Atención Auditiva |
+| Memoria | Visual Memory, Reverse Sequence |
+| Planificación | Torre de Hanoi, Trail Making, Secuencias Lógicas, Regla Oculta |
+| Lenguaje | Known Words, Decisión Léxica, Words Box, Conciencia Fonológica |
+| Visuoespacial | Ubongo, Figuras Superpuestas, Búsqueda Visual, Discriminación Cromática |
+| Musical | Secuencia Melódica, Memoria Rítmica |
+| Voz | VoiceFlow (reconocimiento de voz multilingüe ES/CA/EN) |
 
-### Seguimiento SOP
+Los juegos son componentes React nativos. Al terminar, llaman `onGameComplete({ numErrors, duration })`. Si el slug no está registrado en `registry.tsx`, se carga el juego en modo `<iframe>`. → Ver [GAME_PLAY_FLOW.md](docs/internal/GAME_PLAY_FLOW.md)
 
-Notas cualitativas vinculadas al alumno (`enso_sop_tracking`): observaciones de entrevistas, decisiones de seguimiento, relación con resultados de juegos.
+### Informe de alumno (SOP Tracking)
+
+El SOP, Teacher y Admin pueden acceder a la ficha completa del alumno con:
+- Datos básicos (nombre, DNI, grupo, nivel de riesgo, estado de ánimo)
+- Historial de sesiones de juego (con validez configurable)
+- Seguimientos cualitativos (`enso_sop_tracking`) con adjuntos PDF
+- CRUD de notas de seguimiento con formulario dedicado
+
+Rutas: `/sop/students/{id}/report`, `/teacher/students/{id}/report`, `/admin/users/{id}/report`.
 
 ### Chat SOP–Alumno
 
-Flujo de aprobación: alumno solicita → tutor legal aprueba → SOP y alumno chatean. Estados: `none → pending_tutor → pending_sop → approved → closed`.
+Flujo de aprobación: alumno solicita → tutor legal aprueba → SOP y alumno chatean en tiempo real. Estados: `pending_tutor → approved → closed`. Todo vía WebSockets (Laravel Reverb). → Ver [TUTOR_FLOW.md](docs/internal/TUTOR_FLOW.md)
 
-### Alertas e indicadores de riesgo
+### Citas (Calendario SOP)
 
-ensō genera indicadores automáticos (`low / medium / high`) a partir de patrones en los resultados de juegos: caída de atención, impulsividad, inestabilidad entre sesiones, diferencias entre dominios cognitivos.
+SOP crea citas con asistentes. Si el alumno tiene tutor legal → `status = pending_tutor` (requiere aprobación). Si no tiene tutor → `status = approved` directo. Notificaciones en tiempo real para aprobaciones y rechazos. → Ver [TUTOR_FLOW.md](docs/internal/TUTOR_FLOW.md)
+
+### Invitación y activación de usuarios locales
+
+Los usuarios `source = 'local'` (psicólogas externas, etc.) se crean desde `/admin/users/create`. El sistema genera un token de activación (TTL 48h) y lo envía via **n8n** al email del usuario. Al hacer clic, el usuario establece su contraseña y queda activo. → Ver [n8n_guide.md](docs/internal/n8n_guide.md)
+
+### Solicitudes al administrador (AdminRequests)
+
+Cualquier usuario autenticado puede enviar solicitudes al admin (tipo: `suggestion`, `create_user`, `modify_role`, `other`). El admin las gestiona desde su dashboard.
 
 ### IA integrada
 
-- **ensō·Insight**: analiza tendencias en resultados de juegos (ejecutado como job en cola).
-- **ensō·Report**: genera resúmenes textuales para informes pedagógicos, exportables a PDF.
+- **ensō·Insight**: analiza tendencias en resultados de juegos (job en cola). Detecta caída de atención, impulsividad, inestabilidad, diferencias entre dominios. Actualiza el nivel de riesgo del alumno (`low / medium / high`).
+- **ensō·Report**: genera resúmenes textuales para informes pedagógicos exportables a PDF. Se encola al solicitar un informe desde el panel SOP.
 
 ---
 
-## Documentación interna
+## Documentación
 
-| Documento | Descripción |
+### Entregable
+
+| Documento | Contenido |
 |---|---|
-| [docs/Context.md](docs/Context.md) | Contexto funcional completo: qué es ensō, arquitectura, módulos |
-| [docs/ROUTING.md](docs/ROUTING.md) | Guía de back-end: todos los controladores con queries, validaciones y shapes de respuesta |
-| [docs/DB_GAPS.md](docs/DB_GAPS.md) | Gaps del esquema de BD que el back-end debe resolver antes de implementar ciertas rutas |
-| [docs/FRONTEND_GAPS.md](docs/FRONTEND_GAPS.md) | Estado del front-end: páginas completadas y pendientes |
+| [docs/MEMORY.md](docs/MEMORY.md) | Guía de la memoria técnica: esquema, fuentes por sección, diagramas |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Arquitectura completa: stack, Inertia, WebSockets, RBAC, auth, juegos, UI, infraestructura |
+| [docs/ROLES.md](docs/ROLES.md) | RBAC: roles, slugs por rol, mapa de rutas, flujo de apoyo psicológico |
+| [docs/Organization.md](docs/Organization.md) | Metodología de organización: Linear, Notion, SDD con Claude |
+
+### Interna (desarrollo)
+
+| Documento | Contenido |
+|---|---|
+| [docs/internal/ROUTING.md](docs/internal/ROUTING.md) | Todos los controladores: queries, validaciones y shapes de respuesta |
+| [docs/internal/Context.md](docs/internal/Context.md) | Contexto funcional completo: módulos, modelo de datos, integraciones |
+| [docs/internal/GAME_PLAY_FLOW.md](docs/internal/GAME_PLAY_FLOW.md) | Detalle técnico del reproductor de juegos (Play.tsx + registry) |
+| [docs/internal/TUTOR_FLOW.md](docs/internal/TUTOR_FLOW.md) | Flujo completo del tutor: chat, citas, WebSocket, restricciones |
+| [docs/internal/DB_GAPS.md](docs/internal/DB_GAPS.md) | Gaps de BD identificados durante el desarrollo (documento histórico) |
+| [docs/internal/FRONTEND_GAPS.md](docs/internal/FRONTEND_GAPS.md) | Estado de implementación del front-end (documento histórico) |
+| [docs/internal/n8n_guide.md](docs/internal/n8n_guide.md) | Configuración de n8n y flujo de invitación de usuarios |
 
 ---
 
@@ -297,15 +344,26 @@ DB_DATABASE=enso
 DB_USERNAME=postgres
 DB_PASSWORD=postgres
 
-# Azure AD (OAuth para usuarios Monlau)
+# Microsoft OAuth (usuarios Monlau)
 AZURE_CLIENT_ID=
 AZURE_CLIENT_SECRET=
 AZURE_TENANT_ID=
-AZURE_REDIRECT_URI="${APP_URL}/auth/azure/callback"
+AZURE_REDIRECT_URI="${APP_URL}/auth/microsoft/callback"
 
-# Queue (para jobs de IA: ensō·Insight, ensō·Report)
+# Queue (jobs de IA: ensō·Insight, ensō·Report)
 QUEUE_CONNECTION=database
->>>>>>> main
+
+# WebSockets (Laravel Reverb — notificaciones en tiempo real)
+BROADCAST_CONNECTION=reverb
+REVERB_APP_ID=
+REVERB_APP_KEY=
+REVERB_APP_SECRET=
+REVERB_HOST=localhost
+REVERB_PORT=8080
+REVERB_SCHEME=http
+
+# n8n (automatización — envío de emails de activación e invitación)
+N8N_ACTIVATION_WEBHOOK=http://n8n:5678/webhook/send-activation-email
 ```
 
 ---
@@ -316,24 +374,23 @@ QUEUE_CONNECTION=database
 
 - Los controladores de páginas devuelven `Inertia::render('Role/Page', $props)`.
 - Los controladores de API devuelven `response()->json([...])`.
-- Middleware de rol: `middleware('role:admin')`, `middleware('role:sop,teacher')`.
+- Middleware de rol: `middleware('role:admin')`, combinado con `middleware('slug:X')`.
 - Paginación: siempre shape `{ currentPage, totalItems, pageSize }`.
 - Props tipados en TypeScript en el mismo archivo de la página.
+- Lógica compartida entre controladores de roles → `Controllers/Concerns/` (p.ej. `LoadsStudentReport`).
 
 ### Front-end
 
 - Alias `@/` apunta a `resources/js/`.
 - No se usa `import React` (JSX transform automático de React 17+).
-- Llamadas Inertia: `router.get/post/put/delete(url, data)` — pasar siempre objetos literales, no castear a `as any`.
+- Llamadas Inertia: `router.get/post/put/delete(url, data)` — pasar siempre objetos literales.
 - Tailwind CSS v4 — sin fichero de configuración, usando `@tailwindcss/vite`.
+- Variables semánticas: `bg-bg-card`, `text-text-main`, `bg-brand-surface`.
+- Páginas de biblioteca compartidas via **componentes template** en `Components/templates/`; cada rol tiene su wrapper fino.
 
-### Estructura de props Inertia
+### Añadir un nuevo juego
 
-Cada página define sus tipos en el propio archivo. Los props `auth.user` se comparten globalmente desde `HandleInertiaRequests`:
-
-```ts
-// Disponible en todas las páginas vía usePage()
-auth: {
-  user: { id: string; name: string; email: string; role: string; avatar_path: null } | null
-}
-```
+1. Crear el componente en `resources/js/Components/games/{categoria}/NomJoc.tsx`
+2. El componente debe aceptar `GameComponentProps` y llamar a `onGameComplete(result)`
+3. Registrarlo en `registry.tsx`: `'slug-del-juego': NomJoc`
+4. Añadir el registro en `enso_games` con el mismo `slug`

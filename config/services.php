@@ -43,4 +43,8 @@ return [
         'proxy' => null,
     ],
 
+    'n8n' => [
+        'activation_webhook'=> env('N8N_ACTIVATION_WEBHOOK'),
+    ]
+
 ];
