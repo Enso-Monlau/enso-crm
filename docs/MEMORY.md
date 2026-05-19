@@ -139,27 +139,27 @@ Actores: **admin**, **sop**, **teacher**, **student**, **tutor**.
 - `EnsoUser::activeRole()` evalúa los tres niveles de asignación; el primero que aplica gana.
 
 #### 5.3 Motor de Juegos y Colecciones Cognitivas
-→ `ARCHITECTURE.md` §7 y §8.
+→ `ARCHITECTURE.md` §7 y §8. → `docs/internal/GAME_PLAY_FLOW.md`.
 
 **Diagrama necesario ★**: Flujo de sesión de juego y alertas — colección → dashboard → Play.tsx → resultado → evaluación risk_rules → alerta.
 
-- **21 juegos en 6 dominios cognitivos**: atención, memoria, planificación, lenguaje, visuoespacial, musical.
-- **Motores**: Phaser (2D), Three.js (3D), Tone.js (música), Web Speech API (voz); aplicaciones independientes embebidas en el CRM.
-- **Reproductor dual (`Play.tsx`)**:
-  - *Modo React nativo*: slug registrado en `registry.tsx` → renderiza componente React con `GameComponentProps`.
-  - *Modo iframe*: slug no registrado → carga `gamePath` en `<iframe>` → recibe resultado vía `postMessage`.
-- **Colecciones**: SOP o Teacher agrupan juegos con parámetros individuales (`min/max_errors`, `min/max_time`, `xp`, `risk_rules`).
-- **Evaluación automática**: al guardar la sesión, el sistema evalúa las `risk_rules` y genera alertas de riesgo (`low / medium / high`) visibles en el panel SOP.
+**Sub-secciones** (contenido ya redactado en el Word, pendiente de numerar explícitamente):
+- **5.3.1** Catálogo de juegos y motores gráficos — 22 juegos en 7 categorías (atención, memoria, planificación, lenguaje, visuoespacial, musical + VoiceFlow). Los motores Phaser/Three.js/Tone.js se usan **dentro** de los componentes React, no como aplicaciones iframe separadas.
+- **5.3.2** Reproductor dual `Play.tsx` — modo React nativo (`registry.tsx`) vs. modo iframe (`postMessage`). Actualmente los 22 juegos usan el modo nativo; el iframe es fallback para futuros juegos externos.
+- **5.3.3** Colecciones y parámetros de configuración — `min/max_errors`, `min/max_time`, `xp`, `risk_rules` (JSON).
+- **5.3.4** Registro de sesiones y evaluación automática de riesgo — `enso_game_sessions`, `risk_rules` → alertas `low/medium/high`.
+
+> **Corrección factual pendiente en el Word**: VoiceFlow no es un módulo adicional a los 22 — es el juego 22 (7ª categoría). La frase "22 juegos... más un módulo VoiceFlow" implica 23 en total. Corregir a: "22 juegos: 21 en seis dominios cognitivos más VoiceFlow como categoría de reconocimiento de voz".
 
 #### 5.4 Flujo de Comunicación y Soporte
-→ `ARCHITECTURE.md` §11.
+→ `ARCHITECTURE.md` §11. → `docs/internal/TUTOR_FLOW.md`.
 
 **Diagrama necesario ★**: Flujo WebSocket del tutor legal — alumno solicita → tutor aprueba/rechaza → evento Reverb → inbox SOP actualizado en tiempo real.
 
-- **Chat SOP–Alumno**: solicitud (`pending_tutor`) → aprobación del tutor → chat activo (`approved`) → cierre. Tiempo real vía canal `chat.{id}`.
-- **Citas (Calendario SOP)**: alumno con tutor → `status = 'pending_tutor'`; alumno sin tutor → `status = 'approved'` directo.
-- **Canales WebSocket activos**: `sop.inbox`, `notifications.user.{id}`, `chat.{id}`.
-- **Mensajería interna (Inbox)**: sistema de mensajes con To, CC y BCC compartido entre los roles con acceso a correo (`admin`, `sop`, `teacher`, `tutor`).
+**Sub-secciones** (contenido ya redactado en el Word, pendiente de numerar explícitamente):
+- **5.4.1** Chat de apoyo psicológico (alumno ↔ SOP con supervisión del tutor legal) — `enso_support_requests`, `enso_chat_messages`, canal `chat.{id}`.
+- **5.4.2** Sistema de citas y Calendario SOP — `enso_appointments`, flujo `pending_tutor` si hay tutor asignado.
+- **5.4.3** Mensajería interna (Inbox) — `enso_messages` con To/CC/BCC, accesible para admin, sop, teacher y tutor.
 
 #### 5.5 Procesamiento Asíncrono e Inteligencia Artificial (ensō·Insight y ensō·Report)
 → `ARCHITECTURE.md` §14 (Procesamiento asíncrono y jobs).
@@ -171,12 +171,16 @@ Actores: **admin**, **sop**, **teacher**, **student**, **tutor**.
 - Ambos jobs se encolan automáticamente tras guardar sesiones de juego o al solicitar explícitamente un informe.
 - Los jobs fallidos se registran en `failed_jobs` y pueden reinspeccionarse con `php artisan queue:failed`.
 
-#### 5.6 Informe de alumno (SOP Tracking + Sesiones)
-→ `ARCHITECTURE.md` §16 (Informe de alumno).
+#### 5.6 Ficha Integral del Alumno (SOP Tracking, Sesiones y Estado de Ánimo)
+→ `ARCHITECTURE.md` §16 (Informe de alumno). → `docs/internal/Context.md` §7–8.
 
-- Accesible desde tres roles con distintos permisos: SOP (lectura/escritura), Teacher (solo lectura), Admin (lectura/escritura).
-- Muestra datos básicos del alumno, historial de sesiones de juego con toggle de validez, y seguimientos cualitativos con adjuntos PDF.
-- La lógica de carga está centralizada en `LoadsStudentReport` (trait compartido entre los tres controladores).
+**Sub-secciones**:
+- **5.6.1** Estado de ánimo diario — `MoodSelector` (bad/regular/good/great) → `POST /student/mood` → `enso_student_moods`. **[FALTA — contenido nuevo a insertar]**
+- **5.6.2** Historial de sesiones de juego y toggle de validez (`PATCH /api/game-sessions/{id}/is-valid`).
+- **5.6.3** Seguimientos cualitativos del SOP (`enso_sop_tracking`) con adjuntos PDF y edición inline.
+- **5.6.4** Arquitectura compartida: trait `LoadsStudentReport` — misma consulta para SOP, Teacher y Admin.
+
+> **Bug estructural en el Word**: los últimos dos párrafos del 5.6 redactado contienen el contenido de AdminRequests (pertenece únicamente al 5.7). Eliminar esa duplicación del 5.6.
 
 #### 5.7 Sistema de solicitudes al administrador (AdminRequests)
 → `ARCHITECTURE.md` §17.
