@@ -1,0 +1,9 @@
+flowchart LR
+    classDef step fill:#1a5f7a,stroke:#1a5f7a,color:#ffffff,rx:6,ry:6
+
+    A["Ejecución del script\ncon la configuración\ninicial"]:::step
+    B["Ejecución .sql\nde la base de datos\nMonlau"]:::step
+    C["Ejecución\nmigraciones\nbase de datos enso"]:::step
+    D["Ejecución de\nseeders"]:::step
+
+    A --> B --> C --> D
