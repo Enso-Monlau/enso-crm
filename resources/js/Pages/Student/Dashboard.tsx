@@ -74,9 +74,10 @@ export default function StudentDashboard({
     const handleGameResult = (gameId: string, result: GameResult) => {
         router.post(
             `/student/game/${gameId}/result`,
-            { numErrors: result.numErrors, duration: result.duration },
+            { numErrors: result.numErrors, duration: result.duration, detail: result.detail ?? [], } as any,
             {
                 preserveState: true,
+                forceFormData: false,
                 onSuccess: () => setActiveGame(null),
             },
         );
