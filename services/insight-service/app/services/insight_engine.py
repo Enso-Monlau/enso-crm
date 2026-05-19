@@ -1,18 +1,16 @@
-from app.analyzers.knownwords import analyze_knownwords
-from app.analyzers.gonogo import analyze_gonogo
+from models.schemas import (
+    KnownWordsDetail,
+    GoNoGoDetail,
+    AnyGameDetailSchema,
+)
+from analyzers.knownwords import analyze_knownwords
+from analyzers.gonogo import analyze_gonogo
 
-def analyze_session(session):
-    game_type = session["data"].get("gameType")
+def analyze_game_session(detail: AnyGameDetailSchema):
+    if isinstance(detail, KnownWordsDetail):
+        return analyze_knownwords(detail)
 
-    if game_type == "knownwords":
-        return analyze_knownwords(session)
+    if isinstance(detail, GoNoGoDetail):
+        return analyze_gonogo(detail)
 
-    if game_type == "gonogo":
-        return analyze_gonogo(session)
-
-    return {
-        "session_id": session["id"],
-        "student_id": session["student_id"],
-        "metrics": [],
-        "message": f"No analyzer implemented for gameType={game_type}"
-    }
+    return [], "Juego no soportado todavía por ensō-Insight.", 0.0

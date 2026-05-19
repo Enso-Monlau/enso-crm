@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\AnalyzeGameSession;
+use App\Jobs\GenerateStudentInsight;
 use App\Models\EnsoCollectionGame;
 use App\Models\EnsoGameSession;
 use App\Services\RiskCalculatorService;
@@ -39,6 +41,10 @@ class GamesController extends Controller
             ],
             'played_at' => now(),
         ]);
+
+        AnalyzeGameSession::dispatch($session->id);
+
+        // GenerateStudentInsight::dispatch(Auth::id());
 
         (new RiskCalculatorService())->compute(Auth::id());
 

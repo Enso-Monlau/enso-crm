@@ -45,7 +45,9 @@ services:
     ports:
       - "8001:8000"
     volumes:
-      - ./services/insight-service:/app
+      - ./services/insight-service/app:/app
+    networks:
+      - laravel
   
   n8n:
     image: n8nio/n8n:latest

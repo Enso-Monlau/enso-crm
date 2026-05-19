@@ -24,11 +24,16 @@ class AnalyzeGameSession implements ShouldQueue
     {
         $session = EnsoGameSession::findOrFail($this->sessionId);
 
+        if (!$session->is_valid) return;
+
+        EnsoGameMetric::where('session_id', $session->id)->delete();
+        EnsoInsight::where('session_id', $session->id)->where('type', 'cognitive')->delete();
+
         $response = $insight->analyze($this->sessionId);
 
         foreach ($response['metrics'] as $metric) {
             EnsoGameMetric::create([
-                'session_id'     => $this->sessionId,
+                'session_id'     => $session->id,
                 'student_id'     => $session->student_id,
                 'cognitive_area' => $metric['cognitive_area'],
                 'metric_key'     => $metric['metric_key'],
@@ -38,14 +43,14 @@ class AnalyzeGameSession implements ShouldQueue
         }
 
         if (!empty($response['insight_text'])) {
-        EnsoInsight::create([
-            'student_id' => $session->student_id,
-            'session_id' => $session->id,
-            'source'     => 'ai',
-            'type'       => 'cognitive',
-            'content'    => $response['insight_text'],
-            'confidence' => $response['confidence'] ?? null,
-        ]);
-    }
+            EnsoInsight::create([
+                'student_id' => $session->student_id,
+                'session_id' => $session->id,
+                'source'     => 'ai',
+                'type'       => 'cognitive',
+                'content'    => $response['insight_text'],
+                'confidence' => $response['confidence'] ?? null,
+            ]);
+        }
     }
 }

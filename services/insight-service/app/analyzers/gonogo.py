@@ -1,36 +1,39 @@
-def analyze_gonogo(session):
-    data = session["data"]
-    summary = data.get("summary", {})
+import pandas as pd
 
-    metrics = [
+def analyze_gonogo(detail) -> tuple[list[dict], str, float]:
+    df = pd.DataFrame([r.dict() for r in detail.detailedResults])
+
+    accuracy = float(detail.accuracy)
+    commission = detail.commissionErrors
+    omission = detail.omissionErrors
+    avg_rt = float(detail.averageResponseTime or 0)
+
+    metrics: list[dict] = [
+        {
+            "cognitive_area": "inhibition",
+            "metric_key": "commission_errors",
+            "metric_value": commission,
+            "confidence": 0.9,
+        },
+        {
+            "cognitive_area": "sustained_attention",
+            "metric_key": "omission_errors",
+            "metric_value": omission,
+            "confidence": 0.9,
+        },
         {
             "cognitive_area": "attention",
             "metric_key": "accuracy",
-            "metric_value": summary.get("accuracy", 0),
-            "confidence": 0.9
+            "metric_value": accuracy,
+            "confidence": 0.9,
         },
-        {
-            "cognitive_area": "attention",
-            "metric_key": "commission_rate",
-            "metric_value": summary.get("commissionRate", 0),
-            "confidence": 0.9
-        },
-        {
-            "cognitive_area": "attention",
-            "metric_key": "omission_rate",
-            "metric_value": summary.get("omissionRate", 0),
-            "confidence": 0.9
-        },
-        {
-            "cognitive_area": "attention",
-            "metric_key": "response_variability",
-            "metric_value": summary.get("responseVariability", 0),
-            "confidence": 0.9
-        }
     ]
 
-    return {
-        "session_id": session["id"],
-        "student_id": session["student_id"],
-        "metrics": metrics
-    }
+    insight_text = (
+        f"En Go/No-Go, el alumno obtuvo una precisión de {accuracy:.1f}%, "
+        f"con {commission} errores de comisión y {omission} de omisión. "
+        f"El tiempo de respuesta medio fue de {avg_rt:.0f} ms. "
+        "Esto aporta información sobre control inhibitorio y atención sostenida."
+    )
+
+    return metrics, insight_text, 0.9

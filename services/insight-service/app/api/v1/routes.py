@@ -1,51 +1,55 @@
-from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
-from sqlalchemy import text
-from app.core.database import get_db
+from fastapi import APIRouter
+from models.schemas import (
+    KnownWordsDetail,
+    GoNoGoDetail,
+)
+from services.insight_engine import analyze_game_session
+import pandas as pd
 
 router = APIRouter()
 
-@router.get("/sessions")
-def list_sessions(db: Session = Depends(get_db)):
-    """
-    Devuelve las sesiones de juego almacenadas en enso_games_sessions.
-    """
-    rows = db.execute(text("""
-        SELECT 
-            id,
-            collection_game_id,
-            student_id,
-            data,
-            is_valid,
-            played_at
-        FROM enso_games_sessions
-        ORDER BY played_at DESC
-        LIMIT 50
-    """)).fetchall()
+@router.post("/analyze")
+def analyze(payload: dict):
+    detail_raw = payload["payload"]["detail"][0]
 
-    sessions = [dict(row._mapping) for row in rows]
+    # --- Dispatcher manual (Pydantic v2 compatible) ---
+    game_type = detail_raw.get("gameType")
 
-    return {"sessions": sessions}
+    if game_type == "knownwords":
+        parsed = KnownWordsDetail(**detail_raw)
 
-@router.get("/analyze/{session_id}")
-def analyze_session_by_id(session_id: int, db: Session = Depends(get_db)):
-    row = db.execute(text("""
-        SELECT 
-            id,
-            collection_game_id,
-            student_id,
-            data,
-            is_valid,
-            played_at
-        FROM enso_games_sessions
-        WHERE id = :id
-    """), {"id": session_id}).fetchone()
+    elif game_type == "gonogo":
+        parsed = GoNoGoDetail(**detail_raw)
 
-    if not row:
-        return {"error": "Session not found"}
+    else:
+        return {
+            "metrics": [],
+            "insight_text": f"Juego no soportado: {game_type}",
+            "confidence": 0.0,
+        }
 
-    session = dict(row._mapping)
+    metrics, insight_text, confidence = analyze_game_session(parsed)
 
-    from app.services.insight_engine import analyze_session
-    return analyze_session(session)
+    return {
+        "metrics": metrics,
+        "insight_text": insight_text,
+        "confidence": confidence,
+    }
 
+@router.post("/student-insight")
+def student_insight(payload: dict):
+    df = pd.DataFrame(payload["metrics"])
+
+    summary = df.groupby("cognitive_area")["metric_value"].mean()
+
+    insight_text = (
+        "Perfil cognitivo global:\n"
+        f"- Memoria: {summary.get('memory', 0):.1f}\n"
+        f"- Atención: {summary.get('attention', 0):.1f}\n"
+        f"- Visuoespacial: {summary.get('visuospatial', 0):.1f}\n"
+    )
+
+    return {
+        "insight_text": insight_text,
+        "confidence": 0.89,
+    }

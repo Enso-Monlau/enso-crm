@@ -7,6 +7,8 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use App\Services\InsightService;
+use App\Models\EnsoInsight;
 
 class GenerateStudentInsight implements ShouldQueue
 {
@@ -14,16 +16,22 @@ class GenerateStudentInsight implements ShouldQueue
 
     public int $studentId;
 
-    public function __construct()
+    public function __construct(int $studentId)
     {
-        //
+        $this->studentId = $studentId;
     }
 
-    /**
-     * Execute the job.
-     */
-    public function handle(): void
+    public function handle(InsightService $insight): void
     {
-        //
+        $response = $insight->generateStudentInsight($this->studentId);
+
+        EnsoInsight::create([
+            'student_id' => $this->studentId,
+            'session_id' => null,
+            'source'     => 'ai',
+            'type'       => 'global',
+            'content'    => $response['insight_text'],
+            'confidence' => $response['confidence'] ?? null,
+        ]);
     }
 }

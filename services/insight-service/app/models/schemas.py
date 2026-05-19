@@ -1,20 +1,46 @@
 from pydantic import BaseModel
-from typing import Any, Dict, List
+from typing import List, Literal, Union, Optional, Any
 
-class AnalyzeRequest(BaseModel):
-    session_id: int
-    student_id: int
-    game_slug: str
-    played_at: str
-    data: Dict[str, Any]
+# ---------- KnownWords ----------
+class KnownWordsResult(BaseModel):
+    text: str
+    isReal: bool
+    userAccepted: bool
+    correct: bool
+    responseTime: Optional[float] = None
 
-class Metric(BaseModel):
-    cognitive_area: str
-    metric_key: str
-    metric_value: float
-    confidence: float | None = None
+class KnownWordsDetail(BaseModel):
+    gameType: Literal["knownwords"]
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float
+    detailedResults: List[KnownWordsResult]
 
-class AnalyzeResponse(BaseModel):
-    session_id: int
-    student_id: int
-    metrics: List[Metric]
+# ---------- GoNoGo ----------
+class GoNoGoResult(BaseModel):
+    stimulusType: str
+    isGo: bool
+    responded: bool
+    correct: bool
+    responseTime: Optional[float] = None
+
+class GoNoGoDetail(BaseModel):
+    gameType: Literal["gonogo"]
+    totalTrials: int
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float
+    commissionErrors: int
+    omissionErrors: int
+    commissionRate: float
+    omissionRate: float
+    goAccuracy: float
+    nogoAccuracy: float
+    averageResponseTime: Optional[float] = None
+    detailedResults: List[GoNoGoResult]
+
+# ---------- Unión de todos los juegos soportados ----------
+AnyGameDetailSchema = Union[
+    KnownWordsDetail,
+    GoNoGoDetail,
+]
