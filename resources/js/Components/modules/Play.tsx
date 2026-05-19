@@ -94,7 +94,7 @@ export const Play: React.FC<PlayProps> = ({ game, onClose, onResult }) => {
             </div>
 
             {/* Contenido: componente React o iframe */}
-            <div className="flex-1 w-full overflow-hidden">
+            <div className="flex-1 w-full overflow-y-auto bg-bg-card">
                 {GameComponent ? (
                     <GameComponent
                         params={game.params ?? { riskRules: [], xp: null }}

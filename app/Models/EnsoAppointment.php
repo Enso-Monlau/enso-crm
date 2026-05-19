@@ -25,9 +25,12 @@ class EnsoAppointment extends Model
         'status',
     ];
 
-    protected $casts = [
-        'is_online' => 'boolean',
-    ];
+    protected $casts = [];
+
+    public function getIsOnlineAttribute($value): bool
+    {
+        return filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
+    }
 
     public function attendees()
     {

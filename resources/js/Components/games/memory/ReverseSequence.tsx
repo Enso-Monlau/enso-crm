@@ -470,11 +470,10 @@ export const ReverseSequence: React.FC<ReverseSequenceProps> = ({ onGameComplete
       {/* 3×3 grid */}
       <div className="flex justify-center">
         <div
-          className="grid gap-3 p-5 rounded-2xl"
+          className="grid gap-3 p-5 rounded-2xl bg-gray-900"
           style={{
             gridTemplateColumns: 'repeat(3, 1fr)',
             gridTemplateRows:    'repeat(3, 1fr)',
-            background: '#1e293b',
             boxShadow: '0 10px 30px rgba(0,0,0,0.3)',
           }}
         >
@@ -492,8 +491,8 @@ export const ReverseSequence: React.FC<ReverseSequenceProps> = ({ onGameComplete
                   isActive
                     ? 'border-brand-primary bg-brand-primary/20'
                     : gamePhase === 'responding'
-                    ? 'border-slate-600 bg-slate-700 hover:border-brand-primary/60 hover:bg-slate-600 cursor-pointer'
-                    : 'border-slate-600 bg-slate-700 opacity-60',
+                    ? 'border-gray-600 bg-gray-700 hover:border-brand-primary/60 hover:bg-gray-600 cursor-pointer'
+                    : 'border-gray-600 bg-gray-700 opacity-60',
                 ].join(' ')}
               >
                 <div
@@ -501,7 +500,7 @@ export const ReverseSequence: React.FC<ReverseSequenceProps> = ({ onGameComplete
                     'rounded-full transition-all duration-150',
                     isActive
                       ? 'w-8 h-8 bg-brand-primary shadow-[0_0_20px_#5d44a6]'
-                      : 'w-4 h-4 bg-slate-500',
+                      : 'w-4 h-4 bg-gray-400',
                   ].join(' ')}
                 />
               </button>

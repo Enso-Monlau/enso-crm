@@ -67,6 +67,13 @@ class ProfileController extends Controller
                 'password'         => 'required|string|min:8|confirmed',
             ]);
             $user->update(['password' => $request->password]);
+
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')
+                ->with('status', 'Contraseña actualizada correctamente. Por favor, inicia sesión de nuevo.');
         }
 
         return back()->with('success', 'Perfil actualizado correctamente.');

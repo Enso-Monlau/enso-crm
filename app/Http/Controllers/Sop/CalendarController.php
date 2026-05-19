@@ -116,15 +116,16 @@ class CalendarController extends Controller
             'endDate'     => 'required|date|after_or_equal:startDate',
             'endTime'     => 'required|after_or_equal:startTime',
             'attendees'   => 'nullable|array',
-            'isOnline'    => 'boolean',
+            'isOnline'    => 'nullable',
             'location'    => 'nullable|string|max:255',
-            'meetingLink' => 'nullable|url|max:500',
+            'meetingLink' => 'nullable|string|max:2048',
         ]);
 
+        $isOnline   = filter_var($data['isOnline'] ?? false, FILTER_VALIDATE_BOOLEAN);
         $start_time = Carbon::parse($data['startDate'] . ' ' . $data['startTime']);
         $end_time   = Carbon::parse($data['endDate']   . ' ' . $data['endTime']);
 
-        DB::transaction(function () use ($data, $start_time, $end_time) {
+        DB::transaction(function () use ($data, $isOnline, $start_time, $end_time) {
             $attendeeIds = collect($data['attendees'] ?? [])
                 ->map(fn($u) => \is_array($u) ? $u['id'] : $u)
                 ->filter()
@@ -144,9 +145,9 @@ class CalendarController extends Controller
                 'title'        => $data['title'],
                 'start_time'   => $start_time,
                 'end_time'     => $end_time,
-                'is_online'    => $data['isOnline'] ?? false,
-                'location'     => ($data['isOnline'] ?? false) ? null : ($data['location'] ?? null),
-                'meeting_link' => ($data['isOnline'] ?? false) ? ($data['meetingLink'] ?? null) : null,
+                'is_online'    => $isOnline,
+                'location'     => $isOnline ? null : ($data['location'] ?? null),
+                'meeting_link' => $isOnline ? ($data['meetingLink'] ?? null) : null,
                 'student_id'   => $studentId,
                 'sop_id'       => $studentId ? Auth::id() : null,
                 'status'       => $needsTutorApproval ? 'pending_tutor' : 'approved',
@@ -169,15 +170,16 @@ class CalendarController extends Controller
             'endDate'     => 'required|date|after_or_equal:startDate',
             'endTime'     => 'required|after_or_equal:startTime',
             'attendees'   => 'nullable|array',
-            'isOnline'    => 'boolean',
+            'isOnline'    => 'nullable',
             'location'    => 'nullable|string|max:255',
-            'meetingLink' => 'nullable|url|max:500',
+            'meetingLink' => 'nullable|string|max:2048',
         ]);
 
+        $isOnline   = filter_var($data['isOnline'] ?? false, FILTER_VALIDATE_BOOLEAN);
         $start_time = Carbon::parse($data['startDate'] . ' ' . $data['startTime']);
         $end_time   = Carbon::parse($data['endDate']   . ' ' . $data['endTime']);
 
-        DB::transaction(function () use ($id, $data, $start_time, $end_time) {
+        DB::transaction(function () use ($id, $data, $isOnline, $start_time, $end_time) {
             $appointment = EnsoAppointment::findOrFail($id);
 
             $attendeeIds = collect($data['attendees'] ?? [])
@@ -202,8 +204,6 @@ class CalendarController extends Controller
                     'status'     => $needsTutorApproval ? 'pending_tutor' : 'approved',
                 ];
             }
-
-            $isOnline = $data['isOnline'] ?? false;
 
             $appointment->update([
                 'title'        => $data['title'],

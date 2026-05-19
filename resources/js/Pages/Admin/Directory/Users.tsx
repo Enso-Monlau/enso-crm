@@ -109,6 +109,20 @@ export default function Users({
         });
     };
 
+    const handleResendInvitation = async (id: string): Promise<void> => {
+        const res = await fetch(`/api/users/${id}/resend-invitation`, {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ?? '',
+                'Accept': 'application/json',
+            },
+        });
+        if (!res.ok) {
+            const body = await res.json().catch(() => ({}));
+            throw new Error(body.message ?? 'Error al reenviar la invitación.');
+        }
+    };
+
     const loadGroups = async (query: string): Promise<AsyncOption[]> => {
         const res = await fetch(
             `/api/groups/search?q=${encodeURIComponent(query)}`,
@@ -233,8 +247,10 @@ export default function Users({
                     loadTutors={loadTutors}
                     loadStudents={loadStudents}
                     canManageAssignments={true}
+                    canViewCollections={false}
                     onSave={handleSaveUser}
                     onDelete={(id) => handleDeleteUser(id)}
+                    onResendInvitation={handleResendInvitation}
                 />
             )}
         </MainLayout>

@@ -5,6 +5,7 @@ import { TextInput } from '../ui/TextInput';
 import { Button } from '../ui/Button';
 import { AsyncSelect, AsyncOption } from '../shared/AsyncSelect';
 import { SelectedItem } from '../shared/SelectedItem';
+import { SegmentedControl } from '../shared/SegmentedControl';
 
 export interface AppointmentSlideOverData {
     id?: string;
@@ -220,32 +221,16 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
 
                     {/* Toggle is_online */}
                     {!isRejected && (
-                        <button
-                            type="button"
-                            onClick={toggleOnline}
-                            className={`flex items-center gap-3 w-full px-4 py-3 rounded-lg border transition-colors text-left ${
-                                draft.isOnline
-                                    ? 'border-brand-primary bg-brand-surface text-brand-primary'
-                                    : 'border-border-line bg-bg-app text-text-body hover:border-brand-primary/50'
-                            }`}
-                        >
-                            {/* Pill toggle */}
-                            <span
-                                className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors ${
-                                    draft.isOnline ? 'bg-brand-primary' : 'bg-border-line'
-                                }`}
-                            >
-                                <span
-                                    className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${
-                                        draft.isOnline ? 'translate-x-4' : 'translate-x-0'
-                                    }`}
-                                />
-                            </span>
-                            {draft.isOnline
-                                ? <><Video size={15} className="shrink-0" /><span className="text-sm font-medium">Online (videollamada)</span></>
-                                : <><MapPin size={15} className="shrink-0" /><span className="text-sm font-medium">Presencial</span></>
-                            }
-                        </button>
+                        <SegmentedControl
+                            label="Modalidad de la sesión"
+                            fullWidth
+                            value={draft.isOnline ? 'online' : 'presencial'}
+                            onChange={(val) => setDraft({ ...draft, isOnline: val === 'online' })}
+                            options={[
+                                { label: 'Presencial', value: 'presencial', icon: <MapPin size={18} /> },
+                                { label: 'Videollamada', value: 'online', icon: <Video size={18} /> }
+                            ]}
+                        />
                     )}
 
                     {/* Show current mode readonly when rejected */}
@@ -260,30 +245,13 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
 
                     {/* Conditional field */}
                     {draft.isOnline ? (
-                        draft.meetingLink ? (
-                            /* Readonly meeting link when viewing */
-                            <div className="flex flex-col gap-1.5">
-                                <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">
-                                    Enlace de la reunión
-                                </span>
-                                <a
-                                    href={draft.meetingLink}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-sm text-brand-primary underline break-all px-3 py-2 bg-brand-surface rounded-lg border border-brand-primary/20"
-                                >
-                                    {draft.meetingLink}
-                                </a>
-                            </div>
-                        ) : (
-                            <TextInput
-                                label="Enlace de la reunión (Teams, Meet…)"
-                                placeholder="https://teams.microsoft.com/..."
-                                value={draft.meetingLink ?? ''}
-                                onChange={(e) => setDraft({ ...draft, meetingLink: e.target.value })}
-                                disabled={isRejected}
-                            />
-                        )
+                        <TextInput
+                            label="Enlace de la reunión (Teams, Meet…)"
+                            placeholder="https://teams.microsoft.com/..."
+                            value={draft.meetingLink ?? ''}
+                            onChange={(e) => setDraft({ ...draft, meetingLink: e.target.value })}
+                            disabled={isRejected}
+                        />
                     ) : (
                         <TextInput
                             label="Ubicación"

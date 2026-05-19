@@ -1,9 +1,11 @@
 import React from 'react';
-import { useForm } from '@inertiajs/react'; 
+import { useForm, usePage } from '@inertiajs/react';
 import { Logo } from '@/Components/ui/Logo';
 import { Button } from '@/Components/ui/Button';
 import { TextInput } from '@/Components/ui/TextInput';
-import {Head} from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
+import { BadgeCheck } from 'lucide-react';
+import type { PageProps } from '@/types';
 
 const MicrosoftIcon = () => (
   <svg className="w-5 h-5" viewBox="0 0 21 21" fill="none" aria-hidden="true">
@@ -15,6 +17,9 @@ const MicrosoftIcon = () => (
 );
 
 export default function Login() {
+  const { props } = usePage<PageProps & { flash?: { status?: string } }>();
+  const statusMessage = props.flash?.status;
+
   const { data, setData, post, processing, errors } = useForm({
     email: '',
     password: '',
@@ -54,6 +59,13 @@ export default function Login() {
           <p className="text-text-body text-sm mb-8">
             Por favor, identifícate para continuar.
           </p>
+
+          {statusMessage && (
+            <div className="mb-6 flex items-center gap-2 rounded-lg border border-state-success/30 bg-state-success/10 px-4 py-3 text-sm text-state-success font-medium">
+              <BadgeCheck size={16} className="shrink-0" />
+              {statusMessage}
+            </div>
+          )}
 
           <form onSubmit={handleCredentialsLogin} className="flex flex-col gap-4 mb-6">
             <TextInput

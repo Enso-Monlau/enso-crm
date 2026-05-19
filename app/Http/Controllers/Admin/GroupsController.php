@@ -118,8 +118,6 @@ class GroupsController extends Controller
             'roleId'         => 'sometimes|nullable|exists:enso_roles,id',
             'members'         => 'sometimes|array',
             'members.*.id'    => 'exists:enso_users,id',
-            'collectionIds'   => 'sometimes|nullable|array',
-            'collectionIds.*' => 'exists:enso_collections,id',
         ]);
 
         DB::transaction(function () use ($numericId, $data) {
@@ -148,10 +146,6 @@ class GroupsController extends Controller
                     ['enso_group_id' => $numericId],
                     ['role_id'       => $data['roleId']]
                 );
-            }
-
-            if (\array_key_exists('collectionIds', $data)) {
-                $group->collections()->sync($data['collectionIds'] ?? []);
             }
 
             if (isset($data['members'])) {

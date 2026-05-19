@@ -56,6 +56,7 @@ interface GroupSlideOverProps {
     readOnly?: boolean;
     onDelete?: (id: string) => void;
     canRemoveAllTutors?: boolean;
+    canManageCollections?: boolean;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -209,6 +210,7 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
     readOnly = false,
     canRemoveAllTutors = true,
     onDelete,
+    canManageCollections = true,
 }) => {
     const [activeTab, setActiveTab] = useState<GroupTab>("general");
     const [draft, setDraft] = useState<GroupSlideOverData>(group);
@@ -352,7 +354,7 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
     const tabs = [
         { label: "General", value: "general" },
         { label: "Membresía", value: "members" },
-        ...(isStudentGroup
+        ...(isStudentGroup && canManageCollections
             ? [{ label: "Colecciones", value: "collections" }]
             : []),
     ];
