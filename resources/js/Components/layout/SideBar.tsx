@@ -1,21 +1,19 @@
 import React, { useState } from "react";
 import { Link, usePage } from "@inertiajs/react";
 import {
-    LayoutDashboard,
+    FolderHeart,
     Users,
-    Library,
+    Users2,
+    ShieldCheck,
     Inbox,
-    Settings,
-    Calendar,
-    Folder,
     Brain,
     GraduationCap,
     Book,
-    MessageSquare,
     LogOut,
     X,
     ChevronRight,
     Home,
+    BookUser,
 } from "lucide-react";
 import { Logo } from "../ui/Logo";
 
@@ -45,35 +43,27 @@ const getNavItems = (role?: Role): NavItem[] => {
     switch (role) {
         case "admin":
             return [
-                { name: "Dashboard", path: "/admin/dashboard", icon: Home },
-                {
-                    name: "Directorio",
-                    icon: Users,
-                    subItems: [
-                        { name: "Usuarios", path: "/admin/users" },
-                        { name: "Grupos", path: "/admin/groups" },
-                        { name: "Roles", path: "/admin/roles" },
-                    ],
-                },
-                {
-                    name: "Biblioteca",
-                    icon: Library,
-                    subItems: [
-                        { name: "Ejercicios", path: "/admin/exercises" },
-                        { name: "Colecciones", path: "/admin/collections" },
-                    ],
-                },
-               
-                { name: "Settings", path: "/settings", icon: Settings },
+                { name: "Dashboard",   path: "/admin/dashboard", icon: Home },
+                { name: "Usuarios",    path: "/admin/users",     icon: Users },
+                { name: "Grupos",      path: "/admin/groups",    icon: Users2 },
+                { name: "Roles",       path: "/admin/roles",     icon: ShieldCheck },
+                { name: "Solicitudes", path: "/admin/requests",  icon: Inbox },
             ];
         case "sop":
             return [
                 { name: "Dashboard", path: "/sop/dashboard", icon: Home },
-                { name: "Calendario", path: "/sop/calendar", icon: Calendar },
-                { name: "Chat", path: "/sop/chat", icon: MessageSquare },
+                {
+                    name: "Soporte", 
+                    icon: FolderHeart,
+                    subItems: [
+                          { name: "Calendario", path: "/sop/calendar" },
+                { name: "Chat", path: "/sop/chat" },
+                    ]
+                },
+
                 {
                     name: "Casos",
-                    icon: Folder,
+                    icon: BookUser,
                     subItems: [
                         { name: "Estudiantes", path: "/sop/cases/students" },
                         { name: "Grupos", path: "/sop/cases/groups" },

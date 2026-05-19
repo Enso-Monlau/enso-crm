@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\EnsoCollection;
 use App\Models\EnsoGroup;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class GroupsController extends Controller
 {
@@ -45,6 +45,10 @@ class GroupsController extends Controller
 
     public function collections(string $id)
     {
+        if (Auth::user()?->activeRole()?->name === 'admin') {
+            abort(403);
+        }
+
         $numericId = str_starts_with($id, 'enso-') ? substr($id, 5) : $id;
         $group = EnsoGroup::findOrFail($numericId);
 
@@ -64,6 +68,10 @@ class GroupsController extends Controller
 
     public function updateCollections(Request $request, string $id)
     {
+        if (Auth::user()?->activeRole()?->name === 'admin') {
+            abort(403);
+        }
+
         $numericId = str_starts_with($id, 'enso-') ? substr($id, 5) : $id;
         $group = EnsoGroup::findOrFail($numericId);
 

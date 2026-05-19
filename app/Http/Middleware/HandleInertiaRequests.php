@@ -149,6 +149,10 @@ class HandleInertiaRequests extends Middleware
             },
 
             'tutorSelectedStudentId' => fn () => $request->query('student'),
+
+            'flash' => [
+                'status' => fn () => $request->session()->get('status'),
+            ],
         ];
     }
 }
