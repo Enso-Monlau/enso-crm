@@ -25,6 +25,7 @@ class EnsoUser extends Authenticatable
         'last_name_1',
         'last_name_2',
         'phone_number',
+        'birthdate',
         'activation_token',
         'activation_expires_at',
         'status',
@@ -50,6 +51,49 @@ class EnsoUser extends Authenticatable
     public function isAzureUser(): bool
     {
         return $this->source === 'ad';
+    }
+
+    /**
+     * Resuelve la fecha de nacimiento según el origen del usuario:
+     * - AD con users_data: usa la fecha del sistema legado Monlau (fuente autoritativa, no editable)
+     * - AD sin users_data: usa enso_users.birthdate (el usuario puede informarla desde el perfil)
+     * - local: usa enso_users.birthdate
+     */
+    public function resolvedBirthdate(): ?\Illuminate\Support\Carbon
+    {
+        if ($this->source === 'ad') {
+            return $this->user?->userData?->birthdate ?? $this->birthdate;
+        }
+
+        return $this->birthdate;
+    }
+
+    /**
+     * Indica si la fecha de nacimiento puede editarse desde el perfil de ensō.
+     * AD con birthdate en users_data → false (gestionada por el sistema institucional).
+     */
+    public function birthdateEditable(): bool
+    {
+        if ($this->source === 'ad') {
+            return !$this->user?->userData?->birthdate;
+        }
+
+        return true;
+    }
+
+    /**
+     * Devuelve true si el alumno es menor de 18 años, false si es mayor,
+     * o null si no se puede determinar (birthdate no informado).
+     */
+    public function isMinor(): ?bool
+    {
+        $birthdate = $this->resolvedBirthdate();
+
+        if (!$birthdate) {
+            return null;
+        }
+
+        return now()->diffInYears($birthdate) < 18;
     }
 
     public function primaryGroup(): ?EnsoGroup
