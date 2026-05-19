@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Sop;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoAppointment;
 use App\Models\EnsoUser;
+use App\Services\OutlookCalendarService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -104,7 +105,7 @@ class CalendarController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, OutlookCalendarService $calendar)
     {
         $data = $request->validate([
             'title' => 'required|string|max:255',
@@ -118,7 +119,10 @@ class CalendarController extends Controller
         $start_time = Carbon::parse($data['startDate'] . ' ' . $data['startTime']);
         $end_time   = Carbon::parse($data['endDate']   . ' ' . $data['endTime']);
 
-        DB::transaction(function () use ($data, $start_time, $end_time) {
+        $appointment = null;
+        $data['location'] = 'online';
+
+        DB::transaction(function () use ($data, $start_time, $end_time, &$appointment) {
             $attendeeIds = collect($data['attendees'] ?? [])
                 ->map(fn($u) => is_array($u) ? $u['id'] : $u)
                 ->filter()
@@ -149,6 +153,25 @@ class CalendarController extends Controller
             }
         });
 
+        if ($data['location'] === 'online') {
+
+            $sop = Auth::user();
+
+            if (!$sop->microsoft_access_token) {
+                throw new \Exception("El usuario SOP no tiene token de Microsoft conectado.");
+            }
+
+            $event = $calendar->createTeamsMeeting(
+                $appointment,
+                $sop->microsoft_access_token
+            );
+
+            $appointment->update([
+                'outlook_event_id' => $event['event_id'],
+                'join_url' => $event['join_url'],
+            ]);
+        }
+        
         return back();
     }
 

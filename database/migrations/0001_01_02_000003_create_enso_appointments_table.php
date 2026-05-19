@@ -20,6 +20,7 @@ return new class extends Migration
             $table->timestamp('end_time', 0);
             $table->string('location')->nullable();
             $table->text('outlook_event_id')->nullable();
+            $table->text('join_url')->nullable();
             $table->foreignId('student_id')->nullable()->constrained('enso_users', 'id', 'fk_enso_appt_student')->nullOnDelete();
             $table->foreignId('sop_id')->nullable()->constrained('enso_users', 'id', 'fk_enso_appt_sop')->nullOnDelete();
             $table->string('status', 20)->default('approved');

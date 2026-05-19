@@ -28,7 +28,10 @@ class EnsoUser extends Authenticatable
         'activation_token',
         'activation_expires_at',
         'status',
-        'email_verified_at'
+        'email_verified_at',
+        'microsoft_access_token',
+        'microsoft_refresh_token',
+        'microsoft_id'
     ];
 
     public $timestamps = true;

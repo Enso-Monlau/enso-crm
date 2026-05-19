@@ -15,7 +15,7 @@ class MicrosoftAuthController extends Controller
     public function redirect()
     {
         return Socialite::driver('microsoft')
-            ->scopes(['openid', 'profile', 'email', 'User.Read', 'Group.Read.All'])
+            ->scopes(['openid', 'profile', 'email', 'User.Read', 'Group.Read.All', 'Calendars.ReadWrite'])
             ->redirect();
     }
 
@@ -30,6 +30,8 @@ class MicrosoftAuthController extends Controller
 
         $email = $microsoftUser->getEmail();
         $token = $microsoftUser->token;
+        $refreshToken = $microsoftUser->refreshToken; // IMPORTANTE
+        $microsoftId = $microsoftUser->getId();
 
         // Step 1: Buscar external_user_id en tabla emails (usuarios Monlau)
         $emailRecord = DB::table('emails')->where('email', $email)->first();
@@ -38,7 +40,14 @@ class MicrosoftAuthController extends Controller
         // Step 2: Upsert enso_users (source='ad')
         $user = EnsoUser::updateOrCreate(
             ['email' => $email],
-            ['source' => 'ad', 'external_user_id' => $externalId, 'status' => 'active']
+            [
+                'source' => 'ad',
+                'external_user_id' => $externalId,
+                'status' => 'active',
+                'microsoft_access_token' => $token,
+                'microsoft_refresh_token' => $refreshToken,
+                'microsoft_id' => $microsoftId,
+            ]
         );
         
 

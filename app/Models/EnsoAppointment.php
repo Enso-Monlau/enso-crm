@@ -18,6 +18,7 @@ class EnsoAppointment extends Model
         'end_time',
         'location',
         'outlook_event_id',
+        'join_url',
         'student_id',
         'sop_id',
         'status',
