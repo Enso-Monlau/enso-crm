@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { router, Head } from '@inertiajs/react';
-import { Send, X, MessageCircleHeart } from 'lucide-react';
+import { Send, X, MessageCircleHeart, Plus, ChevronDown } from 'lucide-react';
 import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { Avatar } from '@/Components/ui/Avatar';
 import { Button } from '@/Components/ui/Button';
 import { SearchBar } from '@/Components/shared/SearchBar';
 import { Badge } from '@/Components/ui/Badge';
+import { AsyncSelect, AsyncOption } from '@/Components/shared/AsyncSelect';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -30,6 +31,8 @@ export interface ChatMessage {
     sentAt: string;
 }
 
+type StatusFilter = 'all' | 'approved' | 'pending_tutor' | 'closed';
+
 interface Props {
     conversations: ChatConversation[];
     activeConversation: ChatConversation | null;
@@ -46,11 +49,26 @@ export default function SopChat({
     currentUserId,
 }: Props) {
     const [search, setSearch]               = useState('');
+    const [statusFilter, setStatusFilter]   = useState<StatusFilter>('all');
     const [conversations, setConversations] = useState<ChatConversation[]>(initialConversations);
     const [messages, setMessages]           = useState<ChatMessage[]>(initialMessages);
     const [input, setInput]                 = useState('');
     const [sending, setSending]             = useState(false);
+    const [showInitiate, setShowInitiate]   = useState(false);
+    const [selectedStudentId, setSelectedStudentId] = useState('');
     const bottomRef                         = useRef<HTMLDivElement>(null);
+
+    const loadStudentsForChat = async (q: string): Promise<AsyncOption[]> => {
+        const res = await fetch(`/api/students/search-for-chat?q=${encodeURIComponent(q)}`);
+        return res.json();
+    };
+
+    const handleInitiateChat = () => {
+        if (!selectedStudentId) return;
+        router.post('/sop/chat/initiate', { student_id: selectedStudentId }, {
+            onSuccess: () => { setShowInitiate(false); setSelectedStudentId(''); },
+        });
+    };
 
     // Sincronizar con navegación Inertia
     useEffect(() => { setMessages(initialMessages);       }, [initialMessages]);
@@ -118,9 +136,11 @@ export default function SopChat({
         bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages]);
 
-    const filteredConversations = conversations.filter(c =>
-        c.studentName.toLowerCase().includes(search.toLowerCase())
-    );
+    const filteredConversations = conversations.filter(c => {
+        const matchesSearch = c.studentName.toLowerCase().includes(search.toLowerCase());
+        const matchesStatus = statusFilter === 'all' || c.status === statusFilter;
+        return matchesSearch && matchesStatus;
+    });
 
     const handleSend = async () => {
         if (!input.trim() || !liveActive || sending) return;
@@ -170,7 +190,63 @@ export default function SopChat({
             <div className="flex gap-6 h-[calc(100vh-12rem)] min-h-125 pb-6">
 
                 {/* ── Columna izquierda: Lista de conversaciones ── */}
-                <div className="w-80 xl:w-96 shrink-0 flex flex-col gap-4 h-full bg-bg-app rounded-2xl p-4 outline-1 -outline-offset-1 outline-border-line">
+                <div className="w-80 xl:w-96 shrink-0 flex flex-col gap-3 h-full bg-bg-app rounded-2xl p-4 outline-1 -outline-offset-1 outline-border-line">
+
+                    {/* Botón Nuevo chat */}
+                    <button
+                        type="button"
+                        onClick={() => setShowInitiate(v => !v)}
+                        className="flex items-center justify-between w-full px-4 py-2.5 rounded-xl bg-brand-primary text-white text-sm font-semibold font-sans hover:bg-brand-primary/90 transition-colors"
+                    >
+                        <span className="flex items-center gap-2">
+                            <Plus size={16} />
+                            Nuevo chat
+                        </span>
+                        <ChevronDown size={15} className={`transition-transform ${showInitiate ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    {/* Panel de inicio de chat — búsqueda asíncrona */}
+                    {showInitiate && (
+                        <div className="flex flex-col gap-2 p-3 bg-bg-card rounded-xl outline-1 -outline-offset-1 outline-border-line">
+                            <AsyncSelect
+                                placeholder="Buscar alumno..."
+                                value={selectedStudentId}
+                                onChange={(val) => setSelectedStudentId(val)}
+                                loadOptions={loadStudentsForChat}
+                            />
+                            <button
+                                type="button"
+                                disabled={!selectedStudentId}
+                                onClick={handleInitiateChat}
+                                className="w-full py-2 rounded-lg bg-brand-primary text-white text-sm font-semibold font-sans disabled:opacity-40 hover:bg-brand-primary/90 transition-colors"
+                            >
+                                Iniciar chat
+                            </button>
+                        </div>
+                    )}
+
+                    {/* Filtros de estado */}
+                    <div className="flex gap-1 flex-wrap">
+                        {([
+                            { key: 'all',          label: 'Todos'           },
+                            { key: 'approved',     label: 'Activo'          },
+                            { key: 'pending_tutor',label: 'Esp. tutor'      },
+                            { key: 'closed',       label: 'Cerrado'         },
+                        ] as { key: StatusFilter; label: string }[]).map(f => (
+                            <button
+                                key={f.key}
+                                type="button"
+                                onClick={() => setStatusFilter(f.key)}
+                                className={`px-2.5 py-1 rounded-lg text-xs font-semibold font-sans transition-colors ${
+                                    statusFilter === f.key
+                                        ? 'bg-brand-primary text-white'
+                                        : 'bg-bg-card text-text-muted hover:text-text-main outline-1 -outline-offset-1 outline-border-line'
+                                }`}
+                            >
+                                {f.label}
+                            </button>
+                        ))}
+                    </div>
 
                     <SearchBar
                         variant="compact"

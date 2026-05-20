@@ -27,7 +27,7 @@ return new class extends Migration
         });
 
         DB::statement("ALTER TABLE enso_appointments ADD CONSTRAINT chk_appt_location_values CHECK (location IN ('online', 'onsite'))");
-        DB::statement("ALTER TABLE enso_appointments ADD CONSTRAINT chk_appt_status_values CHECK (status IN ('pending_tutor', 'approved', 'rejected'))");
+        DB::statement("ALTER TABLE enso_appointments ADD CONSTRAINT chk_appt_status_values CHECK (status IN ('pending_tutor', 'pending_sop', 'approved', 'rejected'))");
 
     }
 

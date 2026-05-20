@@ -16,6 +16,35 @@ use Illuminate\Support\Facades\Storage;
 
 class StudentsController extends Controller
 {
+    /**
+     * Búsqueda asíncrona de alumnos sin chat activo — para el flujo de inicio de chat SOP.
+     * Devuelve formato AsyncOption: { value, label, meta: { email } }
+     */
+    public function searchForChat(Request $request)
+    {
+        $q = $request->input('q', '');
+
+        $activeStudentIds = \App\Models\EnsoSupportRequest::whereNotIn('status', ['rejected', 'closed'])
+            ->pluck('student_id');
+
+        $students = EnsoUser::whereHas('ensoRoleAssignations.role', fn($qr) => $qr->where('name', 'student'))
+            ->whereNotIn('id', $activeStudentIds)
+            ->where(fn($qr) => $qr
+                ->whereRaw("CONCAT(COALESCE(name,''), ' ', COALESCE(last_name_1,'')) ILIKE ?", ["%{$q}%"])
+                ->orWhere('email', 'ilike', "%{$q}%")
+            )
+            ->orderByRaw("COALESCE(last_name_1,'') ASC")
+            ->limit(10)
+            ->get()
+            ->map(fn($s) => [
+                'value' => (string) $s->id,
+                'label' => $s->fullName(),
+                'meta'  => ['email' => $s->email ?? ''],
+            ]);
+
+        return response()->json($students);
+    }
+
     public function show(string $id)
     {
         $student = EnsoUser::findOrFail($id);

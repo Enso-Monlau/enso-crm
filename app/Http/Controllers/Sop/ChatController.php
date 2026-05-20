@@ -7,6 +7,7 @@ use App\Events\SupportRequestUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoChatMessage;
 use App\Models\EnsoSupportRequest;
+use App\Models\EnsoUser;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -78,6 +79,38 @@ class ChatController extends Controller
             'messages'           => $messages,
             'currentUserId'      => (string) $sop->id,
         ]);
+    }
+
+    public function initiate(Request $request)
+    {
+        $sop  = EnsoUser::findOrFail(Auth::id());
+        $data = $request->validate(['student_id' => 'required|exists:enso_users,id']);
+
+        $student = EnsoUser::with('user.userData')->findOrFail($data['student_id']);
+
+        $isMinor  = $student->isMinor();
+        $hasTutor = $student->tutors()->exists();
+
+        abort_if($isMinor === null, 422, 'La fecha de nacimiento del alumno no está registrada.');
+        if ($isMinor === true && !$hasTutor) {
+            abort(422, 'El alumno es menor de edad y no tiene tutor legal asignado.');
+        }
+
+        $existing = EnsoSupportRequest::where('student_id', $student->id)
+            ->whereNotIn('status', ['rejected', 'closed'])
+            ->exists();
+        abort_if($existing, 422, 'Este alumno ya tiene una conversación activa o pendiente.');
+
+        $supportRequest = EnsoSupportRequest::create([
+            'student_id'   => $student->id,
+            'sop_id'       => $sop->id,
+            'requested_by' => 'sop',
+            'status'       => $hasTutor ? 'pending_tutor' : 'approved',
+        ]);
+
+        broadcast(new SupportRequestUpdated($supportRequest->fresh()));
+
+        return redirect()->route('sop.chat', $supportRequest->id);
     }
 
     public function close(string $caseId)

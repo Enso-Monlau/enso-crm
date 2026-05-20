@@ -16,10 +16,11 @@ export interface UpcomingNotification {
 
 export interface ActionNotification {
     id: string;
-    type: 'pending_chat' | 'pending_session' | 'rejected_session' | 'rejected_chat';
+    type: 'pending_chat' | 'pending_session' | 'rejected_session' | 'rejected_chat' | 'pending_appointment' | 'collection_assigned' | 'admin_request' | 'admin_request_updated';
     title: string;
     body: string;
     variant: 'yellow' | 'red' | 'green';
+    appointmentId?: string;
 }
 
 export interface TutorStudent {

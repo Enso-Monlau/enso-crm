@@ -5,10 +5,39 @@ namespace App\Http\Controllers\Tutor;
 use App\Events\SupportRequestUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoSupportRequest;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class SupportRequestController extends Controller
 {
+    /**
+     * El tutor inicia el chat directamente: es el propio aprobador,
+     * por lo que la solicitud se crea ya en estado 'approved'.
+     */
+    public function store(Request $request)
+    {
+        $tutor = Auth::user();
+        $data  = $request->validate(['student_id' => 'required|exists:enso_users,id']);
+
+        $this->authorizeForTutor($tutor, (int) $data['student_id']);
+
+        $existing = EnsoSupportRequest::where('student_id', $data['student_id'])
+            ->whereNotIn('status', ['rejected', 'closed'])
+            ->exists();
+        abort_if($existing, 422, 'Este alumno ya tiene una conversación activa o pendiente.');
+
+        $supportRequest = EnsoSupportRequest::create([
+            'student_id'   => (int) $data['student_id'],
+            'sop_id'       => null,
+            'requested_by' => 'tutor',
+            'status'       => 'approved',
+        ]);
+
+        broadcast(new SupportRequestUpdated($supportRequest->fresh()));
+
+        return back();
+    }
+
     public function approve(string $id)
     {
         $tutor   = Auth::user();
