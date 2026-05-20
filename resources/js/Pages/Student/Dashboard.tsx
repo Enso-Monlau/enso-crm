@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { router } from '@inertiajs/react';
-import { Package, Trophy, CalendarClock } from 'lucide-react';
+import { Package, Trophy, CalendarClock, Plus, X } from 'lucide-react';
 import GamifiedLayout from '@/Layouts/GamifiedLayout';
 import { MoodSelector, MoodValue } from '@/Components/shared/MoodSelector';
 import { RecentActivityList, ActivityEntry } from '@/Components/shared/RecentActivityList';
@@ -51,7 +51,16 @@ export default function StudentDashboard({
     totalXp,
     upcomingSessions,
 }: Props) {
-    const [activeGame, setActiveGame] = useState<PlayableGame | null>(null);
+    const [activeGame, setActiveGame]   = useState<PlayableGame | null>(null);
+    const [showApptForm, setShowApptForm] = useState(false);
+    const [apptForm, setApptForm]         = useState({ title: '', start_time: '', end_time: '' });
+
+    const handleRequestAppointment = () => {
+        if (!apptForm.title || !apptForm.start_time || !apptForm.end_time) return;
+        router.post('/student/appointment-request', apptForm, {
+            onSuccess: () => { setShowApptForm(false); setApptForm({ title: '', start_time: '', end_time: '' }); },
+        });
+    };
 
     const handleMoodSelect = (mood: MoodValue) => {
         router.post('/student/mood', { mood }, { preserveState: true });
@@ -107,13 +116,68 @@ export default function StudentDashboard({
                     onSelect={handleMoodSelect}
                 />
 
-                {/* Próximas citas */}
-                {upcomingSessions.length > 0 && (
-                    <div className="flex flex-col gap-3">
+                {/* Próximas citas + botón de solicitud */}
+                <div className="flex flex-col gap-3">
+                    <div className="flex items-center justify-between gap-2">
                         <h2 className="text-base font-semibold text-text-main font-sans flex items-center gap-2">
                             <CalendarClock size={16} className="text-brand-primary" />
                             Próximas citas
                         </h2>
+                        <button
+                            type="button"
+                            onClick={() => setShowApptForm(v => !v)}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold font-sans bg-brand-surface text-brand-primary hover:bg-brand-primary hover:text-white transition-colors"
+                        >
+                            {showApptForm ? <X size={13} /> : <Plus size={13} />}
+                            Solicitar cita
+                        </button>
+                    </div>
+
+                    {/* Formulario inline de solicitud */}
+                    {showApptForm && (
+                        <div className="flex flex-col gap-3 p-4 bg-bg-card rounded-xl outline-1 -outline-offset-1 outline-border-line">
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-xs font-bold text-text-muted uppercase tracking-wider font-sans">Motivo</label>
+                                <input
+                                    type="text"
+                                    placeholder="Ej: Seguimiento trimestral"
+                                    value={apptForm.title}
+                                    onChange={e => setApptForm(f => ({ ...f, title: e.target.value }))}
+                                    className="text-sm bg-bg-app rounded-lg px-3 py-2 outline-1 -outline-offset-1 outline-border-line text-text-main font-sans focus:outline-brand-primary w-full"
+                                />
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-xs font-bold text-text-muted uppercase tracking-wider font-sans">Inicio</label>
+                                    <input
+                                        type="datetime-local"
+                                        value={apptForm.start_time}
+                                        onChange={e => setApptForm(f => ({ ...f, start_time: e.target.value }))}
+                                        className="text-sm bg-bg-app rounded-lg px-3 py-2 outline-1 -outline-offset-1 outline-border-line text-text-main font-sans focus:outline-brand-primary w-full"
+                                    />
+                                </div>
+                                <div className="flex flex-col gap-1.5">
+                                    <label className="text-xs font-bold text-text-muted uppercase tracking-wider font-sans">Fin</label>
+                                    <input
+                                        type="datetime-local"
+                                        value={apptForm.end_time}
+                                        onChange={e => setApptForm(f => ({ ...f, end_time: e.target.value }))}
+                                        className="text-sm bg-bg-app rounded-lg px-3 py-2 outline-1 -outline-offset-1 outline-border-line text-text-main font-sans focus:outline-brand-primary w-full"
+                                    />
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                disabled={!apptForm.title || !apptForm.start_time || !apptForm.end_time}
+                                onClick={handleRequestAppointment}
+                                className="w-full py-2 rounded-xl text-sm font-semibold font-sans bg-brand-primary text-white hover:bg-brand-primary/90 disabled:opacity-40 transition-colors"
+                            >
+                                Enviar solicitud
+                            </button>
+                        </div>
+                    )}
+
+                    {upcomingSessions.length > 0 && (
                         <div className="flex flex-col gap-2">
                             {upcomingSessions.map((session) => (
                                 <div
@@ -129,8 +193,8 @@ export default function StudentDashboard({
                                 </div>
                             ))}
                         </div>
-                    </div>
-                )}
+                    )}
+                </div>
 
                 {/* Actividades pendientes */}
                 {pendingGames.length > 0 && (

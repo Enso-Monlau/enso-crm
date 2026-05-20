@@ -1,17 +1,19 @@
-import { useEffect } from 'react';
-import { 
-    Check, 
-    X, 
-    MessageCircle, 
-    CalendarClock, 
-    GamepadIcon, 
-    ShieldAlert, 
-    AlertCircle, 
+import { useEffect, useState } from 'react';
+import {
+    Check,
+    X,
+    MessageCircle,
+    CalendarClock,
+    GamepadIcon,
+    ShieldAlert,
+    AlertCircle,
     User,
     SmilePlus,
     Smile,
     Meh,
-    Frown
+    Frown,
+    Plus,
+    Calendar,
 } from 'lucide-react';
 import { router, Head } from '@inertiajs/react';
 import GamifiedLayout from '@/Layouts/GamifiedLayout';
@@ -89,6 +91,8 @@ export default function TutorDashboard({
     chatRequests,
     sessionRequests,
 }: Props) {
+    const [showApptForm, setShowApptForm] = useState(false);
+    const [apptForm, setApptForm]         = useState({ title: '', start_time: '', end_time: '', observations: '' });
 
     // Polling en tiempo real para solicitudes pendientes
     useEffect(() => {
@@ -97,6 +101,24 @@ export default function TutorDashboard({
         }, 5000);
         return () => clearInterval(interval);
     }, []);
+
+    const handleRequestChat = () => {
+        if (!selectedStudent) return;
+        router.post('/family/chat-requests', { student_id: selectedStudent.id });
+    };
+
+    const handleRequestAppointment = () => {
+        if (!selectedStudent || !apptForm.title || !apptForm.start_time || !apptForm.end_time) return;
+        router.post('/family/sessions', {
+            student_id:   selectedStudent.id,
+            title:        apptForm.title,
+            start_time:   apptForm.start_time,
+            end_time:     apptForm.end_time,
+            observations: apptForm.observations,
+        }, {
+            onSuccess: () => { setShowApptForm(false); setApptForm({ title: '', start_time: '', end_time: '', observations: '' }); },
+        });
+    };
 
     const handleApproveChatRequest = (id: string) => {
         router.post(`/family/chat-requests/${id}/approve`);
@@ -265,6 +287,96 @@ export default function TutorDashboard({
                                 </div>
                             </div>
                         )}
+
+                        {/* ── Solicitar contacto con Orientación ── */}
+                        <div className="flex flex-col gap-4">
+                            <h2 className="text-lg font-semibold text-text-main font-sans flex items-center gap-2">
+                                <Plus size={20} className="text-brand-primary" />
+                                Solicitar contacto
+                            </h2>
+
+                            <div className="flex flex-col sm:flex-row gap-3">
+                                <button
+                                    type="button"
+                                    onClick={handleRequestChat}
+                                    className="flex items-center gap-2 px-4 py-3 rounded-xl bg-bg-card outline-1 -outline-offset-1 outline-border-line hover:outline-brand-primary hover:bg-brand-surface text-sm font-semibold text-text-main font-sans transition-all flex-1 justify-center"
+                                >
+                                    <MessageCircle size={16} className="text-brand-primary" />
+                                    Solicitar chat de Orientación
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setShowApptForm(v => !v)}
+                                    className="flex items-center gap-2 px-4 py-3 rounded-xl bg-bg-card outline-1 -outline-offset-1 outline-border-line hover:outline-brand-primary hover:bg-brand-surface text-sm font-semibold text-text-main font-sans transition-all flex-1 justify-center"
+                                >
+                                    <Calendar size={16} className="text-brand-primary" />
+                                    Solicitar cita
+                                </button>
+                            </div>
+
+                            {/* Formulario inline de cita */}
+                            {showApptForm && (
+                                <div className="flex flex-col gap-4 p-4 bg-bg-card rounded-xl outline-1 -outline-offset-1 outline-border-line">
+                                    <span className="text-sm font-semibold text-text-main font-sans">Nueva solicitud de cita</span>
+
+                                    <div className="flex flex-col gap-1">
+                                        <label className="text-xs font-bold text-text-muted uppercase tracking-wider font-sans">Motivo / título</label>
+                                        <input
+                                            type="text"
+                                            placeholder="Ej: Seguimiento trimestral"
+                                            value={apptForm.title}
+                                            onChange={e => setApptForm(f => ({ ...f, title: e.target.value }))}
+                                            className="text-sm bg-bg-app rounded-lg px-3 py-2 outline-1 -outline-offset-1 outline-border-line text-text-main font-sans focus:outline-brand-primary w-full"
+                                        />
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div className="flex flex-col gap-1">
+                                            <label className="text-xs font-bold text-text-muted uppercase tracking-wider font-sans">Inicio</label>
+                                            <input
+                                                type="datetime-local"
+                                                value={apptForm.start_time}
+                                                onChange={e => setApptForm(f => ({ ...f, start_time: e.target.value }))}
+                                                className="text-sm bg-bg-app rounded-lg px-3 py-2 outline-1 -outline-offset-1 outline-border-line text-text-main font-sans focus:outline-brand-primary w-full"
+                                            />
+                                        </div>
+                                        <div className="flex flex-col gap-1">
+                                            <label className="text-xs font-bold text-text-muted uppercase tracking-wider font-sans">Fin</label>
+                                            <input
+                                                type="datetime-local"
+                                                value={apptForm.end_time}
+                                                onChange={e => setApptForm(f => ({ ...f, end_time: e.target.value }))}
+                                                className="text-sm bg-bg-app rounded-lg px-3 py-2 outline-1 -outline-offset-1 outline-border-line text-text-main font-sans focus:outline-brand-primary w-full"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="flex flex-col gap-1">
+                                        <label className="text-xs font-bold text-text-muted uppercase tracking-wider font-sans">Observaciones (opcional)</label>
+                                        <textarea
+                                            rows={2}
+                                            placeholder="Motivo de la cita, contexto..."
+                                            value={apptForm.observations}
+                                            onChange={e => setApptForm(f => ({ ...f, observations: e.target.value }))}
+                                            className="text-sm bg-bg-app rounded-lg px-3 py-2 outline-1 -outline-offset-1 outline-border-line text-text-main font-sans focus:outline-brand-primary resize-none w-full"
+                                        />
+                                    </div>
+
+                                    <div className="flex gap-2 justify-end">
+                                        <Button variant="ghost" onClick={() => setShowApptForm(false)}>
+                                            Cancelar
+                                        </Button>
+                                        <Button
+                                            onClick={handleRequestAppointment}
+                                            disabled={!apptForm.title || !apptForm.start_time || !apptForm.end_time}
+                                        >
+                                            Enviar solicitud
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
 
                         {/* ── Historial de partidas ── */}
                         <div className="flex flex-col gap-4">

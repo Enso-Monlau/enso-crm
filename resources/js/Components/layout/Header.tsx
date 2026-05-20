@@ -89,6 +89,63 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
             tutorName?: string;
         }) => void) | null = null;
 
+        // Handler: respuesta del admin a una solicitud (sop y teacher)
+        let adminRequestUpdatedHandler: ((event: {
+            id: string; status: string; subject: string;
+        }) => void) | null = null;
+
+        if (userRole === 'sop' || userRole === 'teacher') {
+            adminRequestUpdatedHandler = (event) => {
+                const resolved = event.status === 'resolved';
+                setRealtimeNotifs(prev => [...prev, {
+                    id:      `rt-adminupd-${event.id}-${Date.now()}`,
+                    type:    'admin_request_updated' as const,
+                    title:   resolved ? 'Solicitud aprobada' : 'Solicitud rechazada',
+                    body:    event.subject,
+                    variant: resolved ? 'green' as const : 'red' as const,
+                }]);
+            };
+        }
+
+        // Handler: colección asignada al grupo del teacher (solo teacher)
+        let collectionHandler: ((event: {
+            id: string; name: string; dueDate: string | null;
+        }) => void) | null = null;
+
+        if (userRole === 'teacher') {
+            collectionHandler = (event) => {
+                setRealtimeNotifs(prev => [...prev, {
+                    id:      `rt-col-${event.id}-${Date.now()}`,
+                    type:    'collection_assigned' as const,
+                    title:   'Nueva colección asignada',
+                    body:    event.dueDate ? `${event.name} · Entrega ${event.dueDate}` : event.name,
+                    variant: 'green' as const,
+                }]);
+            };
+        }
+
+        // Handler: solicitudes de cita nuevas (pending_sop) — solo SOP / admin
+        let apptRequestHandler: ((event: {
+            id: string; title: string; studentName: string; requestedBy: string; dateLabel: string;
+        }) => void) | null = null;
+
+        // Handler: solicitudes a administración (solo admin)
+        let adminRequestHandler: ((event: {
+            id: string; type: string; subject: string; senderName: string;
+        }) => void) | null = null;
+
+        if (userRole === 'admin') {
+            adminRequestHandler = (event) => {
+                setRealtimeNotifs(prev => [...prev, {
+                    id:      `rt-adminreq-${event.id}-${Date.now()}`,
+                    type:    'admin_request' as const,
+                    title:   `Solicitud de ${event.senderName}`,
+                    body:    event.subject,
+                    variant: 'yellow' as const,
+                }]);
+            };
+        }
+
         if (userRole === 'sop' || userRole === 'admin') {
             sopHandler = (event) => {
                 const conv = event.conversation;
@@ -110,17 +167,37 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                     }]);
                 }
             };
+
+            apptRequestHandler = (event) => {
+                const byLabel = event.requestedBy === 'tutor' ? 'el tutor' : 'el alumno';
+                setRealtimeNotifs(prev => [...prev, {
+                    id:            `rt-apptreq-${event.id}-${Date.now()}`,
+                    type:          'pending_appointment' as const,
+                    title:         `Solicitud de cita de ${event.studentName}`,
+                    body:          `${event.title} · ${event.dateLabel} — solicitada por ${byLabel}`,
+                    variant:       'yellow' as const,
+                    appointmentId: event.id,
+                }]);
+            };
         }
 
         // Registrar listeners
         personalChannel.listen('.AppointmentUpdated', apptHandler);
-        if (msgHandler)  personalChannel.listen('.StudentSentMessage', msgHandler);
-        if (sopHandler)  window.Echo.private('sop.inbox').listen('.SupportRequestUpdated', sopHandler);
+        if (msgHandler)                 personalChannel.listen('.StudentSentMessage', msgHandler);
+        if (collectionHandler)          personalChannel.listen('.CollectionAssigned', collectionHandler);
+        if (adminRequestUpdatedHandler) personalChannel.listen('.AdminRequestUpdated', adminRequestUpdatedHandler);
+        if (sopHandler)                 window.Echo.private('sop.inbox').listen('.SupportRequestUpdated', sopHandler);
+        if (apptRequestHandler)         window.Echo.private('sop.appointments').listen('.AppointmentRequested', apptRequestHandler);
+        if (adminRequestHandler)        window.Echo.private('admin.requests').listen('.AdminRequestReceived', adminRequestHandler);
 
         return () => {
             personalChannel.stopListening('.AppointmentUpdated', apptHandler);
-            if (msgHandler) personalChannel.stopListening('.StudentSentMessage', msgHandler);
-            if (sopHandler) window.Echo.private('sop.inbox').stopListening('.SupportRequestUpdated', sopHandler);
+            if (msgHandler)                 personalChannel.stopListening('.StudentSentMessage', msgHandler);
+            if (collectionHandler)          personalChannel.stopListening('.CollectionAssigned', collectionHandler);
+            if (adminRequestUpdatedHandler) personalChannel.stopListening('.AdminRequestUpdated', adminRequestUpdatedHandler);
+            if (sopHandler)                 window.Echo.private('sop.inbox').stopListening('.SupportRequestUpdated', sopHandler);
+            if (apptRequestHandler)         window.Echo.private('sop.appointments').stopListening('.AppointmentRequested', apptRequestHandler);
+            if (adminRequestHandler)        window.Echo.private('admin.requests').stopListening('.AdminRequestReceived', adminRequestHandler);
         };
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user.id, user.role]);
@@ -214,9 +291,35 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                             <span className={`mt-0.5 w-2 h-2 rounded-full shrink-0 ${
                                 n.variant === 'red' ? 'bg-state-error' : n.variant === 'yellow' ? 'bg-state-warning' : 'bg-state-success'
                             }`} />
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                                 <p className={`text-xs font-semibold ${variantClass(n.variant)}`}>{n.title}</p>
-                                <p className="text-xs text-text-muted truncate">{n.body}</p>
+                                <p className="text-xs text-text-muted">{n.body}</p>
+                                {n.type === 'pending_appointment' && n.appointmentId && (
+                                    <div className="flex gap-1.5 mt-1.5">
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                router.post(`/sop/calendar/${n.appointmentId}/confirm`, {}, {
+                                                    onSuccess: () => setRealtimeNotifs(prev => prev.filter(x => x.id !== n.id)),
+                                                });
+                                            }}
+                                            className="text-xs px-2 py-0.5 bg-state-success/10 text-state-success rounded hover:bg-state-success/20 transition-colors font-medium"
+                                        >
+                                            Aceptar
+                                        </button>
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                router.post(`/sop/calendar/${n.appointmentId}/reject-request`, {}, {
+                                                    onSuccess: () => setRealtimeNotifs(prev => prev.filter(x => x.id !== n.id)),
+                                                });
+                                            }}
+                                            className="text-xs px-2 py-0.5 bg-state-error/10 text-state-error rounded hover:bg-state-error/20 transition-colors font-medium"
+                                        >
+                                            Rechazar
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     ))}
@@ -271,7 +374,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 <div className="flex items-center gap-5">
                     <div className="flex items-center gap-4 text-text-main">
 
-                        {(user?.role === 'sop' || user?.role === 'teacher') && (
+                        {(user?.role === 'admin' || user?.role === 'sop' || user?.role === 'teacher') && (
                             <div className="relative" ref={notifRef}>
                                 <button
                                     onClick={() => setNotifOpen(!notifOpen)}
@@ -285,12 +388,6 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                                 </button>
                                 {notifOpen && <NotifDropdown />}
                             </div>
-                        )}
-
-                        {user?.role === 'admin' && (
-                            <button className="p-2 rounded-full hover:text-brand-primary transition-all duration-200">
-                                <Bell className="w-5 h-5" />
-                            </button>
                         )}
 
                         {(user?.role === 'sop' || user?.role === 'teacher') && (
@@ -439,22 +536,6 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
             </div>
 
             <div className="flex items-center gap-4">
-                {/* Campana con notificaciones de acción */}
-                <div className="relative" ref={notifRef}>
-                    <button
-                        onClick={() => setNotifOpen(!notifOpen)}
-                        className="p-2 text-text-muted hover:text-brand-primary transition-colors relative"
-                        aria-label="Notificaciones"
-                    >
-                        <Bell className="w-5 h-5" />
-                        {allActionNotifications.length > 0 && (
-                            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-state-error rounded-full" />
-                        )}
-                    </button>
-                    {notifOpen && <NotifDropdown />}
-                </div>
-
-                <div className="w-px h-6 bg-border-line" />
 
                 <div className="relative" ref={dropdownRef}>
                     <button

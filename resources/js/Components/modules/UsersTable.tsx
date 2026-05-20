@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, FileText, Pencil, Trash2, Smile, Meh, Frown } from 'lucide-react';
+import { Eye, FileText, Pencil, Trash2, Smile, Meh, Frown, Share2 } from 'lucide-react';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../ui/Table';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
@@ -34,6 +34,7 @@ interface UsersTableProps {
     onEdit?: (id: string) => void;
     onView?: (id: string) => void;
     onReport?: (id: string) => void;
+    onReferral?: (id: string) => void;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -74,6 +75,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
     onEdit,
     onView,
     onReport,
+    onReferral,
 }) => {
     const isAdmin   = role === 'admin';
     const isSop     = role === 'sop';
@@ -196,19 +198,27 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                             <div className="flex items-center justify-end gap-2">
                                 {(isSop || isTeacher) && (
                                     <>
-                                    <Button
-                                        variant="icon-only"
-                                        icon={<Eye size={16} />}
-                                        aria-label="Ver perfil"
-                                        onClick={() => onView?.(user.id)}
-                                    />
-                                    <Button
-                                    variant="icon-only"
-                                    icon={<FileText size={16} />}
-                                    aria-label="Ver informe"
-                                    onClick={() => onReport?.(user.id)}
-                                />
-                                </>
+                                        {isTeacher && onReferral && (
+                                            <Button
+                                                variant="icon-only"
+                                                icon={<Share2 size={16} />}
+                                                aria-label="Derivar a Orientación"
+                                                onClick={() => onReferral(user.id)}
+                                            />
+                                        )}
+                                        <Button
+                                            variant="icon-only"
+                                            icon={<Eye size={16} />}
+                                            aria-label="Ver perfil"
+                                            onClick={() => onView?.(user.id)}
+                                        />
+                                        <Button
+                                            variant="icon-only"
+                                            icon={<FileText size={16} />}
+                                            aria-label="Ver informe"
+                                            onClick={() => onReport?.(user.id)}
+                                        />
+                                    </>
                                 )}
                                 
                                 {isAdmin && (

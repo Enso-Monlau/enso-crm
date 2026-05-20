@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Events\AdminRequestReceived;
+use App\Events\AdminRequestUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoAdminRequest;
 use Illuminate\Http\Request;
@@ -17,13 +19,15 @@ class AdminRequestsController extends Controller
             'body'    => 'required|string|max:5000',
         ]);
 
-        EnsoAdminRequest::create([
+        $adminRequest = EnsoAdminRequest::create([
             'sender_id' => Auth::id(),
             'type'      => $data['type'],
             'subject'   => $data['subject'],
             'body'      => $data['body'],
             'status'    => 'pending',
         ]);
+
+        broadcast(new AdminRequestReceived($adminRequest->fresh()));
 
         return response()->json(['ok' => true], 201);
     }
@@ -34,7 +38,10 @@ class AdminRequestsController extends Controller
             'status' => 'required|in:resolved,dismissed',
         ]);
 
-        EnsoAdminRequest::findOrFail($id)->update(['status' => $data['status']]);
+        $adminRequest = EnsoAdminRequest::findOrFail($id);
+        $adminRequest->update(['status' => $data['status']]);
+
+        broadcast(new AdminRequestUpdated($adminRequest->fresh()));
 
         return back();
     }

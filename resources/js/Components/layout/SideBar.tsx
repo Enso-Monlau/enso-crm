@@ -65,8 +65,9 @@ const getNavItems = (role?: Role): NavItem[] => {
                     name: "Casos",
                     icon: BookUser,
                     subItems: [
-                        { name: "Estudiantes", path: "/sop/cases/students" },
-                        { name: "Grupos", path: "/sop/cases/groups" },
+                        { name: "Estudiantes",  path: "/sop/cases/students"  },
+                        { name: "Grupos",       path: "/sop/cases/groups"    },
+                        { name: "Derivaciones", path: "/sop/cases/referrals" },
                     ],
                 },
                 {

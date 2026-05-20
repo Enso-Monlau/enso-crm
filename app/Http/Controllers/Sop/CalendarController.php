@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Sop;
 
+use App\Events\AppointmentUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoAppointment;
 use App\Models\EnsoUser;
@@ -241,6 +242,43 @@ class CalendarController extends Controller
 
             $appointment->attendees()->sync($attendeeIds);
         });
+
+        return back();
+    }
+
+    /**
+     * El SOP acepta una solicitud de cita iniciada por alumno o tutor (pending_sop).
+     */
+    public function confirm(string $id)
+    {
+        $sop         = Auth::user();
+        $appointment = EnsoAppointment::findOrFail($id);
+
+        abort_unless($appointment->status === 'pending_sop', 422, 'La cita no está pendiente de confirmación del SOP.');
+
+        $appointment->update([
+            'status' => 'approved',
+            'sop_id' => $sop->id,
+        ]);
+
+        broadcast(new AppointmentUpdated($appointment->fresh(), $sop->fullName()));
+
+        return back();
+    }
+
+    /**
+     * El SOP rechaza una solicitud de cita (pending_sop).
+     */
+    public function rejectRequest(string $id)
+    {
+        $sop         = Auth::user();
+        $appointment = EnsoAppointment::findOrFail($id);
+
+        abort_unless($appointment->status === 'pending_sop', 422, 'La cita no está pendiente de confirmación del SOP.');
+
+        $appointment->update(['status' => 'rejected']);
+
+        broadcast(new AppointmentUpdated($appointment->fresh(), $sop->fullName()));
 
         return back();
     }
