@@ -15,12 +15,9 @@ export default function Requests({ requests }: Props) {
 
             <PageHeader
                 title="Solicitudes recibidas"
-                description="Gestión de peticiones del equipo docente y orientación."
             />
 
-            <div className="max-w-5xl">
                 <AdminRequestsPanel requests={requests} />
-            </div>
         </MainLayout>
     );
 }

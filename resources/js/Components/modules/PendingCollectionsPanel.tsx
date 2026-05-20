@@ -28,9 +28,6 @@ export const PendingCollectionsPanel: React.FC<PendingCollectionsPanelProps> = (
         <div className={`w-full bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-2xl overflow-hidden shadow-sm flex flex-col ${className}`}>
 
             <div className="px-6 py-5 border-b border-border-line bg-bg-card">
-                <h2 className="text-lg font-bold font-sans text-text-main tracking-tight">
-                    Colecciones pendientes
-                </h2>
                 <p className="text-sm text-text-muted font-sans mt-0.5">
                     Alumnos con juegos sin completar en las colecciones asignadas.
                 </p>

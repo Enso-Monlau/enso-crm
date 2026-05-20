@@ -11,10 +11,11 @@ class DashboardController extends Controller
 {
     public function index()
     {
+        /** @var \App\Models\EnsoUser $teacher */
         $teacher = Auth::user();
 
         $groups = $teacher->managedGroups()->with([
-            'ensoUsers',
+            'ensoUsers' => fn($q) => $q->whereHas('activeRoleAssignation.role', fn($r) => $r->where('name', 'student')),
             'collections.collectionGames',
         ])->latest('enso_groups.created_at')->get();
 

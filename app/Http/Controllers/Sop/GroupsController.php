@@ -28,7 +28,9 @@ class GroupsController extends Controller
 
         $groups = $query->orderBy('name')->paginate(10);
 
-        $climate = $this->climateByGroup($groups->pluck('id'));
+        $groupIds = collect($groups->pluck('id'));
+        $climate  = $this->climateByGroup($groupIds);
+        $risk     = $this->riskByGroup($groupIds);
 
         return Inertia::render('Sop/Cases/Groups', [
             'groups'          => $groups->map(fn($g) => [
@@ -42,6 +44,7 @@ class GroupsController extends Controller
                 'roleName'      => $g->roleAssignation?->role?->name ?? null,
                 'isMine'        => in_array($g->id, $myGroupIds),
                 'climate'       => $climate[$g->id] ?? null,
+                'risk'          => $risk[$g->id] ?? ['low' => 0, 'medium' => 0, 'high' => 0],
             ]),
             'pagination'      => [
                 'currentPage' => $groups->currentPage(),
@@ -180,6 +183,31 @@ class GroupsController extends Controller
                 'label' => $u->fullName(),
             ])
             ->toArray();
+    }
+
+    private function riskByGroup(\Illuminate\Support\Collection $groupIds): array
+    {
+        if ($groupIds->isEmpty()) return [];
+
+        $rows = DB::table('enso_student_metrics')
+            ->join('enso_users_groups', 'enso_student_metrics.student_id', '=', 'enso_users_groups.user_id')
+            ->whereIn('enso_users_groups.group_id', $groupIds)
+            ->whereNotNull('enso_student_metrics.risk_level')
+            ->groupBy('enso_users_groups.group_id', 'enso_student_metrics.risk_level')
+            ->select('enso_users_groups.group_id', 'enso_student_metrics.risk_level', DB::raw('COUNT(*) as cnt'))
+            ->get();
+
+        $result = [];
+        foreach ($groupIds as $id) {
+            $result[$id] = ['low' => 0, 'medium' => 0, 'high' => 0];
+        }
+        foreach ($rows as $row) {
+            if (\array_key_exists($row->risk_level, $result[$row->group_id])) {
+                $result[$row->group_id][$row->risk_level] = (int) $row->cnt;
+            }
+        }
+
+        return $result;
     }
 
     /**

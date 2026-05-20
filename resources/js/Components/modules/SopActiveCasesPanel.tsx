@@ -35,9 +35,6 @@ export const SopActiveCasesPanel: React.FC<SopActiveCasesPanelProps> = ({
 
             <div className="px-6 py-5 border-b border-border-line bg-bg-card flex items-center justify-between">
                 <div>
-                    <h2 className="text-lg font-bold font-sans text-text-main tracking-tight">
-                        Casos activos
-                    </h2>
                     <p className="text-sm text-text-muted font-sans mt-0.5">
                         Seguimiento y orientación de solicitudes recientes.
                     </p>

@@ -34,10 +34,10 @@ class DashboardController extends Controller
         // ── Alumnos con tareas pendientes ─────────────────────────────────────
         $myGroupIds = $this->myManagedGroupIds();
 
-        $groups = EnsoGroup::with(['ensoUsers', 'collections.collectionGames'])
-            ->whereIn('id', $myGroupIds)
-            ->latest()
-            ->get();
+        $groups = EnsoGroup::with([
+            'ensoUsers' => fn($q) => $q->whereHas('activeRoleAssignation.role', fn($r) => $r->where('name', 'student')),
+            'collections.collectionGames',
+        ])->whereIn('id', $myGroupIds)->latest()->get();
 
         $students = $groups->pluck('ensoUsers')->flatten()->unique('id');
 

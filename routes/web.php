@@ -202,9 +202,14 @@ Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher',
 
 
 
-    Route::get('/students/{id}/report', [TeacherStudentReportController::class, 'show'])
-        ->middleware('slug:students.view')
-        ->name('students.report');
+    Route::prefix('/students/{id}/report')->name('students.report.')->middleware('slug:students.view')->group(function () {
+        Route::get('/',                                          [TeacherStudentReportController::class, 'show'])->name('show');
+        Route::get('/trackings/create',                          [TeacherStudentReportController::class, 'createTracking'])->name('trackings.create');
+        Route::post('/trackings',                                [TeacherStudentReportController::class, 'storeTracking'])->name('trackings.store');
+        Route::put('/trackings/{trackingId}',                    [TeacherStudentReportController::class, 'updateTracking'])->name('trackings.update');
+        Route::delete('/trackings/{trackingId}',                 [TeacherStudentReportController::class, 'destroyTracking'])->name('trackings.destroy');
+        Route::delete('/trackings/{trackingId}/files/{fileId}',  [TeacherStudentReportController::class, 'destroyFile'])->name('trackings.files.destroy');
+    });
 
     Route::prefix('/exercises')->name('exercises.')->middleware('slug:exercises.view')->group(function () {
         Route::get('/', [TeacherGamesController::class, 'index'])->name('index');
