@@ -24,6 +24,7 @@ class StudentReportController extends Controller
         return Inertia::render('Admin/Directory/StudentReport', [
             'student'      => $this->reportStudentData($studentId),
             'trackings'    => $this->reportTrackings($studentId),
+            'insights'    => $this->reportInsights($studentId),
             'gameSessions' => $this->reportGameSessions($studentId),
             'canEdit'      => true,
             'backUrl'      => '/admin/users',

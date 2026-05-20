@@ -3,6 +3,7 @@ from typing import List, Literal, Union, Optional, Any
 
 # ---------- KnownWords ----------
 class KnownWordsResult(BaseModel):
+    id: Optional[int] = None
     text: str
     isReal: bool
     userAccepted: bool
@@ -18,11 +19,13 @@ class KnownWordsDetail(BaseModel):
 
 # ---------- GoNoGo ----------
 class GoNoGoResult(BaseModel):
-    stimulusType: str
-    isGo: bool
-    responded: bool
-    correct: bool
+    trialNumber: int
+    type: str
+    stimulusType: Literal["GO", "NOGO"]
     responseTime: Optional[float] = None
+    correct: bool
+    errorType: Optional[str] = None
+    timestamp: int
 
 class GoNoGoDetail(BaseModel):
     gameType: Literal["gonogo"]
@@ -36,7 +39,11 @@ class GoNoGoDetail(BaseModel):
     omissionRate: float
     goAccuracy: float
     nogoAccuracy: float
-    averageResponseTime: Optional[float] = None
+    averageResponseTime: float
+    fastestResponse: float
+    slowestResponse: float
+    responseVariability: float
+    impulsivityIndex: Literal["high", "normal"]
     detailedResults: List[GoNoGoResult]
 
 # ---------- Unión de todos los juegos soportados ----------

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Models\EnsoFile;
 use App\Models\EnsoGameSession;
+use App\Models\EnsoInsight;
 use App\Models\EnsoSopTracking;
 use App\Models\EnsoUser;
 
@@ -41,6 +42,20 @@ trait LoadsStudentReport
                         'type' => $f->type,
                         'url'  => route('files.tracking.download', $f->id),
                     ])->toArray(),
+            ])
+            ->toArray();
+    }
+
+    protected function reportInsights(string $studentId): array
+    {
+        return EnsoInsight::where('student_id', $studentId)
+            // ->where('type', 'global')
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(fn($i) => [
+                'id'         => (string) $i->id,
+                'content'    => $i->content ?? '',
+                'date' => $i->created_at?->toDateString() ?? '',
             ])
             ->toArray();
     }
