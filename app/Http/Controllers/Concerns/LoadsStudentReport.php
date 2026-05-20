@@ -53,9 +53,10 @@ trait LoadsStudentReport
             ->orderByDesc('created_at')
             ->get()
             ->map(fn($i) => [
-                'id'         => (string) $i->id,
-                'content'    => $i->content ?? '',
-                'date' => $i->created_at?->toDateString() ?? '',
+                'id'      => (string) $i->id,
+                'content' => $i->content ?? '',
+                'date'    => $i->created_at?->toDateString() ?? '',
+                'type'    => $i->type ?? 'global',
             ])
             ->toArray();
     }

@@ -43,6 +43,7 @@ export interface InsightEntry {
     id: string;
     content: string;
     date: string;
+    type?: string;
 }
 
 export interface GameSession {
@@ -166,29 +167,28 @@ export default function StudentReportTemplate({
         router.patch(`/api/game-sessions/${session.id}/is-valid`);
     };
 
-    const handleAnalyzeInsight = () => {
-        router.post(
-            `/api/students/${student.id}/analyze-insight`,
-            {},
-            {
-                preserveScroll: true,
-
-                onSuccess: () => {
-                    setInsightMessage("Insight generado correctamente.");
-
-                    // Recarga la página Inertia completa
-                    // para refrescar `insights`, `trackings`, `sessions`, etc.
-                    router.visit(window.location.pathname, {
-                        preserveScroll: true,
-                    });
+    const handleAnalyzeInsight = async () => {
+        setInsightMessage(null);
+        const csrfToken =
+            (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ?? '';
+        try {
+            const res = await fetch(`/api/students/${student.id}/analyze-insight`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
                 },
-
-                onError: (errors) => {
-                    console.error(errors);
-                    setInsightMessage("Error al generar el insight.");
-                },
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                setInsightMessage(data.message ?? 'Error al generar el insight.');
+                return;
             }
-        );
+            setInsightMessage('Insight generado correctamente.');
+            router.reload({ only: ['insights'], preserveScroll: true });
+        } catch {
+            setInsightMessage('Error al generar el insight.');
+        }
     };
 
     return (
@@ -445,6 +445,16 @@ export default function StudentReportTemplate({
                                                     <span className="text-sm font-semibold text-text-main font-sans shrink-0">
                                                         {i.date}
                                                     </span>
+
+                                                    {i.type && (
+                                                        <span className={`shrink-0 text-xs font-semibold px-2 py-0.5 rounded-full font-sans ${
+                                                            i.type === 'cognitive'
+                                                                ? 'bg-brand-surface text-brand-primary'
+                                                                : 'bg-bg-app text-text-muted'
+                                                        }`}>
+                                                            {i.type === 'cognitive' ? 'Cognitivo' : 'Global'}
+                                                        </span>
+                                                    )}
 
                                                     {!isOpen && (
                                                         <p className="flex-1 min-w-0 text-sm text-text-body font-sans truncate">
