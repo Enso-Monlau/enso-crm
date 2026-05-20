@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Sop;
 
 use App\Http\Controllers\Controller;
+use App\Models\EnsoGameSession;
+use App\Models\EnsoGroup;
 use App\Models\EnsoSupportRequest;
 use Carbon\Carbon;
 use Inertia\Inertia;
@@ -11,11 +13,11 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        // Casos SOP activos: pendientes de tutor y aprobados (con o sin SOP asignado)
+        // ── Chats pendientes (máx. 5) ─────────────────────────────────────────
         $activeCases = EnsoSupportRequest::with(['student', 'latestMessage'])
             ->whereIn('status', ['pending_tutor', 'approved'])
             ->orderByDesc('updated_at')
-            ->limit(10)
+            ->limit(5)
             ->get()
             ->map(fn($r) => [
                 'id'            => (string) $r->id,
@@ -29,8 +31,61 @@ class DashboardController extends Controller
                 'href'          => '/sop/chat/' . $r->id,
             ]);
 
+        // ── Alumnos con tareas pendientes ─────────────────────────────────────
+        $myGroupIds = $this->myManagedGroupIds();
+
+        $groups = EnsoGroup::with(['ensoUsers', 'collections.collectionGames'])
+            ->whereIn('id', $myGroupIds)
+            ->get();
+
+        $students = $groups->pluck('ensoUsers')->flatten()->unique('id');
+
+        $pendingStudents = $students->map(function ($student) use ($groups) {
+            $studentGroups = $groups->filter(
+                fn($g) => $g->ensoUsers->contains('id', $student->id)
+            );
+
+            $collectionGameIds = $studentGroups
+                ->pluck('collections')
+                ->flatten()
+                ->pluck('collectionGames')
+                ->flatten()
+                ->pluck('id');
+
+            if ($collectionGameIds->isEmpty()) return null;
+
+            $totalGames = $collectionGameIds->count();
+
+            $playedCount = EnsoGameSession::where('student_id', $student->id)
+                ->whereIn('collection_game_id', $collectionGameIds)
+                ->where('is_valid', true)
+                ->distinct('collection_game_id')
+                ->count('collection_game_id');
+
+            $pending       = $totalGames - $playedCount;
+            $completionPct = round(($playedCount / $totalGames) * 100);
+
+            if ($pending === 0) return null;
+
+            return [
+                'id'            => (string) $student->id,
+                'name'          => $student->fullName(),
+                'group'         => $studentGroups->first()->name ?? '—',
+                'pending'       => $pending,
+                'total'         => $totalGames,
+                'completionPct' => $completionPct,
+                'href'          => '/sop/students/' . $student->id . '/report',
+            ];
+        })
+        ->filter()
+        ->sortByDesc('pending')
+        ->values()
+        ->take(15)
+        ->all();
+
         return Inertia::render('Sop/Dashboard', [
-            'activeCases' => $activeCases,
+            'activeCases'     => $activeCases,
+            'pendingStudents' => $pendingStudents,
         ]);
     }
 }

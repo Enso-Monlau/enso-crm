@@ -16,7 +16,7 @@ export interface UserData {
     role?: string;
     email?: string;
     lastAccess?: string;
-    status?: 'active' | 'inactive';
+    status?: 'active' | 'inactive' | 'pending';
     source?: 'local' | 'ad';
 
     // SOP / Teacher
@@ -56,6 +56,15 @@ const riskVariant = (risk?: 'low' | 'medium' | 'high') => {
         default:       return 'gray'   as const;
     }
 };
+
+const statusVariant = (status?: 'active' | 'inactive' | 'pending' ) => {
+    switch (status) {
+        case 'active': return 'green' as const;
+        case 'inactive': return 'gray' as const;
+        case 'pending': return 'blue' as const;
+        default: return 'gray' as const;    
+    }
+}
 
 // ─── Componente ───────────────────────────────────────────────────────────────
 
@@ -120,10 +129,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                         )}
 
                         <TableCell>
-                            <div className="flex flex-col gap-0.5">
                                 <span className="font-bold text-text-main text-sm">{user.name}</span>
-                                <span className="text-xs text-text-muted">{user.dni || user.email}</span>
-                            </div>
                         </TableCell>
 
                         {isAdmin && (
@@ -139,8 +145,8 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                                 <TableCell className="text-text-body text-sm">{user.email}</TableCell>
                                 <TableCell>
                                     <Badge
-                                        label={user.status === 'active' ? 'Activo' : 'Inactivo'}
-                                        variant={user.status === 'active' ? 'green' : 'gray'}
+                                        label={user.status}
+                                        variant={statusVariant(user.status)}
                                         withDot
                                     />
                                 </TableCell>
@@ -156,6 +162,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                                     <Badge
                                         label={user.risk ? user.risk.charAt(0).toUpperCase() + user.risk.slice(1) : '—'}
                                         variant={riskVariant(user.risk)}
+                                        withDot={false}
                                     />
                                 </TableCell>
                                 <TableCell className="text-center">
@@ -176,6 +183,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                                     <Badge
                                         label={user.risk ? user.risk.charAt(0).toUpperCase() + user.risk.slice(1) : '—'}
                                         variant={riskVariant(user.risk)}
+                                        withDot={false}
                                     />
                                 </TableCell>
                                 <TableCell className="text-center">
@@ -187,19 +195,22 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                         <TableCell>
                             <div className="flex items-center justify-end gap-2">
                                 {(isSop || isTeacher) && (
+                                    <>
                                     <Button
                                         variant="icon-only"
                                         icon={<Eye size={16} />}
                                         aria-label="Ver perfil"
                                         onClick={() => onView?.(user.id)}
                                     />
-                                )}
-                                <Button
+                                    <Button
                                     variant="icon-only"
                                     icon={<FileText size={16} />}
                                     aria-label="Ver informe"
                                     onClick={() => onReport?.(user.id)}
                                 />
+                                </>
+                                )}
+                                
                                 {isAdmin && (
                                     <>
                                         <Button

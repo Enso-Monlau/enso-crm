@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Heart, Send, X, Clock, MessageCircleHeart, ShieldAlert, UserX } from 'lucide-react';
+import { Heart, Send, X, Clock, MessageCircleHeart, ShieldAlert, UserX, CalendarX } from 'lucide-react';
 import { router, Head } from '@inertiajs/react';
 import GamifiedLayout from '@/Layouts/GamifiedLayout';
 import { Button } from '@/Components/ui/Button';
@@ -19,6 +19,8 @@ interface ChatMessage {
 interface Props {
     status: SpaceStatus;
     hasTutor: boolean;
+    isMinor: boolean | null;
+    birthdateKnown: boolean;
     conversationId: string | null;
     messages: ChatMessage[];
     currentUserId: string;
@@ -26,6 +28,22 @@ interface Props {
 }
 
 // ─── Pantallas ────────────────────────────────────────────────────────────────
+
+const NoBirthdateScreen: React.FC = () => (
+    <div className="flex flex-col items-center justify-center py-16 px-6 gap-8 text-center max-w-md mx-auto bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-4xl shadow-sm mt-8">
+        <div className="w-24 h-24 rounded-full bg-state-warning-subtle flex items-center justify-center">
+            <CalendarX size={40} className="text-state-warning" />
+        </div>
+        <div className="flex flex-col gap-3 items-center">
+            <Badge label="Fecha de nacimiento no registrada" variant="yellow" />
+            <h2 className="text-xl font-bold text-text-main font-sans">Función no disponible</h2>
+            <p className="text-sm text-text-body font-sans leading-relaxed max-w-xs">
+                Para acceder a esta función necesitas tener tu fecha de nacimiento registrada. Actualízala desde tu perfil.
+            </p>
+        </div>
+        <Button onClick={() => router.get('/profile')}>Ir a mi perfil</Button>
+    </div>
+);
 
 const NoTutorScreen: React.FC = () => (
     <div className="flex flex-col items-center justify-center py-16 px-6 gap-8 text-center max-w-md mx-auto bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-4xl shadow-sm mt-8">
@@ -260,6 +278,8 @@ const ChatScreen: React.FC<{
 export default function StudentSpace({
     status,
     hasTutor,
+    isMinor,
+    birthdateKnown,
     conversationId,
     messages,
     currentUserId,
@@ -285,13 +305,18 @@ export default function StudentSpace({
 
             <div className="max-w-4xl mx-auto w-full">
 
-                {/* Sin tutor asignado */}
-                {status === 'none' && !hasTutor && (
+                {/* Sin fecha de nacimiento: bloqueado — debe ir al perfil */}
+                {status === 'none' && !birthdateKnown && (
+                    <NoBirthdateScreen />
+                )}
+
+                {/* Menor sin tutor: bloqueado */}
+                {status === 'none' && birthdateKnown && isMinor === true && !hasTutor && (
                     <NoTutorScreen />
                 )}
 
-                {/* Con tutor: mostrar botón de solicitud */}
-                {status === 'none' && hasTutor && (
+                {/* Puede solicitar: adulto (con o sin tutor) o menor con tutor */}
+                {status === 'none' && birthdateKnown && (hasTutor || isMinor !== true) && (
                     <NoneScreen onRequest={handleRequest} />
                 )}
 

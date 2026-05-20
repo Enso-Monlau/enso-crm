@@ -1,245 +1,292 @@
-# ensō CRM — Guia de la Memòria Tècnica
+# ensō CRM — Guía de la Memoria Técnica
 
-> Document de referència per redactar la memòria tècnica del projecte. Per a cada secció s'indica d'on prové el contingut i quins diagrames calen.
-
----
-
-## Esquema de la memòria
-
-### 0. Resum executiu
-- 1 pàgina màxim.
-- Sintetitza el problema, la solució, el stack i el resultat.
-- **Contingut**: redactar lliurement un cop totes les seccions estiguin completes.
+> Documento de referencia para redactar la memoria técnica del proyecto. Para cada sección se indica de dónde proviene el contenido y qué diagramas son necesarios.
 
 ---
 
-### 1. Motivació i objectius
-- Context: el centre Monlau necessitava centralitzar el seguiment cognitiu i emocional de l'alumnat.
-- Problema: eines disperses, sense historial, sense indicadors de risc automatitzats.
-- Objectiu principal: CRM intern per a l'equip SOP i psicòlogues.
-- **Contingut**: redactar lliurement a partir del context funcional (`docs/internal/Context.md`).
+## Esquema de la memoria
+
+### Agradecimientos
+- **Contenido**: redactar libremente.
 
 ---
 
-### 2. Anàlisi de requeriments
-
-#### 2.1 Actors del sistema
-→ Secció 5 de `ARCHITECTURE.md` (Sistema de rols i permisos).
-→ `docs/ROLES.md` (mapa de rutes per rol).
-
-Actors: **admin**, **sop**, **teacher**, **student**, **tutor**.
-
-#### 2.2 Casos d'ús principals
-- Gestió d'usuaris i grups (admin)
-- Seguiment d'alumnes: sessions de joc, SOP tracking, alertes de risc (sop, teacher)
-- Joc gamificat i xat SOP (student)
-- Aprovació de sessions i sol·licituds de xat (tutor)
-- Gestió de col·leccions i exercicis (sop, teacher)
-
-#### 2.3 Requeriments no funcionals
-- Autenticació via Azure AD (OAuth 2.0) per a usuaris Monlau
-- Comunicació en temps real (WebSockets) per al xat i notificacions
-- Arquitectura monolítica sense REST API pública
-- Disseny gamificat per a alumnes (layout diferenciat)
+### Resumen
+- **Contenido**: resumen ejecutivo del proyecto (máx. 1 página). Sintetiza el problema, la solución, el stack y el resultado.
 
 ---
 
-### 3. Planificació
-- Metodologia, fases, diagrama de Gantt.
-- **Contingut**: redactar lliurement (sprint history de git, tickets, etc.).
+### Abstract
+- **Contenido**: versión en inglés del resumen.
 
 ---
 
-### 4. Arquitectura i decisions tècniques
-→ `docs/ARCHITECTURE.md` seccions 1–3 i 10.
+### Índice
+- Generado a partir del esquema final.
 
-#### 4.1 Stack tecnològic
-→ `ARCHITECTURE.md` §1 (taula de tecnologies).
+---
 
-#### 4.2 Arquitectura monolítica amb Inertia.js
+### 1. Motivación y objetivos
+
+#### 1.1 Contexto del proyecto
+
+##### 1.1.1 Qué es ensō
+- **Contenido**: describir qué es ensō, para quién está pensado y cuál es su propósito central (`docs/internal/Context.md` §1).
+
+##### 1.1.2 Problema
+- Herramientas dispersas, sin historial, sin indicadores de riesgo automatizados.
+- **Contenido**: desarrollar el problema a partir de `docs/internal/Context.md`.
+
+##### 1.1.3 Objetivos
+- Objetivo principal: CRM interno para el equipo SOP y psicólogas.
+- **Contenido**: detallar objetivos específicos y funcionales del proyecto.
+
+#### 1.2 Responsabilidades del equipo
+- **Contenido**: describir el reparto de tareas y responsabilidades entre los miembros del equipo.
+
+---
+
+### 2. Análisis de requerimientos
+
+#### 2.1 Actores del sistema
+→ Sección 5 de `ARCHITECTURE.md` (Sistema de roles y permisos).
+→ `docs/ROLES.md` (mapa de rutas por rol).
+
+Actores: **admin**, **sop**, **teacher**, **student**, **tutor**.
+
+#### 2.2 Casos de uso principales
+- Gestión de usuarios y grupos (admin)
+- Seguimiento de alumnos: sesiones de juego, SOP tracking, alertas de riesgo (sop, teacher)
+- Juego gamificado y chat SOP (student)
+- Aprobación de sesiones y solicitudes de chat (tutor)
+- Gestión de colecciones y ejercicios (sop, teacher)
+
+#### 2.3 Requerimientos no funcionales
+- Autenticación vía Azure AD (OAuth 2.0) para usuarios Monlau
+- Comunicación en tiempo real (WebSockets) para el chat y notificaciones
+- Arquitectura monolítica sin REST API pública
+- Diseño gamificado para alumnos (layout diferenciado)
+
+---
+
+### 3. Planificación y metodología de trabajo
+- Metodología, fases, diagrama de Gantt.
+- **Contenido**: redactar libremente (sprint history de git, tickets, etc.).
+- **Herramientas de organización**:
+  - **Linear**: gestión de tareas e issues. Cada issue de Linear tiene su rama de git asociada (`ens-XX`). Ver `docs/Organization.md`.
+  - **Notion**: documentación de producto, planning y memoria del equipo.
+  - **Claude Code (MCP-Docs)**: documentación técnica continua asistida por IA. Ver `ARCHITECTURE.md` §18 y `docs/Organization.md`.
+
+---
+
+### 4. Arquitectura y decisiones técnicas
+→ `docs/ARCHITECTURE.md` secciones 1–3, 10, 13, 14, 15.
+
+#### 4.1 Stack tecnológico
+→ `ARCHITECTURE.md` §1 (tabla de tecnologías).
+
+#### 4.2 Arquitectura monolítica con Inertia.js
 → `ARCHITECTURE.md` §2.
 
-**Diagrama necessari ★**: Cicle de petició Inertia (primera càrrega vs. navegació SPA). Veure §Diagrames.
+**Diagrama necesario ★**: Ciclo de vida SPA — Request → Laravel → Inertia → React (primera carga vs. navegación).
 
-#### 4.3 Comunicació en temps real
+#### 4.3 Comunicación en tiempo real (Laravel Reverb)
 → `ARCHITECTURE.md` §3.
 
-**Diagrama necessari ★**: Flux de notificació WebSocket (acció servidor → Reverb → canal → Header.tsx).
+**Diagrama necesario ★**: Flujo de notificación WebSocket (acción servidor → Reverb → canal → Header.tsx → UI).
 
-#### 4.4 Decisions tècniques clau
-- Inertia.js en comptes d'API REST → elimina la duplicació de lògica client/servidor.
-- PostgreSQL amb `ILIKE` → cerca insensible a majúscules sense extensió.
-- Tailwind CSS v4 sense fitxer de configuració → variables semàntiques al CSS.
-- Jocs cognitius com a components React nadius o iframe → extensibilitat sense modificar el CRM.
-- Laravel Reverb (self-hosted) en comptes de Pusher → sense dependència externa de pagament.
-- n8n per a enviament d'emails d'activació → les credencials SMTP queden fora del CRM; el workflow és modificable sense tocar codi.
+#### 4.4 Infraestructura y Despliegue
+→ `ARCHITECTURE.md` §15 (Infraestructura y Despliegue).
+
+- Orquestación Docker: PHP-FPM, Nginx, PostgreSQL, n8n, Laravel Reverb.
+- Nginx actúa como proxy inverso; PHP-FPM no expuesto directamente.
+- n8n self-hosted como servicio SMTP delegado (credenciales fuera del CRM).
+
+**Diagrama necesario ★**: Arquitectura de red — Nginx → PHP-FPM → PostgreSQL / Reverb / n8n.
+
+#### 4.5 Sistema de Diseño y Estilos
+→ `ARCHITECTURE.md` §13 (Sistema de Diseño y UI/UX).
+
+- Soft UI como guía visual: superficies suaves, sombras sutiles, tipografía Inter/Mono.
+- Tailwind v4 sin archivo de configuración (`@tailwindcss/vite`); prohibición de clases arbitrarias.
+- Variables CSS semánticas: `bg-bg-card`, `text-text-main`, `bg-brand-surface`…
+- Variables por etapa educativa: `--color-fp-primary`, `--color-eso-surface`…
+- Estructura atómica: `ui/` (átomos) → `shared/` (compuestos) → `modules/` (bloques funcionales).
 
 ---
 
-### 5. Explicació tècnica del projecte
+### 5. Implementación del Sistema
 
-#### 5.1 Estructura del codi
-→ `ARCHITECTURE.md` §4 (back-end i front-end).
+> Esta sección integra la explicación técnica ("bajo el capó") con la descripción funcional ("qué puede hacer cada rol"), organizada por dominio para evitar redundancias.
 
-#### 5.2 Sistema d'autenticació
-→ `ARCHITECTURE.md` §6 (Azure AD + login local) i §12 (creació i activació d'usuaris locals).
+#### 5.1 Sistema de Autenticación Dual y Activación
+→ `ARCHITECTURE.md` §6 (Azure AD + login local) y §12 (creación y activación de usuarios locales).
 
-**Diagrama necessari ★**: Flux OAuth Azure AD complet (redirect → callback → upsert → sync AD groups → activeRole → dashboardPath).
+**Diagrama necesario ★**: Flujo de autenticación mixto — ramificación entre Azure AD (OAuth 2.0) y login local con activación vía n8n Webhook.
 
-Inclou:
-- Flux local: `POST /login` → `Auth::attempt` → session → redirect
-- Flux d'activació (usuaris locals): admin crea usuari → `ActivationService` genera token → n8n envia email → usuari estableix contrasenya → compte actiu
+- **Usuarios Monlau (Azure AD)**: OAuth 2.0 + Microsoft Graph API → upsert de grupos AD → resolución de rol activo.
+- **Usuarios externos (locales)**: admin crea usuario → `ActivationService` genera token (64 chars, TTL 48 h) → n8n envía email SMTP → usuario establece contraseña → cuenta activa.
+- Token de activación de un solo uso; se elimina de la BD tras completar el flujo.
 
-#### 5.3 Sistema de rols i permisos (RBAC)
+#### 5.2 Control de Acceso y Roles (RBAC)
 → `ARCHITECTURE.md` §5.
-→ `docs/ROLES.md` (taula completa de slugs per rol i mapa de rutes).
+→ `docs/ROLES.md` (tabla completa de slugs por rol y mapa de rutas).
 
-**Diagrama necessari ★**: Resolució de rol en 3 nivells (directa → grup Enso → grup AD → fallback student).
+**Diagrama necesario ★**: Jerarquía de roles — cascada de resolución en 3 niveles (directa → grupo Enso → grupo AD → fallback student).
 
-#### 5.4 Reproductor de jocs (Play.tsx)
-→ `ARCHITECTURE.md` §7 i §8.
+- Cinco roles inmutables: `admin`, `sop`, `teacher`, `student`, `tutor`.
+- Middleware `role:X` + `slug:X` en cada ruta protegida.
+- `EnsoUser::activeRole()` evalúa los tres niveles de asignación; el primero que aplica gana.
 
-**Diagrama necessari ★**: Flux complet de sessió de joc (SOP crea col·lecció → alumne juga → POST result → avaluació risk_rules → alerta).
+#### 5.3 Motor de Juegos y Colecciones Cognitivas
+→ `ARCHITECTURE.md` §7 y §8. → `docs/internal/GAME_PLAY_FLOW.md`.
 
-Inclou: els dos modes (component React vs. iframe + postMessage).
+**Diagrama necesario ★**: Flujo de sesión de juego y alertas — colección → dashboard → Play.tsx → resultado → evaluación risk_rules → alerta.
 
-#### 5.5 Comunicació i notificacions (Tutor, Alumne, SOP)
-→ `ARCHITECTURE.md` §11.
+**Sub-secciones** (contenido ya redactado en el Word, pendiente de numerar explícitamente):
+- **5.3.1** Catálogo de juegos y motores gráficos — 22 juegos en 7 categorías (atención, memoria, planificación, lenguaje, visuoespacial, musical + VoiceFlow). Los motores Phaser/Three.js/Tone.js se usan **dentro** de los componentes React, no como aplicaciones iframe separadas.
+- **5.3.2** Reproductor dual `Play.tsx` — modo React nativo (`registry.tsx`) vs. modo iframe (`postMessage`). Actualmente los 22 juegos usan el modo nativo; el iframe es fallback para futuros juegos externos.
+- **5.3.3** Colecciones y parámetros de configuración — `min/max_errors`, `min/max_time`, `xp`, `risk_rules` (JSON).
+- **5.3.4** Registro de sesiones y evaluación automática de riesgo — `enso_game_sessions`, `risk_rules` → alertas `low/medium/high`.
 
-Cobreix: flux de xat (sol·licitud → aprovació tutor → xat actiu → tancament) i flux de cites (SOP crea → aprovació tutor → notificació SOP).
+> **Corrección factual pendiente en el Word**: VoiceFlow no es un módulo adicional a los 22 — es el juego 22 (7ª categoría). La frase "22 juegos... más un módulo VoiceFlow" implica 23 en total. Corregir a: "22 juegos: 21 en seis dominios cognitivos más VoiceFlow como categoría de reconocimiento de voz".
 
-#### 5.6 Col·leccions i paràmetres de joc
-→ `ARCHITECTURE.md` §8.
+#### 5.4 Flujo de Comunicación y Soporte
+→ `ARCHITECTURE.md` §11. → `docs/internal/TUTOR_FLOW.md`.
 
-Camps `min_errors`, `max_errors`, `min_time`, `max_time`, `xp`, `risk_rules` (JSON).
+**Diagrama necesario ★**: Flujo WebSocket del tutor legal — alumno solicita → tutor aprueba/rechaza → evento Reverb → inbox SOP actualizado en tiempo real.
 
-#### 5.7 Model de dades
-→ `ARCHITECTURE.md` §9.
+**Sub-secciones** (contenido ya redactado en el Word, pendiente de numerar explícitamente):
+- **5.4.1** Chat de apoyo psicológico (alumno ↔ SOP con supervisión del tutor legal) — `enso_support_requests`, `enso_chat_messages`, canal `chat.{id}`.
+- **5.4.2** Sistema de citas y Calendario SOP — `enso_appointments`, flujo `pending_tutor` si hay tutor asignado.
+- **5.4.3** Mensajería interna (Inbox) — `enso_messages` con To/CC/BCC, accesible para admin, sop, teacher y tutor.
 
-**Diagrama necessari ★**: ERD simplificat (entitats principals i relacions clau).
+#### 5.5 Procesamiento Asíncrono e Inteligencia Artificial (ensō·Insight y ensō·Report)
+→ `ARCHITECTURE.md` §14 (Procesamiento asíncrono y jobs).
+→ `docs/internal/Context.md` §14.
 
-Entitats: `enso_users`, `enso_groups`, `ad_groups`, `enso_roles`, `enso_collections`, `enso_games`, `enso_game_sessions`, `enso_support_requests`, `enso_chat_messages`, `enso_appointments`, `enso_sop_tracking`.
+- Los jobs de Laravel Queue ejecutan el análisis en segundo plano sin bloquear la interfaz.
+- **ensō·Insight**: analiza patrones en los resultados de juegos. Detecta: caídas progresivas de atención, altos niveles de impulsividad, diferencias significativas entre dominios cognitivos, resultados muy inestables en el tiempo. Actualiza el campo `risk` del alumno (`low | medium | high`) y genera alertas visibles en `Sop/Dashboard`.
+- **ensō·Report**: genera resúmenes textuales a partir de los datos procesados por Insight. Facilita la redacción de informes pedagógicos sin lenguaje clínico. Los informes se exportan a PDF.
+- Ambos jobs se encolan automáticamente tras guardar sesiones de juego o al solicitar explícitamente un informe.
+- Los jobs fallidos se registran en `failed_jobs` y pueden reinspeccionarse con `php artisan queue:failed`.
 
----
+#### 5.6 Ficha Integral del Alumno (SOP Tracking, Sesiones y Estado de Ánimo)
+→ `ARCHITECTURE.md` §16 (Informe de alumno). → `docs/internal/Context.md` §7–8.
 
-### 6. Funcionalitats implementades
+**Sub-secciones**:
+- **5.6.1** Estado de ánimo diario — `MoodSelector` (bad/regular/good/great) → `POST /student/mood` → `enso_student_moods`. **[FALTA — contenido nuevo a insertar]**
+- **5.6.2** Historial de sesiones de juego y toggle de validez (`PATCH /api/game-sessions/{id}/is-valid`).
+- **5.6.3** Seguimientos cualitativos del SOP (`enso_sop_tracking`) con adjuntos PDF y edición inline.
+- **5.6.4** Arquitectura compartida: trait `LoadsStudentReport` — misma consulta para SOP, Teacher y Admin.
 
-#### 6.1 Mòdul de jocs cognitius
-- 21 jocs en 6 categories: atenció, memòria, planificació, llenguatge, visuoespacial, musical.
-- Reproductor dual (React natiu / iframe).
-- Resultats → sessió → avaluació automàtica de risk_rules → alertes.
-- Perfil cognitiu visible per SOP i Teacher.
+> **Bug estructural en el Word**: los últimos dos párrafos del 5.6 redactado contienen el contenido de AdminRequests (pertenece únicamente al 5.7). Eliminar esa duplicación del 5.6.
 
-#### 6.2 Seguiment SOP
-- Notes qualitatives (`enso_sop_tracking`) vinculades a l'alumne.
-- Indicadors de risc automàtics (`low / medium / high`).
-- **ensō·Insight**: job en cua que analitza tendències en resultats de jocs.
-- **ensō·Report**: genera resums textuals per a informes pedagògics, exportables a PDF.
+#### 5.7 Sistema de solicitudes al administrador (AdminRequests)
+→ `ARCHITECTURE.md` §17.
 
-#### 6.3 Col·leccions i exercicis
-- SOP o Teacher creen col·leccions de jocs amb paràmetres individuals.
-- Assignació de col·leccions a grups o alumnes individuals.
-- L'alumne veu els jocs pendents al seu dashboard.
-
-#### 6.4 Xat SOP–Alumne (amb aprovació del tutor)
-→ `ARCHITECTURE.md` §11 (flux complet).
-
-#### 6.5 Calendari i cites
-- SOP gestiona el calendari de sessions.
-- Les cites amb alumnes que tenen tutor requereixen aprovació.
-→ `ARCHITECTURE.md` §11 (flux d'aprovació).
-
-#### 6.6 Gestió d'usuaris i grups (Admin)
-- Directori d'usuaris: creació, edició, assignació de rol.
-- **Creació d'usuaris locals**: admin omple el formulari → `POST /admin/users` → `ActivationService` genera token d'activació (64 chars, TTL 48 h) → HTTP POST al webhook de n8n → n8n envia email SMTP amb l'enllaç d'activació.
-- **Flux d'activació**: usuari clica l'enllaç → `GET /activate/{token}` → estableix contrasenya → compte actiu.
-- Grups manuals (`enso_groups`) + grups Azure AD (`ad_groups`).
-- Sincronització automàtica de grups AD en cada login.
-- Gestió de fitxers adjunts.
-→ `ARCHITECTURE.md` §12 (flux complet amb diagrama de seqüència).
-
-#### 6.7 Notificacions en temps real
-- WebSocket via Laravel Reverb + Laravel Echo.
-- Canals: `sop.inbox`, `notifications.user.{id}`, `chat.{id}`.
-→ `ARCHITECTURE.md` §3 i §11.
-
-#### 6.8 Autenticació dual
-- Usuaris Monlau: Azure AD (OAuth 2.0 + Microsoft Graph API).
-- Usuaris externs (psicòlogues): email + contrasenya local.
-→ `ARCHITECTURE.md` §6.
+- Formulario disponible en el dashboard de SOP y Teacher para enviar solicitudes al admin (sugerencias, creación de usuario, cambio de rol, otros).
+- El admin gestiona las solicitudes desde su propio dashboard (ver, resolver, desestimar).
 
 ---
 
-### 7. Seguretat
+### 6. Modelo de Datos
 
-#### 7.1 Autenticació i sessions
-- Sessions Laravel amb `Session::regenerate()` en cada login (prevé session fixation).
-- Contrasenyes locals amb `bcrypt` via cast `hashed` d'Eloquent; `null` fins a l'activació.
-- OAuth 2.0 + PKCE via Azure AD per a usuaris Monlau (sense contrasenyes al sistema).
-- CSRF protegit per defecte a totes les rutes `web` de Laravel.
-- **Token d'activació**: 64 bytes aleatoris (`Str::random(64)`), unicitat garantida per BD, TTL de 48 hores. El token s'esborra de la BD un cop usat (un sol ús). Les rutes `/activate/{token}` estan sota middleware `guest`.
-- Credencials SMTP no emmagatzemades al CRM: el workflow n8n és l'únic que les conté.
+#### 6.1 Diseño de la base de datos
+→ `ARCHITECTURE.md` §9 (entidades principales).
+→ `docs/internal/DB_GAPS.md` (gaps identificados).
 
-#### 7.2 Autorització (RBAC)
-- Middleware `CheckEnsoRole` (`role:X`) a totes les rutes protegides.
-- Middleware `CheckEnsoSlug` (`slug:X`) per a permisos granulars.
-- No hi ha accés a cap ruta protegida sense sessió autenticada i rol validat.
+- Motor: PostgreSQL 16. Queries con `ILIKE` para búsquedas insensibles a mayúsculas.
+- Soft deletes en todas las entidades críticas.
+- Dos tipos de usuario: `users` (Monlau, sincronizado con Alexia ERP) y `enso_users` (CRM, `source = 'local' | 'ad'`).
 
-#### 7.3 Aïllament de dades entre rols
-- Els controladors filtren explícitament per `user_id` o per grups del rol autenticat.
-- Un alumne no pot llegir dades d'un altre alumne; un tutor només veu els seus fills.
-- Les rutes `/api/*` (SlideOvers) apliquen el mateix middleware de rol.
+#### 6.2 Relaciones principales y Entidad-Relación
 
-#### 7.4 Validació d'entrada
-- Totes les peticions `POST/PUT` passen per `FormRequest` o `validate()` de Laravel.
-- Les queries usen Eloquent (Query Builder parametritzat) → immune a SQL injection.
-- Les respostes Inertia no exposen dades no tipades (props explícits per pàgina).
+**Diagrama necesario ★**: ERD simplificado — entidades principales y relaciones clave (sin todos los campos).
+
+Entidades: `enso_users`, `enso_groups`, `ad_groups`, `enso_roles`, `enso_collections`, `enso_games`, `enso_game_sessions`, `enso_support_requests`, `enso_chat_messages`, `enso_appointments`, `enso_sop_tracking`.
+
+---
+
+### 7. Seguridad
+
+#### 7.1 Autenticación y sesiones
+- Sesiones Laravel con `Session::regenerate()` en cada login (previene session fixation).
+- Contraseñas locales con `bcrypt` vía cast `hashed` de Eloquent; `null` hasta la activación.
+- OAuth 2.0 + PKCE vía Azure AD para usuarios Monlau (sin contraseñas en el sistema).
+- CSRF protegido por defecto en todas las rutas `web` de Laravel.
+- **Token de activación**: 64 bytes aleatorios (`Str::random(64)`), unicidad garantizada por BD, TTL de 48 horas. El token se borra de la BD una vez usado (un solo uso). Las rutas `/activate/{token}` están bajo middleware `guest`.
+- Credenciales SMTP no almacenadas en el CRM: el workflow n8n es el único que las contiene.
+
+#### 7.2 Autorización (RBAC)
+- Middleware `CheckEnsoRole` (`role:X`) en todas las rutas protegidas.
+- Middleware `CheckEnsoSlug` (`slug:X`) para permisos granulares.
+- No hay acceso a ninguna ruta protegida sin sesión autenticada y rol validado.
+
+#### 7.3 Aislamiento de datos entre roles
+- Los controladores filtran explícitamente por `user_id` o por grupos del rol autenticado.
+- Un alumno no puede leer datos de otro alumno; un tutor solo ve a sus hijos.
+- Las rutas `/api/*` (SlideOvers) aplican el mismo middleware de rol.
+
+#### 7.4 Validación de entrada
+- Todas las peticiones `POST/PUT` pasan por `FormRequest` o `validate()` de Laravel.
+- Las queries usan Eloquent (Query Builder parametrizado) → inmune a SQL injection.
+- Las respuestas Inertia no exponen datos no tipados (props explícitos por página).
 
 #### 7.5 WebSockets
-- Canals privats autenticats via `routes/channels.php`.
-- El canal `private-chat.{id}` verifica que l'usuari és el SOP, admin o l'alumne propietari.
-- El canal `private-sop.inbox` és accessible únicament pels rols `sop` i `admin`.
+- Canales privados autenticados vía `routes/channels.php`.
+- El canal `private-chat.{id}` verifica que el usuario es el SOP, admin o el alumno propietario.
+- El canal `private-sop.inbox` es accesible únicamente por los roles `sop` y `admin`.
 
 #### 7.6 Infraestructura
-- Nginx actua com a proxy invers; PHP-FPM no exposat directament.
-- Variables sensibles (claus Azure, Reverb secrets) gestionades via `.env` (no al repositori).
-- Soft deletes a totes les entitats crítiques (no s'esborra mai en dur des del CRM).
+- Nginx actúa como proxy inverso; PHP-FPM no expuesto directamente.
+- Variables sensibles (claves Azure, Reverb secrets) gestionadas vía `.env` (no en el repositorio).
+- Soft deletes en todas las entidades críticas (nunca se borra en duro desde el CRM).
 
 ---
 
-## Diagrames necessaris
+### 8. Conclusiones y Trabajo Futuro
 
-Els diagrames que segueixen no estan inclosos als documents existents i cal crear-los per a la memòria. Tots els fluxos estan documentats als `ARCHITECTURE.md` §§ indicades.
+#### 8.1 Objetivos alcanzados
+- **Contenido**: redactar libremente a partir de los objetivos definidos en §1.1.3 y las funcionalidades implementadas en §5.
 
-| # | Diagrama | Prioritat | Font |
+#### 8.2 Trabajo futuro
+
+---
+
+## Diagramas necesarios
+
+Los siguientes 6 diagramas son obligatorios para la memoria. Todos los flujos están documentados en los archivos indicados.
+
+| # | Diagrama | Prioridad | Fuente |
 |---|---|---|---|
-| 1 | **Arquitectura del sistema** — monòlit Laravel + Inertia + React + Reverb + PostgreSQL | ★★★ | `ARCHITECTURE.md` §2 |
-| 2 | **Flux OAuth Azure AD** — redirect → callback → Graph API → upsert → activeRole → redirect | ★★★ | `ARCHITECTURE.md` §6 |
-| 3 | **Resolució de rol (RBAC 3 nivells)** — directa → grup Enso → grup AD → fallback | ★★★ | `ARCHITECTURE.md` §5 |
-| 4 | **Flux de sessió de joc** — col·lecció → dashboard → Play.tsx → POST result → risk_rules | ★★★ | `ARCHITECTURE.md` §7–8 |
-| 5 | **ERD simplificat** — entitats principals i relacions (sense tots els camps) | ★★★ | `ARCHITECTURE.md` §9 |
-| 6 | **Flux de xat i aprovació** — alumne sol·licita → tutor aprova → xat actiu → tancament | ★★ | `ARCHITECTURE.md` §11 |
-| 7 | **Flux WebSocket de notificació** — acció → Reverb → canal → Header.tsx → UI | ★★ | `ARCHITECTURE.md` §3, §11 |
-| 8 | **Flux d'activació d'usuari local** — admin crea → ActivationService → n8n webhook → email → usuari activa | ★★ | `ARCHITECTURE.md` §12 |
+| 1 | **Arquitectura de red e infraestructura** — Nginx → PHP-FPM → PostgreSQL / Reverb / n8n | ★★★ | `ARCHITECTURE.md` §1, §15 |
+| 2 | **Ciclo de vida SPA (Inertia)** — Request → Laravel → Inertia → React (primera carga vs. navegación) | ★★★ | `ARCHITECTURE.md` §2 |
+| 3 | **Flujo de autenticación mixto** — Azure AD (OAuth) vs. login local + activación vía n8n | ★★★ | `ARCHITECTURE.md` §6, §12 |
+| 4 | **Jerarquía de roles (RBAC)** — cascada de resolución: directa → grupo Enso → grupo AD → fallback | ★★★ | `ARCHITECTURE.md` §5 |
+| 5 | **Flujo de sesión de juego y alertas** — colección → reproducción (nativo/iframe) → resultado → risk_rules → alerta | ★★★ | `ARCHITECTURE.md` §7–8 |
+| 6 | **Flujo WebSocket del tutor legal** — alumno solicita → tutor aprueba/rechaza → evento Reverb → inbox SOP | ★★★ | `ARCHITECTURE.md` §11 |
 
 ---
 
-## Documents de referència
+## Documentos de referencia
 
-### Entregable (inclosos a `docs/`)
+### Entregable (incluidos en `docs/`)
 
-| Document | Contingut |
+| Documento | Contenido |
 |---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Arquitectura completa: stack, Inertia, WebSockets, estructura de codi, RBAC, auth, jocs, col·leccions, model de dades, convencions, flux de comunicació |
-| [ROLES.md](ROLES.md) | RBAC detallat: 5 rols, tots els slugs, mapa de rutes per rol, flux d'aprovació de suport psicològic |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Arquitectura completa: stack, Inertia, WebSockets, estructura de código, RBAC, auth, juegos, colecciones, modelo de datos, convenciones, flujo de comunicación, UI/UX, procesamiento asíncrono, infraestructura, SDD |
+| [ROLES.md](ROLES.md) | RBAC detallado: 5 roles, todos los slugs, mapa de rutas por rol, flujo de aprobación de apoyo psicológico |
+| [Organization.md](Organization.md) | Metodología de organización del proyecto: Linear, Notion, SDD con Claude (MCP-Docs) |
 
-### Internes (a `docs/internal/`, no incloses a l'entregable)
+### Internas (en `docs/internal/`, referencia de desarrollo)
 
-| Document | Contingut |
+| Documento | Contenido |
 |---|---|
-| `internal/ROUTING.md` | Tots els controladors amb queries, validacions i shapes de resposta |
-| `internal/Context.md` | Context funcional complet: mòduls, model de dades, integracions |
-| `internal/GAME_PLAY_FLOW.md` | Detall tècnic del reproductor: slugs, registry, controladors |
-| `internal/TUTOR_FLOW.md` | Flux complet del tutor: xat, cites, WebSocket, restriccions |
-| `internal/DB_GAPS.md` | Gaps del esquema de BD identificats durant el desenvolupament |
-| `internal/FRONTEND_GAPS.md` | Pàgines front-end pendents d'implementar |
+| `internal/ROUTING.md` | Todos los controladores con queries, validaciones y shapes de respuesta |
+| `internal/Context.md` | Contexto funcional completo: módulos, modelo de datos, integraciones |
+| `internal/GAME_PLAY_FLOW.md` | Detalle técnico del reproductor: slugs, registry, controladores |
+| `internal/TUTOR_FLOW.md` | Flujo completo del tutor: chat, citas, WebSocket, restricciones |
+| `internal/DB_GAPS.md` | Gaps del esquema de BD identificados durante el desarrollo (histórico) |
+| `internal/FRONTEND_GAPS.md` | Estado de implementación del front-end (histórico) |
+| `internal/n8n_guide.md` | Configuración de n8n y flujo de invitación de usuarios |

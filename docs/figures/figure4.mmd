@@ -1,0 +1,38 @@
+flowchart TD
+    classDef actor   fill:#f1f5f9,stroke:#94a3b8,color:#1e293b
+    classDef step    fill:#dbeafe,stroke:#3b82f6,color:#1e40af
+    classDef db      fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef ext     fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef ok      fill:#f0fdf4,stroke:#22c55e,color:#14532d
+
+    subgraph AD ["① Usuarios Monlau — Azure AD (OAuth 2.0)"]
+        direction TB
+        A1(["Pulsa «Entrar con Microsoft»"]):::actor
+        A2["Socialite::driver('microsoft')\n→ redirect OAuth con scopes\nopenid · profile · email · User.Read · Group.Read.All"]:::step
+        A3[/"Microsoft — autenticación\n+ consentimiento"/]:::ext
+        A4["MicrosoftAuthController::callback()\nRecibe email · nombre · azure_id · token"]:::step
+        A5["Busca external_user_id\nen tabla emails (sistema Monlau)"]:::db
+        A6["updateOrCreate enso_users\nsource='ad' · status='active'\nexternal_user_id vinculado"]:::db
+        A7[/"Graph API: GET /me/memberOf\nLista de grupos AD del usuario"/]:::ext
+        A8["Upsert ad_groups\nadGroups()->sync(adGroupIds)"]:::db
+        A9["syncWithoutDetaching enso_groups\nvía enso_groups_ad"]:::db
+        A10["activeRole() → dashboardPath()"]:::step
+        A11(["Dashboard del rol"]):::ok
+    end
+
+    subgraph LOCAL ["② Usuarios externos — Activación local"]
+        direction TB
+        B1(["Admin: POST /admin/users"]):::actor
+        B2["EnsoUser creado\nstatus='pending' · password=null"]:::db
+        B3["ActivationService\nToken aleatorio 64 chars\nactivation_expires_at = now() + 48h"]:::step
+        B4[/"HTTP POST → N8N_ACTIVATION_WEBHOOK\npayload: { email, name, activation_url }"/]:::ext
+        B5[/"n8n: Send Email SMTP\n«Activa tu cuenta ENSÔ»"/]:::ext
+        B6(["Usuario: GET /activate/{token}"]):::actor
+        B7["ActivationController::showForm()\nValida: token existe + no caducado"]:::step
+        B8["SetPassword.tsx\nmínimo 8 caracteres"]:::step
+        B9["Hash bcrypt (cast 'hashed')\nstatus='active' · email_verified_at=now()\nElimina token + activation_expires_at"]:::db
+        B10(["Redirect → /login"]):::ok
+    end
+
+    A1 --> A2 --> A3 --> A4 --> A5 --> A6 --> A7 --> A8 --> A9 --> A10 --> A11
+    B1 --> B2 --> B3 --> B4 --> B5 --> B6 --> B7 --> B8 --> B9 --> B10

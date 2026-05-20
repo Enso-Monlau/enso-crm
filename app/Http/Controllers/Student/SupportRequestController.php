@@ -17,10 +17,18 @@ class SupportRequestController extends Controller
 {
     public function store()
     {
-        /** @var EnsoUser $student */
-        $student = Auth::user();
+        $student = EnsoUser::with('user.userData')->findOrFail(Auth::id());
 
-        abort_unless($student->tutors()->exists(), 422, 'Necesitas un tutor legal asignado para solicitar ayuda.');
+        $isMinor  = $student->isMinor();
+        $hasTutor = $student->tutors()->exists();
+
+        if ($isMinor === null) {
+            abort(422, 'Tu fecha de nacimiento no está registrada. Actualízala en tu perfil antes de solicitar ayuda.');
+        }
+
+        if ($isMinor === true && !$hasTutor) {
+            abort(422, 'Los alumnos menores de edad necesitan un tutor legal asignado para solicitar ayuda.');
+        }
 
         $alreadyExists = EnsoSupportRequest::where('student_id', $student->id)
             ->whereNotIn('status', ['rejected', 'closed'])
@@ -28,11 +36,12 @@ class SupportRequestController extends Controller
 
         abort_if($alreadyExists, 422, 'Ya tienes una solicitud activa.');
 
+        // Adulto sin tutor: aprobación automática. Con tutor: espera confirmación del tutor.
         $supportRequest = EnsoSupportRequest::create([
             'student_id'   => $student->id,
             'sop_id'       => null,
             'requested_by' => 'student',
-            'status'       => 'pending_tutor',
+            'status'       => $hasTutor ? 'pending_tutor' : 'approved',
         ]);
 
         broadcast(new SupportRequestUpdated($supportRequest->fresh()));

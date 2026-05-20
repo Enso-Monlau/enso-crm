@@ -21,6 +21,7 @@ interface FormData {
     last_name_2: string;
     email: string;
     phone_number: string;
+    birthdate: string;
     roleId: string;
 }
 
@@ -29,7 +30,7 @@ interface FormData {
 export default function UsersCreate({ availableRoles }: Props) {
     const [form, setForm]     = useState<FormData>({
         name: '', last_name_1: '', last_name_2: '',
-        email: '', phone_number: '', roleId: '',
+        email: '', phone_number: '', birthdate: '', roleId: '',
     });
     const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
 
@@ -38,6 +39,7 @@ export default function UsersCreate({ availableRoles }: Props) {
         if (!form.name.trim())        e.name        = 'El nombre es obligatorio';
         if (!form.last_name_1.trim()) e.last_name_1 = 'El primer apellido es obligatorio';
         if (!form.email.trim())       e.email       = 'El email es obligatorio';
+        if (!form.birthdate)          e.birthdate   = 'La fecha de nacimiento es obligatoria';
         if (!form.roleId)             e.roleId      = 'Selecciona un rol';
         setErrors(e);
         return Object.keys(e).length === 0;
@@ -47,7 +49,8 @@ export default function UsersCreate({ availableRoles }: Props) {
         if (!validate()) return;
         router.post('/admin/users', {
             name: form.name, last_name_1: form.last_name_1, last_name_2: form.last_name_2,
-            email: form.email, phone_number: form.phone_number, roleId: form.roleId,
+            email: form.email, phone_number: form.phone_number,
+            birthdate: form.birthdate, roleId: form.roleId,
         }, {
             onError: (backendErrors) => {
                 setErrors(backendErrors);
@@ -111,6 +114,14 @@ export default function UsersCreate({ availableRoles }: Props) {
                             label="Segundo apellido"
                             placeholder="López"
                             {...bind('last_name_2')}
+                        />
+
+                        <TextInput
+                            label="Fecha de nacimiento"
+                            type="date"
+                            error={errors.birthdate}
+                            required
+                            {...bind('birthdate')}
                         />
                     </section>
 

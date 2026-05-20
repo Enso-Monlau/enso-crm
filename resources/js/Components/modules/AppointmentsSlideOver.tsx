@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { TriangleAlert, Trash2 } from 'lucide-react';
+import { TriangleAlert, Trash2, Video, MapPin } from 'lucide-react';
 import { SlideOver } from '../ui/SlideOver';
 import { TextInput } from '../ui/TextInput';
 import { Button } from '../ui/Button';
 import { AsyncSelect, AsyncOption } from '../shared/AsyncSelect';
 import { SelectedItem } from '../shared/SelectedItem';
+import { SegmentedControl } from '../shared/SegmentedControl';
 
 export interface AppointmentSlideOverData {
     id?: string;
@@ -14,6 +15,9 @@ export interface AppointmentSlideOverData {
     endDate: string;
     endTime: string;
     attendees: { id: string; name: string }[];
+    isOnline?: boolean;
+    location?: string;
+    meetingLink?: string;
     outlookEventId?: string;
     status?: 'pending_tutor' | 'approved' | 'rejected';
     rejectedByTutor?: string;
@@ -29,12 +33,15 @@ interface AppointmentSlideOverProps {
 }
 
 const emptyAppointment: AppointmentSlideOverData = {
-    title: '',
-    startDate: '',
-    startTime: '',
-    endDate: '',
-    endTime: '',
-    attendees: [],
+    title:       '',
+    startDate:   '',
+    startTime:   '',
+    endDate:     '',
+    endTime:     '',
+    attendees:   [],
+    isOnline:    false,
+    location:    '',
+    meetingLink: '',
 };
 
 export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
@@ -45,9 +52,9 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
     onSave,
     onDelete,
 }) => {
-    const isEditing   = !!appointment?.id;
-    const isRejected  = appointment?.status === 'rejected';
-    const isPending   = appointment?.status === 'pending_tutor';
+    const isEditing  = !!appointment?.id;
+    const isRejected = appointment?.status === 'rejected';
+    const isPending  = appointment?.status === 'pending_tutor';
 
     const [draft, setDraft] = useState<AppointmentSlideOverData>(
         appointment ?? emptyAppointment
@@ -70,6 +77,15 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
         setDraft((prev) => ({
             ...prev,
             attendees: prev.attendees.filter((a) => a.id !== id),
+        }));
+    };
+
+    const toggleOnline = () => {
+        setDraft((prev) => ({
+            ...prev,
+            isOnline:    !prev.isOnline,
+            location:    '',
+            meetingLink: '',
         }));
     };
 
@@ -121,6 +137,8 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
             }
         >
             <div className="flex flex-col gap-5">
+
+                {/* Status banners */}
                 {isRejected && (
                     <div className="flex items-start gap-3 px-4 py-3 bg-state-warning-subtle rounded-lg border border-state-warning/40">
                         <TriangleAlert size={18} className="text-state-warning shrink-0 mt-0.5" />
@@ -130,7 +148,7 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
                             </p>
                             {appointment?.rejectedByTutor && (
                                 <p className="text-sm text-text-body">
-                                    Rechazada por el tutor {' '}
+                                    Rechazada por{' '}
                                     <span className="font-medium">{appointment.rejectedByTutor}</span>.
                                 </p>
                             )}
@@ -149,6 +167,7 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
                     </div>
                 )}
 
+                {/* Title */}
                 <TextInput
                     label="Título"
                     placeholder="Ej: Sesión de seguimiento con Marc G."
@@ -158,7 +177,7 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
                     disabled={isRejected}
                 />
 
-                {/* Fecha y hora de inicio */}
+                {/* Inicio */}
                 <div className="flex flex-col gap-1.5">
                     <span className="text-sm font-medium text-text-body font-sans">Inicio</span>
                     <div className="grid grid-cols-2 gap-3">
@@ -177,6 +196,7 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
                     </div>
                 </div>
 
+                {/* Fin */}
                 <div className="flex flex-col gap-1.5">
                     <span className="text-sm font-medium text-text-body font-sans">Fin</span>
                     <div className="grid grid-cols-2 gap-3">
@@ -195,6 +215,54 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
                     </div>
                 </div>
 
+                {/* Modalidad */}
+                <div className="flex flex-col gap-3">
+                    <span className="text-sm font-medium text-text-body font-sans">Modalidad</span>
+
+                    {/* Toggle is_online */}
+                    {!isRejected && (
+                        <SegmentedControl
+                            label="Modalidad de la sesión"
+                            fullWidth
+                            value={draft.isOnline ? 'online' : 'presencial'}
+                            onChange={(val) => setDraft({ ...draft, isOnline: val === 'online' })}
+                            options={[
+                                { label: 'Presencial', value: 'presencial', icon: <MapPin size={18} /> },
+                                { label: 'Videollamada', value: 'online', icon: <Video size={18} /> }
+                            ]}
+                        />
+                    )}
+
+                    {/* Show current mode readonly when rejected */}
+                    {isRejected && (
+                        <div className="flex items-center gap-2 px-4 py-2.5 bg-bg-app rounded-lg border border-border-line text-sm text-text-body">
+                            {draft.isOnline
+                                ? <><Video size={14} className="text-text-muted" /> Online</>
+                                : <><MapPin size={14} className="text-text-muted" /> Presencial</>
+                            }
+                        </div>
+                    )}
+
+                    {/* Conditional field */}
+                    {draft.isOnline ? (
+                        <TextInput
+                            label="Enlace de la reunión (Teams, Meet…)"
+                            placeholder="https://teams.microsoft.com/..."
+                            value={draft.meetingLink ?? ''}
+                            onChange={(e) => setDraft({ ...draft, meetingLink: e.target.value })}
+                            disabled={isRejected}
+                        />
+                    ) : (
+                        <TextInput
+                            label="Ubicación"
+                            placeholder="Sala de reuniones B2, despacho 3…"
+                            value={draft.location ?? ''}
+                            onChange={(e) => setDraft({ ...draft, location: e.target.value })}
+                            disabled={isRejected}
+                        />
+                    )}
+                </div>
+
                 {/* Asistentes */}
                 {!isRejected && (
                     <div className="flex flex-col gap-3">
@@ -205,7 +273,6 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
                             value=""
                             onChange={handleAttendeeSelect}
                         />
-
                         {draft.attendees.length > 0 && (
                             <div className="flex flex-col gap-1.5">
                                 <p className="text-xs font-semibold text-text-muted uppercase tracking-wider">

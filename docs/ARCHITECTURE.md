@@ -1,34 +1,34 @@
-# ensō CRM — Arquitectura i decisions tècniques
+# ensō CRM — Arquitectura y decisiones técnicas
 
-> Document de referència per al lliurament del projecte. Conté les decisions d'arquitectura, l'estructura del codi i els fluxos principals del sistema.
+> Documento de referencia para la entrega del proyecto. Contiene las decisiones de arquitectura, la estructura del código y los flujos principales del sistema.
 
 ---
 
-## 1. Stack tecnològic
+## 1. Stack tecnológico
 
-| Capa | Tecnologia | Versió |
+| Capa | Tecnología | Versión |
 |---|---|---|
 | Back-end | Laravel (PHP) | 12.x / PHP 8.4 |
 | Front-end | React + TypeScript | 19.x |
 | SPA bridge | Inertia.js | 2.x |
-| Base de dades | PostgreSQL | 16 |
+| Base de datos | PostgreSQL | 16 |
 | Estilos | Tailwind CSS | v4 |
 | Build | Vite | 7.x |
 | WebSockets | Laravel Reverb | — |
-| Automatització | n8n (self-hosted) | latest |
+| Automatización | n8n (self-hosted) | latest |
 | Infraestructura | Docker (PHP-FPM + Nginx + PostgreSQL + n8n) | — |
 
 ---
 
-## 2. Arquitectura: Monòlit amb Inertia.js
+## 2. Arquitectura: Monolito con Inertia.js
 
-ensō utilitza una arquitectura **monolítica** on Laravel gestiona totes les rutes i la lògica de negoci. Inertia.js actua com a capa de transport entre el servidor i el client, eliminant la necessitat d'una API REST separada per a les pàgines.
+ensō utiliza una arquitectura **monolítica** donde Laravel gestiona todas las rutas y la lógica de negocio. Inertia.js actúa como capa de transporte entre el servidor y el cliente, eliminando la necesidad de una API REST separada para las páginas.
 
 ```
 Navegador (React + Inertia client)
         │
-        │  Primera càrrega: HTML complet + bundle JS
-        │  Navegacions posteriors: XHR parcial (JSON)
+        │  Primera carga: HTML completo + bundle JS
+        │  Navegaciones posteriores: XHR parcial (JSON)
         ▼
 Laravel Controller
         │
@@ -37,47 +37,47 @@ Laravel Controller
 PostgreSQL (Eloquent ORM)
 ```
 
-**Quan un controlador rep una petició Inertia:**
-1. Detecta la capçalera `X-Inertia: true`
-2. Retorna `{ component: 'Admin/Dashboard', props: {...} }` com a JSON
-3. Inertia al client actualitza únicament el component, sense recarregar la pàgina
+**Cuando un controlador recibe una petición Inertia:**
+1. Detecta la cabecera `X-Inertia: true`
+2. Retorna `{ component: 'Admin/Dashboard', props: {...} }` como JSON
+3. Inertia en el cliente actualiza únicamente el componente, sin recargar la página
 
-**Quan un controlador rep una petició normal (navegació directa):**
-1. Retorna l'HTML complet amb el bundle JS incrustado
-2. Inertia hidrata el component React corresponent
+**Cuando un controlador recibe una petición normal (navegación directa):**
+1. Retorna el HTML completo con el bundle JS incrustado
+2. Inertia hidrata el componente React correspondiente
 
-Les crides asíncrones (SlideOvers, cercadors, AsyncSelect) usen endpoints JSON sota `/api/*` sense passar per Inertia.
+Las llamadas asíncronas (SlideOvers, buscadores, AsyncSelect) usan endpoints JSON bajo `/api/*` sin pasar por Inertia.
 
 ---
 
-## 3. Comunicació en temps real (WebSockets)
+## 3. Comunicación en tiempo real (WebSockets)
 
-Laravel Reverb gestiona els canals WebSocket. El client usa `window.Echo` (Laravel Echo + Pusher JS).
+Laravel Reverb gestiona los canales WebSocket. El cliente usa `window.Echo` (Laravel Echo + Pusher JS).
 
-### Canals registrats
+### Canales registrados
 
-| Canal | Tipus | Escolta |
+| Canal | Tipo | Escucha |
 |---|---|---|
-| `notifications.user.{userId}` | Privat | Cites aprovades/rebutjades |
-| `notifications.user.{userId}` | Privat | Missatges de xat (tutor) |
-| `sop.inbox` | Privat | Canvis d'estat de sol·licituds de xat (SOP/admin) |
+| `notifications.user.{userId}` | Privado | Citas aprobadas/rechazadas |
+| `notifications.user.{userId}` | Privado | Mensajes de chat (tutor) |
+| `sop.inbox` | Privado | Cambios de estado de solicitudes de chat (SOP/admin) |
 
-### Flux de notificació
+### Flujo de notificación
 ```
-Acció al servidor (ex: cita aprovada)
+Acción en el servidor (ej: cita aprobada)
         ↓
 Event Laravel → Reverb broadcast
         ↓
-Canal privat WebSocket
+Canal privado WebSocket
         ↓
 Header.tsx (listener) → setRealtimeNotifs()
         ↓
-Dropdown de notificacions actualitzat sense recàrrega
+Dropdown de notificaciones actualizado sin recarga
 ```
 
 ---
 
-## 4. Estructura del codi
+## 4. Estructura del código
 
 ### Back-end (`app/`)
 
@@ -85,32 +85,76 @@ Dropdown de notificacions actualitzat sense recàrrega
 app/
 ├── Http/
 │   ├── Controllers/
-│   │   ├── Admin/          ← Controladors del rol admin
-│   │   ├── Sop/            ← Controladors del rol SOP
-│   │   ├── Teacher/        ← Controladors del rol teacher
-│   │   ├── Student/        ← Controladors del rol student
-│   │   ├── Family/         ← Controladors del rol tutor
-│   │   ├── Shared/         ← Controladors compartits (Inbox)
-│   │   ├── Api/            ← Endpoints JSON (SlideOvers, cercadors)
-│   │   └── AuthController  ← Login local + OAuth Azure
+│   │   ├── Admin/          ← Controladores del rol admin
+│   │   │   ├── DashboardController
+│   │   │   ├── UsersController
+│   │   │   ├── GroupsController
+│   │   │   ├── RolesController
+│   │   │   ├── GamesController       ← catálogo de ejercicios
+│   │   │   ├── CollectionsController
+│   │   │   └── StudentReportController ← ficha completa del alumno
+│   │   ├── Sop/
+│   │   │   ├── DashboardController
+│   │   │   ├── CalendarController    ← citas + aprobaciones tutor
+│   │   │   ├── StudentsController
+│   │   │   ├── GroupsController
+│   │   │   ├── ChatController        ← WebSocket chat con alumno
+│   │   │   ├── GamesController
+│   │   │   ├── CollectionsController
+│   │   │   └── StudentReportController
+│   │   ├── Teacher/
+│   │   │   ├── DashboardController
+│   │   │   ├── StudentsController
+│   │   │   ├── ClassesController
+│   │   │   ├── GamesController
+│   │   │   ├── CollectionsController
+│   │   │   └── StudentReportController
+│   │   ├── Student/
+│   │   │   ├── DashboardController
+│   │   │   ├── GamesController       ← guarda resultado de partida
+│   │   │   ├── MoodController
+│   │   │   ├── MySpaceController
+│   │   │   └── SupportRequestController ← solicitud de chat
+│   │   ├── Tutor/
+│   │   │   ├── DashboardController
+│   │   │   ├── SupportRequestController ← aprobar/rechazar chat
+│   │   │   └── SessionController     ← aprobar/rechazar citas
+│   │   ├── Auth/
+│   │   │   ├── AuthController        ← login local
+│   │   │   ├── MicrosoftAuthController ← OAuth Microsoft (Azure AD)
+│   │   │   └── ActivationController  ← activación cuenta local
+│   │   ├── Api/            ← Endpoints JSON (SlideOvers, buscadores)
+│   │   │   ├── SearchController
+│   │   │   ├── UsersController
+│   │   │   ├── GroupsController      ← incluye asignación de colecciones
+│   │   │   ├── RolesController
+│   │   │   ├── StudentsController    ← incluye asignación de colecciones
+│   │   │   ├── GamesController
+│   │   │   ├── GameSessionsController ← toggle validez de sesión
+│   │   │   └── AdminRequestsController ← solicitudes al admin
+│   │   └── Concerns/
+│   │       └── LoadsStudentReport    ← lógica compartida de ficha alumno
 │   └── Middleware/
-│       ├── HandleInertiaRequests   ← Comparteix auth.user a totes les pàgines
+│       ├── HandleInertiaRequests   ← Comparte auth.user en todas las páginas
 │       ├── CheckEnsoRole           ← middleware('role:X')
 │       └── CheckEnsoSlug           ← middleware('slug:X')
 └── Models/
-    ├── EnsoUser            ← Usuari del CRM (activeRole, dashboardPath)
-    ├── EnsoRole            ← Rol immutable (admin, sop, teacher, student, tutor)
-    ├── EnsoSlug            ← Permís granular
-    ├── EnsoGroup           ← Grup (manual)
-    ├── AdGroup             ← Grup d'Azure AD (sincronitzat)
-    ├── EnsoGame            ← Joc cognitiu
-    ├── EnsoCollection      ← Col·lecció de jocs
-    ├── EnsoCollectionGame  ← Joc dins col·lecció + paràmetres
-    ├── EnsoGameSession     ← Resultat d'una partida
-    ├── EnsoSopTracking     ← Notes de seguiment del SOP
-    ├── EnsoAppointment     ← Cita
-    ├── EnsoMessage         ← Missatge intern
-    └── EnsoFile            ← Fitxer adjunt
+    ├── EnsoUser            ← Usuario del CRM (activeRole, dashboardPath)
+    ├── EnsoRole            ← Rol inmutable (admin, sop, teacher, student, tutor)
+    ├── EnsoSlug            ← Permiso granular
+    ├── EnsoGroup           ← Grupo manual
+    ├── AdGroup             ← Grupo de Azure AD (sincronizado)
+    ├── EnsoGame            ← Juego cognitivo (slug, path, category)
+    ├── EnsoCollection      ← Colección de juegos
+    ├── EnsoCollectionGame  ← Juego dentro de colección + parámetros + risk_rules
+    ├── EnsoGameSession     ← Resultado de una partida (is_valid toggle por SOP)
+    ├── EnsoSopTracking     ← Notas de seguimiento del SOP (con adjuntos PDF)
+    ├── EnsoAppointment     ← Cita (status: pending_tutor / approved / rejected)
+    ├── EnsoSupportRequest  ← Solicitud de chat alumno↔SOP
+    ├── EnsoChatMessage     ← Mensajes de una conversación de apoyo
+    ├── EnsoAdminRequest    ← Solicitudes de usuarios al admin
+    ├── EnsoMessage         ← Mensajería interna (To/CC/BCC)
+    └── EnsoFile            ← Archivo adjunto (table_name + fk_id)
 ```
 
 ### Front-end (`resources/js/`)
@@ -118,72 +162,161 @@ app/
 ```
 resources/js/
 ├── Pages/
-│   ├── Admin/              ← Dashboard, Users, Groups, Roles, Files, Settings
-│   ├── Sop/                ← Dashboard, Calendar, Cases, Chat
-│   ├── Teacher/            ← Dashboard, MyClass
-│   ├── Student/            ← Dashboard (reproductor de jocs), MySpace
-│   ├── Tutor/              ← Dashboard
-│   ├── Auth/               ← Login
-│   └── Shared/             ← Exercises, Collections, CollectionEdit, Inbox
+│   ├── Admin/
+│   │   ├── Dashboard.tsx
+│   │   ├── Directory/
+│   │   │   ├── Users.tsx, UsersCreate.tsx
+│   │   │   ├── Groups.tsx, GroupsCreate.tsx
+│   │   │   ├── Roles.tsx
+│   │   │   ├── StudentReport.tsx    ← ficha completa del alumno
+│   │   │   └── TrackingCreate.tsx   ← formulario nuevo seguimiento
+│   │   ├── Library/
+│   │   │   ├── Exercises.tsx, Collections.tsx, CollectionForm.tsx
+│   │   ├── Files.tsx
+│   │   └── Settings.tsx
+│   ├── Sop/
+│   │   ├── Dashboard.tsx, Calendar.tsx, Chat.tsx
+│   │   ├── Cases/
+│   │   │   ├── Students.tsx, Groups.tsx, GroupsCreate.tsx
+│   │   │   ├── StudentReport.tsx    ← ficha completa del alumno (con edición)
+│   │   │   └── TrackingCreate.tsx
+│   │   └── Library/
+│   │       ├── Exercises.tsx, Collections.tsx, CollectionForm.tsx
+│   ├── Teacher/
+│   │   ├── Dashboard.tsx
+│   │   ├── MyClass/
+│   │   │   ├── MyStudents.tsx, MyClasses.tsx
+│   │   │   └── StudentReport.tsx    ← ficha reducida (sin datos clínicos)
+│   │   └── Library/
+│   │       ├── Exercises.tsx, Collections.tsx, CollectionForm.tsx
+│   ├── Student/
+│   │   ├── Dashboard.tsx            ← reproductor de juegos inline
+│   │   └── MySpace.tsx              ← chat y solicitud de apoyo
+│   ├── Tutor/
+│   │   └── Dashboard.tsx            ← aprobaciones de chat y citas
+│   └── Auth/
+│       ├── Login.tsx
+│       └── Activation/
+│           ├── SetPassword.tsx, Error.tsx
 ├── Components/
-│   ├── ui/                 ← Àtoms: Button, Badge, Avatar, Card, Table, SlideOver…
-│   ├── shared/             ← Compostos transversals: SearchBar, Pagination, GameCard…
-│   ├── modules/            ← Blocs funcionals: Play, Calendar, RiskAlertsTable…
-│   ├── games/              ← Jocs per categoria + registry.tsx (slug → component)
-│   │   ├── attention/      ← Go/No-Go, Stop Signal, Sustained/Visual/Auditory Attention
-│   │   ├── memory/         ← Visual Memory, Reverse Sequence
-│   │   ├── planning/       ← Tower of Hanoi, Trail Making, Logical Sequences, Hidden Rule
-│   │   ├── language/       ← Known Words, Lexical Decision, Words Box, Phonological Awareness
-│   │   ├── visuospatial/   ← Ubongo, Overlapped Figures, Visual Search, Color Discrimination
-│   │   └── musicals/       ← Melodic Sequence, Rhythm Memory
-│   └── layout/             ← Header (WebSocket subscriptions), SideBar
+│   ├── ui/          ← Átomos sin lógica de negocio
+│   │   ├── Avatar, Badge, Button, Card, EventBadge, IconWrapper
+│   │   ├── LogLine, Logo, ProgressBar, RoleBadge, SlideOver
+│   │   ├── Table, Tag, TextArea, TextInput
+│   ├── shared/      ← Compuestos reutilizables entre roles
+│   │   ├── AsyncSelect, CalendarDay, CalendarToolbar, ChatHeader, ChatInput, ChatMessage
+│   │   ├── CollectionCard, DualRangeSlider, GameCard, GameListItem, InboxListItem
+│   │   ├── KpiCard, MoodSelector, PageHeader, Pagination, QuickActionButton
+│   │   ├── RecentActivityList, SearchBar, SegmentedControl, SelectInput, SelectedItem
+│   │   ├── TableToolbar, Tabs, UnitInput, gameIconMap
+│   ├── modules/     ← Bloques funcionales con lógica de dominio
+│   │   ├── AdminRequestForm, AdminRequestsPanel, AppointmentsSlideOver, Calendar
+│   │   ├── CollectionEditorCard, ComposeMessage, DashboardAlertsList, DashboardQuickActions
+│   │   ├── GameSelectorPanel, GameSlideOver, GroupsSlideOver, GroupsTable
+│   │   ├── HelpRequestWidget, InboxToolbar, MessageDetail, PendingCollectionsPanel
+│   │   ├── Play, RiskAlertsTable, RoleSlideOver, RolesTable, SopActiveCasesPanel
+│   │   ├── StudentsSlideOver, SuggestionsBox, SystemLogsPanel, TodayInClassTable
+│   │   ├── UsersSlideOver, UsersTable
+│   ├── templates/   ← Páginas completas compartidas entre roles (ver sección siguiente)
+│   │   ├── CollectionsPage, CollectionFormPage, ExercisesPage
+│   │   ├── GroupsCreateTemplate, StudentReportTemplate, TrackingCreateTemplate
+│   ├── games/       ← 21 juegos en 7 categorías + registry.tsx (slug → componente)
+│   │   ├── attention/    ← Gonogo, StopSignal, SustainedAttention, VisualAttention, AuditoryAttention
+│   │   ├── memory/       ← VisualMemory, ReverseSequence
+│   │   ├── planning/     ← TowerOfHanoi, TrailMaking, LogicalSequences, HiddenRule
+│   │   ├── language/     ← KnownWords, LexicalDecision, WordsBox, PhonologicAwerness
+│   │   ├── visuospatial/ ← Ubongo, OverlappedFigures, VisualSearch, ColorDiscrimination
+│   │   ├── musicals/     ← MelodicSequence, RhythmMemory
+│   │   └── VoiceFlow/    ← VoiceFlow (reconocimiento voz ES/CA/EN)
+│   └── layout/      ← Header (suscripciones WebSocket), SideBar (navegación por rol)
 ├── Layouts/
-│   ├── MainLayout.tsx      ← Layout staff (sidebar + header persistent)
-│   └── GamifiedLayout.tsx  ← Layout alumne/tutor (capçalera simplificada)
-└── types.ts                ← PageProps, UpcomingNotification, ActionNotification…
+│   ├── MainLayout.tsx      ← Layout staff (sidebar colapsable + header con notificaciones)
+│   └── GamifiedLayout.tsx  ← Layout alumno/tutor (cabecera simplificada, sin sidebar)
+└── types/
+    └── index.d.ts          ← Role, User, PageProps, UpcomingNotification, ActionNotification, TutorStudent
 ```
+
+### Patrón de templates (Components/templates/)
+
+Varias páginas son funcionalmente idénticas entre roles (Exercises, Collections, CollectionForm, StudentReport…). Para evitar duplicación, la lógica completa reside en un **componente template** en `Components/templates/`. Cada página en `Pages/{Rol}/` es un **wrapper fino** que solo aporta el `baseUrl` u otros props mínimos de contexto:
+
+```tsx
+// Pages/Admin/Library/Exercises.tsx
+export default function Exercises(props) {
+    return <ExercisesTemplate {...props} baseUrl="/admin" />;
+}
+
+// Pages/Sop/Library/Exercises.tsx
+export default function Exercises(props) {
+    return <ExercisesTemplate {...props} baseUrl="/sop" />;
+}
+```
+
+**Inventario de templates y wrappers que los usan:**
+
+| Template | Props clave | Wrappers |
+|---|---|---|
+| `ExercisesPage` | `baseUrl` | `Admin/Library/Exercises`, `Sop/Library/Exercises`, `Teacher/Library/Exercises` |
+| `CollectionsPage` | `baseUrl` | `Admin/Library/Collections`, `Sop/Library/Collections`, `Teacher/Library/Collections` |
+| `CollectionFormPage` | `baseUrl` | `Admin/Library/CollectionForm`, `Sop/Library/CollectionForm`, `Teacher/Library/CollectionForm` |
+| `GroupsCreateTemplate` | `backUrl`, `availableTutors`, `availableRoles`, `defaultRoleId` | `Admin/Directory/GroupsCreate`, `Sop/Cases/GroupsCreate` |
+| `StudentReportTemplate` | `student`, `trackings`, `sessions`, `baseUrl`, `canEdit` | `Admin/Directory/StudentReport`, `Sop/Cases/StudentReport`, `Teacher/MyClass/StudentReport` |
+| `TrackingCreateTemplate` | `student`, `baseUrl` | `Admin/Directory/TrackingCreate`, `Sop/Cases/TrackingCreate` |
+
+**Regla importante:** aunque el front comparte un template, el back-end debe hacer renders separados por rol. Los props son idénticos, pero Inertia necesita la ruta exacta del componente:
+
+```php
+// ✓ Correcto — render separado por rol
+Inertia::render('Admin/Library/Exercises', $props);
+Inertia::render('Sop/Library/Exercises', $props);
+
+// ✗ Incorrecto — no renderizar el template directamente
+Inertia::render('Components/templates/ExercisesPage', $props);
+```
+
+Si necesitas ocultar una funcionalidad solo para un rol (p.ej. el botón "Nueva Colección" en Teacher), añade la lógica en el wrapper de ese rol, nunca en el template.
 
 ---
 
-## 5. Sistema de rols i permisos (RBAC)
+## 5. Sistema de roles y permisos (RBAC)
 
-### Rols del sistema (immutables)
+### Roles del sistema (inmutables)
 
-| Rol | Dashboard | Accés |
+| Rol | Dashboard | Acceso |
 |---|---|---|
-| `admin` | `/admin/dashboard` | Gestió completa del sistema |
-| `sop` | `/sop/dashboard` | Orientació, seguiments, chat, alertes |
-| `teacher` | `/teacher/dashboard` | Les seves classes i alumnes |
-| `student` | `/student/dashboard` | Jocs gamificats, xat SOP |
-| `tutor` | `/family/dashboard` | Progrés del fill, aprovació de sol·licituds |
+| `admin` | `/admin/dashboard` | Gestión completa del sistema |
+| `sop` | `/sop/dashboard` | Orientación, seguimientos, chat, alertas |
+| `teacher` | `/teacher/dashboard` | Sus clases y alumnos |
+| `student` | `/student/dashboard` | Juegos gamificados, chat SOP |
+| `tutor` | `/family/dashboard` | Progreso del hijo, aprobación de solicitudes |
 
-### Resolució de rol (`EnsoUser::activeRole()`)
+### Resolución de rol (`EnsoUser::activeRole()`)
 
-El sistema avalua tres nivells en ordre de prioritat; el primer que aplica guanya:
+El sistema evalúa tres niveles en orden de prioridad; el primero que aplica gana:
 
 ```
-Nivell 1 (màxima prioritat) → Assignació directa a l'usuari
+Nivel 1 (máxima prioridad) → Asignación directa al usuario
         enso_roles_assignations (enso_user_id → role_id)
 
-Nivell 2 → Assignació via grup Enso
+Nivel 2 → Asignación vía grupo Enso
         enso_roles_group_assignations (enso_group_id → role_id)
 
-Nivell 3 → Assignació via grup d'Azure AD
+Nivel 3 → Asignación vía grupo de Azure AD
         enso_roles_ad_group_assignations (ad_group_id → role_id)
 
-Fallback → Rol 'student' per defecte
+Fallback → Rol 'student' por defecto
 ```
 
 ### Permisos (slugs)
 
-Cada rol té associat un conjunt de slugs. Els middlewares de Laravel validen l'accés:
+Cada rol tiene asociado un conjunto de slugs. Los middlewares de Laravel validan el acceso:
 
 ```php
-// A routes/web.php
+// En routes/web.php
 Route::middleware(['auth', 'role:sop', 'slug:support.manage'])->group(...)
 ```
 
-Els slugs principals per rol:
+Los slugs principales por rol:
 
 | Slug | admin | sop | teacher | student | tutor |
 |---|---|---|---|---|---|
@@ -200,33 +333,33 @@ Els slugs principals per rol:
 
 ---
 
-## 6. Autenticació (Microsoft OAuth / Azure AD)
+## 6. Autenticación (Microsoft OAuth / Azure AD) y Activación de cuenta
 
-### Flux per a usuaris de Monlau (`source = 'ad'`)
+### Flujo para usuarios de Monlau (`source = 'ad'`)
 
 ```
-Usuari clica "Entrar amb Microsoft"
+Usuario hace clic en "Entrar con Microsoft"
         ↓
-GET /auth/azure → Redirect Azure OAuth (Laravel Socialite)
+GET /auth/microsoft → Redirect Microsoft OAuth (Laravel Socialite)
         ↓
-Usuari s'autentica a Microsoft
+Usuario se autentica en Microsoft
         ↓
-GET /auth/azure/callback (AuthController)
+GET /auth/microsoft/callback (MicrosoftAuthController)
         ↓
-1. Socialite → perfil (email, nom, azure_id)
-2. Upsert EnsoUser (source='ad', external_user_id → users.id)
-3. Microsoft Graph API → GET /me/memberOf → grups AD
+1. Socialite → perfil (email, nombre, azure_id)
+2. Upsert EnsoUser (source='ad', external_user_id → users.id via tabla emails)
+3. Microsoft Graph API → GET /me/memberOf → grupos AD
 4. Upsert ad_groups + sync enso_user_ad_groups
-5. Propagar a enso_groups via enso_groups_ad
-6. activeRole() → rol resolt en 3 nivells
+5. Propagar a enso_groups vía enso_groups_ad
+6. activeRole() → rol resuelto en 3 niveles
         ↓
-Redirect → dashboardPath() (ex: /sop/dashboard)
+Redirect → dashboardPath() (ej: /sop/dashboard)
 ```
 
-### Flux per a usuaris locals (`source = 'local'`)
+### Flujo para usuarios locales (`source = 'local'`)
 
 ```
-POST /login (email + contrasenya)
+POST /login (email + contraseña)
         ↓
 Auth::attempt() sobre enso_users
         ↓
@@ -237,184 +370,203 @@ Redirect → dashboardPath()
 
 ---
 
-## 7. Flux de joc (reproductor `Play.tsx`)
+## 7. Flujo de juego (reproductor `Play.tsx`)
 
-### Dos modes d'execució
+### Dos modos de ejecución
 
-**Mode component React (joc natiu):**
-- El joc té un `slug` registrat a `registry.tsx`
-- `Play.tsx` renderitza el component directament amb els `params` de configuració
-- El joc crida `onGameComplete({ numErrors, duration, detail })` en finalitzar
+**Modo componente React (juego nativo):**
+- El juego tiene un `slug` registrado en `registry.tsx`
+- `Play.tsx` renderiza el componente directamente con los `params` de configuración
+- El juego llama a `onGameComplete({ numErrors, duration, detail })` al finalizar
 
-**Mode iframe (joc extern):**
-- El slug no és al registry o és `undefined`
-- `Play.tsx` renderitza `<iframe src={gamePath}>`
-- El joc extern emet `window.parent.postMessage({ type: 'enso:game:result', numErrors, duration }, '*')`
-- `Play.tsx` escolta `window.addEventListener('message', ...)` i recull el resultat
+**Modo iframe (juego externo):**
+- El slug no está en el registry o es `undefined`
+- `Play.tsx` renderiza `<iframe src={gamePath}>`
+- El juego externo emite `window.parent.postMessage({ type: 'enso:game:result', numErrors, duration }, '*')`
+- `Play.tsx` escucha `window.addEventListener('message', ...)` y recoge el resultado
 
-### Flux complet
+### Flujo completo
 
 ```
-SOP crea Col·lecció
-        └── Afegeix jocs amb params (min/max errors, temps, xp, risk_rules)
-        └── Assigna la col·lecció a grups o alumnes individuals
+SOP crea Colección
+        └── Añade juegos con params (min/max errors, tiempo, xp, risk_rules)
+        └── Asigna la colección a grupos o alumnos individuales
                 ↓
-Alumne accedeix al dashboard → DashboardController
-        └── Calcula jocs pendents (col·leccions assignades − sessions jugades)
+Alumno accede al dashboard → DashboardController
+        └── Calcula juegos pendientes (colecciones asignadas − sesiones jugadas)
         └── Retorna pendingGames[]
                 ↓
-Alumne prem "Jugar" → Play.tsx s'obre en pantalla completa
+Alumno pulsa "Jugar" → Play.tsx se abre en pantalla completa
         └── resolveGame(slug) → GAME_REGISTRY
-                ├── Registrat → renderitza component React
-                └── No registrat → renderitza <iframe>
+                ├── Registrado → renderiza componente React
+                └── No registrado → renderiza <iframe>
                 ↓
-Joc finalitza → onGameComplete / postMessage
+Juego finaliza → onGameComplete / postMessage
                 ↓
 POST /student/game/{collectionGameId}/result
-        └── Valida numErrors i duration
+        └── Valida numErrors y duration
         └── Crea EnsoGameSession
-        └── Avalua risk_rules → genera alertes automàtiques
+        └── Evalúa risk_rules → genera alertas automáticas
                 ↓
-Inertia back() → Dashboard refresca (joc desapareix de pendents)
+Inertia back() → Dashboard refresca (juego desaparece de pendientes)
 ```
 
 ---
 
-## 8. Col·leccions i paràmetres de joc
+## 8. Colecciones y parámetros de juego
 
-Cada joc dins d'una col·lecció té paràmetres individuals configurats pel SOP:
+Cada juego dentro de una colección tiene parámetros individuales configurados por el SOP:
 
-| Camp | Tipus | Funció |
+| Campo | Tipo | Función |
 |---|---|---|
-| `min_errors` / `max_errors` | int | Rang d'errors esperat |
-| `min_time` / `max_time` | int (ms) | Rang de durada esperat |
-| `xp` | int | Punts d'experiència que guanya l'alumne |
-| `risk_rules` | JSON | Regles d'alerta: `{ level, minTime, maxTime, minErrors, maxErrors }` |
+| `min_errors` / `max_errors` | int | Rango de errores esperado |
+| `min_time` / `max_time` | int (ms) | Rango de duración esperado |
+| `xp` | int | Puntos de experiencia que gana el alumno |
+| `risk_rules` | JSON | Reglas de alerta: `{ level, minTime, maxTime, minErrors, maxErrors }` |
 
-Les `risk_rules` s'avaluen automàticament en finalitzar cada sessió. Si els valors cauen en un rang definit, el sistema genera una alerta visible al SOP.
-
----
-
-## 9. Model de dades (entitats principals)
-
-```
-enso_users ──────────────────────── Usuaris del CRM
-    ├── enso_roles_assignations     Assignació directa de rol
-    ├── enso_users_groups           Membre de grup Enso
-    ├── enso_user_ad_groups         Membre de grup AD (sincronitzat)
-    ├── enso_sop_tracking           Notes de seguiment (SOP)
-    ├── enso_student_moods          Estat d'ànim diari
-    ├── enso_game_sessions          Resultats de partides
-    ├── enso_appointments           Cites
-    ├── enso_messages               Missatges enviats
-    ├── enso_files                  Fitxers adjunts
-    └── enso_support_requests       Sol·licituds de xat amb el SOP
-
-enso_groups ─────────────────────── Grups manuals
-    ├── enso_users_groups           Membres directes
-    ├── enso_groups_ad              Grups AD inclosos
-    ├── enso_group_teachers         Professors assignats
-    └── enso_collections_groups     Col·leccions assignades
-
-enso_collections ────────────────── Col·leccions de jocs
-    ├── enso_collections_games      Joc + paràmetres + risk_rules
-    ├── enso_collections_groups     Assignació a grups
-    └── enso_users_collections      Assignació individual
-
-enso_games ──────────────────────── Catàleg de jocs
-    ├── category_id                 Categoria cognitiva
-    ├── slug                        Identificador per al GAME_REGISTRY
-    └── path                        URL de fallback (mode iframe)
-```
+Las `risk_rules` se evalúan automáticamente al finalizar cada sesión. Si los valores caen en un rango definido, el sistema genera una alerta visible al SOP.
 
 ---
 
-## 10. Convencions de codi
+## 9. Modelo de datos (entidades principales)
+
+```
+enso_users ──────────────────────── Usuarios del CRM
+    ├── enso_roles_assignations     Asignación directa de rol
+    ├── enso_users_groups           Miembro de grupo Enso
+    ├── enso_user_ad_groups         Miembro de grupo AD (sincronizado)
+    ├── enso_sop_tracking           Notas de seguimiento (SOP)
+    ├── enso_student_moods          Estado de ánimo diario
+    ├── enso_game_sessions          Resultados de partidas
+    ├── enso_appointments           Citas
+    ├── enso_messages               Mensajes enviados
+    ├── enso_files                  Archivos adjuntos
+    └── enso_support_requests       Solicitudes de chat con el SOP
+
+enso_groups ─────────────────────── Grupos manuales
+    ├── enso_users_groups           Miembros directos
+    ├── enso_groups_ad              Grupos AD incluidos
+    ├── enso_group_teachers         Profesores asignados
+    └── enso_collections_groups     Colecciones asignadas
+
+enso_collections ────────────────── Colecciones de juegos
+    ├── enso_collections_games      Juego + parámetros + risk_rules
+    ├── enso_collections_groups     Asignación a grupos
+    └── enso_users_collections      Asignación individual
+
+enso_games ──────────────────────── Catálogo de juegos
+    ├── category_id                 Categoría cognitiva
+    ├── slug                        Identificador para el GAME_REGISTRY
+    └── path                        URL de fallback (modo iframe)
+```
+
+---
+
+## 10. Convenciones de código
 
 ### Back-end
-- Controladors de pàgina → `Inertia::render('Rol/Pàgina', $props)`
-- Controladors d'API → `response()->json([...])`
-- Paginació → shape sempre `{ currentPage, totalItems, pageSize }`
-- Queries PostgreSQL → sempre `ILIKE` (insensible a majúscules)
+- Controladores de página → `Inertia::render('Rol/Página', $props)`
+- Controladores de API → `response()->json([...])`
+- Paginación → shape siempre `{ currentPage, totalItems, pageSize }`
+- Queries PostgreSQL → siempre `ILIKE` (insensible a mayúsculas)
 
 ### Front-end
-- Alias `@/` → `resources/js/`
-- No cal `import React` (JSX transform automàtic React 17+)
-- Crides Inertia: `router.get/post/put/delete(url, data)`
-- Tailwind v4 sense fitxer de configuració (`@tailwindcss/vite`)
-- Variables de disseny semàntiques: `bg-bg-card`, `text-text-main`, `bg-brand-surface`…
 
-### Afegir un nou joc
-1. Crear el component a `resources/js/Components/games/{categoria}/NomJoc.tsx`
-2. El component ha d'acceptar `GameComponentProps` i cridar `onGameComplete(result)`
-3. Registrar-lo a `registry.tsx`: `'slug-del-joc': NomJoc`
-4. Afegir el registre a `enso_games` amb el mateix `slug`
+**Alias de import** (configurado en `vite.config.ts`):
+```
+@/ → resources/js/
+```
+
+**Imports habituales:**
+```tsx
+import MainLayout from '@/Layouts/MainLayout';
+import { PageHeader } from '@/Components/shared/PageHeader';
+import { Button } from '@/Components/ui/Button';
+import { CollectionCard } from '@/Components/shared/CollectionCard';
+import type { GameParams } from '@/Components/games/registry';
+import { usePage, router, Head } from '@inertiajs/react';
+```
+
+**Reglas:**
+- No es necesario `import React` — JSX transform automático (React 17+)
+- Llamadas Inertia: `router.get/post/put/delete(url, data)`
+- Tailwind v4 sin archivo de configuración (`@tailwindcss/vite`)
+- Variables de diseño semánticas: `bg-bg-card`, `text-text-main`, `bg-brand-surface`…
+- Prohibidas clases arbitrarias de Tailwind (`bg-[#abc123]`, `w-[123px]`)
+- Dirección de imports en componentes: `modules/` → `shared/` → `ui/`; nunca al revés
+- Los templates importan siempre desde `@/` (alias absoluto), nunca con rutas relativas `../../`
+
+### Añadir un nuevo juego
+1. Crear el componente en `resources/js/Components/games/{categoria}/NomJoc.tsx`
+2. El componente debe aceptar `GameComponentProps` y llamar a `onGameComplete(result)`
+3. Registrarlo en `registry.tsx`: `'slug-del-juego': NomJoc`
+4. Añadir el registro en `enso_games` con el mismo `slug`
 
 ---
 
-## 11. Flux de comunicació i notificacions (Tutor, Alumne, SOP)
+## 11. Flujo de comunicación y notificaciones (Tutor, Alumno, SOP)
 
-### Model de dades
+### Modelo de datos
 
-**`enso_support_requests`** — Sol·licituds de xat entre alumne i SOP
+**`enso_support_requests`** — Solicitudes de chat entre alumno y SOP
 
-| Camp | Tipus | Descripció |
+| Campo | Tipo | Descripción |
 |---|---|---|
 | `id` | bigint PK | |
-| `student_id` | FK `enso_users` | Alumne que sol·licita o rep la sol·licitud |
-| `sop_id` | FK nullable `enso_users` | SOP assignat (s'assigna en entrar al xat) |
-| `requested_by` | `student` \| `sop` | Qui va iniciar la sol·licitud |
-| `status` | `pending_tutor` \| `approved` \| `rejected` \| `closed` | Estat del flux |
+| `student_id` | FK `enso_users` | Alumno que solicita o recibe la solicitud |
+| `sop_id` | FK nullable `enso_users` | SOP asignado (se asigna al entrar al chat) |
+| `requested_by` | `student` \| `sop` | Quién inició la solicitud |
+| `status` | `pending_tutor` \| `approved` \| `rejected` \| `closed` | Estado del flujo |
 
-**`enso_chat_messages`** — Missatges d'una conversació de suport
+**`enso_chat_messages`** — Mensajes de una conversación de soporte
 
-| Camp | Tipus | Descripció |
+| Campo | Tipo | Descripción |
 |---|---|---|
-| `support_request_id` | FK `enso_support_requests` | Conversació a la qual pertany |
-| `sender_id` | FK `enso_users` | Qui envia el missatge |
-| `content` | text | Contingut del missatge |
-| `sent_at` | timestamp | Moment d'enviament |
+| `support_request_id` | FK `enso_support_requests` | Conversación a la que pertenece |
+| `sender_id` | FK `enso_users` | Quién envía el mensaje |
+| `content` | text | Contenido del mensaje |
+| `sent_at` | timestamp | Momento de envío |
 
-**`enso_appointments`** — Cites SOP ↔ Alumne (camps rellevants afegits)
+**`enso_appointments`** — Citas SOP ↔ Alumno (campos relevantes añadidos)
 
-| Camp | Tipus | Descripció |
+| Campo | Tipo | Descripción |
 |---|---|---|
-| `student_id` | FK nullable `enso_users` | Alumne al qual va dirigida |
-| `sop_id` | FK nullable `enso_users` | SOP que la va crear |
-| `status` | `pending_tutor` \| `approved` \| `rejected` | Estat d'aprovació |
+| `student_id` | FK nullable `enso_users` | Alumno al que va dirigida |
+| `sop_id` | FK nullable `enso_users` | SOP que la creó |
+| `status` | `pending_tutor` \| `approved` \| `rejected` | Estado de aprobación |
 
-> Les cites amb un alumne que **té tutor** es creen amb `status = 'pending_tutor'`. Les cites internes del SOP o amb alumnes sense tutor es creen directament amb `status = 'approved'`.
+> Las citas con un alumno que **tiene tutor** se crean con `status = 'pending_tutor'`. Las citas internas del SOP o con alumnos sin tutor se crean directamente con `status = 'approved'`.
 
 ---
 
-### Flux: Xat alumne ↔ SOP
+### Flujo: Chat alumno ↔ SOP
 
 ```
-[Prerequisit] L'alumne ha de tenir tutor legal assignat
+[Prerequisito] El alumno debe tener tutor legal asignado
 
-Alumne (MySpace) → POST /student/support-request
+Alumno (MySpace) → POST /student/support-request
     → crea EnsoSupportRequest { status: pending_tutor }
     → broadcast(SupportRequestUpdated) → sop.inbox
-    ← SOP veu la nova conversa en temps real sense recarregar
+    ← SOP ve la nueva conversación en tiempo real sin recargar
 
-Tutor (Dashboard) aprova → POST /family/chat-requests/{id}/approve
+Tutor (Dashboard) aprueba → POST /family/chat-requests/{id}/approve
     → status → approved
     → broadcast(SupportRequestUpdated) → sop.inbox + notifications.user.{student_id}
-    ← SOP: inbox actualitzat; campana verda
+    ← SOP: inbox actualizado; campana verde
 
-Tutor rebutja → POST /family/chat-requests/{id}/reject
+Tutor rechaza → POST /family/chat-requests/{id}/reject
     → status → rejected
     → broadcast(SupportRequestUpdated) → sop.inbox + notifications.user.{student_id}
-    ← SOP: campana groga "Xat rebutjat pel tutor"
+    ← SOP: campana amarilla "Chat rechazado por el tutor"
 
-Xat actiu (status = approved):
-  Alumne envia: POST /student/support-request/{id}/messages
+Chat activo (status = approved):
+  Alumno envía: POST /student/support-request/{id}/messages
       → broadcast(ChatMessageSent) → chat.{id}
       → broadcast(StudentSentMessage) → notifications.user.{tutor_id}
-  SOP envia: POST /sop/chat/{id}/messages
+  SOP envía: POST /sop/chat/{id}/messages
       → broadcast(ChatMessageSent) → chat.{id}
 
-Tancament:
+Cierre:
   POST /sop/chat/{id}/close  o  POST /student/support-request/{id}/close
       → status → closed
       → broadcast(SupportRequestUpdated) → sop.inbox
@@ -422,67 +574,67 @@ Tancament:
 
 ---
 
-### Flux: Sessió SOP → Alumne (cites)
+### Flujo: Sesión SOP → Alumno (citas)
 
 ```
-SOP (Calendari) crea cita amb alumne com a assistent
-    → CalendarController comprova si l'alumne té tutor
-    → Té tutor:     EnsoAppointment { status: pending_tutor }
-    → No té tutor:  EnsoAppointment { status: approved }
+SOP (Calendario) crea cita con alumno como asistente
+    → CalendarController comprueba si el alumno tiene tutor
+    → Tiene tutor:    EnsoAppointment { status: pending_tutor }
+    → No tiene tutor: EnsoAppointment { status: approved }
 
-Tutor aprova → POST /family/sessions/{id}/approve
+Tutor aprueba → POST /family/sessions/{id}/approve
     → status → approved
     → broadcast(AppointmentUpdated) → notifications.user.{sop_id}
-    ← SOP: campana verda + calendari recarrega dades (router.reload)
+    ← SOP: campana verde + calendario recarga datos (router.reload)
 
-Tutor rebutja → POST /family/sessions/{id}/reject
+Tutor rechaza → POST /family/sessions/{id}/reject
     → status → rejected
     → broadcast(AppointmentUpdated) → notifications.user.{sop_id}
-    ← SOP: campana vermella + badge warning al calendari
-    ← Slide-over en mode lectura: banner "Sessió rebutjada pel tutor"
+    ← SOP: campana roja + badge warning en el calendario
+    ← Slide-over en modo lectura: banner "Sesión rechazada por el tutor"
 ```
 
 ---
 
-### Canals WebSocket i events
+### Canales WebSocket y eventos
 
-| Canal | Tipus | Subscriptors |
+| Canal | Tipo | Suscriptores |
 |---|---|---|
-| `private-chat.{support_request_id}` | Privat | SOP, admin, alumne propietari |
-| `private-notifications.user.{user_id}` | Privat | El propi usuari |
-| `private-sop.inbox` | Privat | SOP i admin |
+| `private-chat.{support_request_id}` | Privado | SOP, admin, alumno propietario |
+| `private-notifications.user.{user_id}` | Privado | El propio usuario |
+| `private-sop.inbox` | Privado | SOP y admin |
 
-| Event | Canal(s) | Payload clau |
+| Evento | Canal(es) | Payload clave |
 |---|---|---|
-| `ChatMessageSent` | `chat.{id}` | Dades del missatge |
+| `ChatMessageSent` | `chat.{id}` | Datos del mensaje |
 | `StudentSentMessage` | `notifications.user.{tutor_id}` | `{ studentName }` |
 | `SupportRequestUpdated` | `sop.inbox` + `notifications.user.{student_id}` | `{ conversation, tutorName }` |
 | `AppointmentUpdated` | `notifications.user.{sop_id}` | `{ id, title, status, tutorName, dateLabel }` |
 
-### Comportament del inbox SOP en temps real
+### Comportamiento del inbox SOP en tiempo real
 
-`Sop/Chat.tsx` manté la llista de converses en estat local (`useState`). En rebre `SupportRequestUpdated`:
-- Si la conversa ja existeix → es mou al principi amb l'estat actualitzat
-- Si és nova → s'insereix al principi
-- El panell dret (`liveActive`) deriva l'estat de la llista → reflecteix el canvi al moment
+`Sop/Chat.tsx` mantiene la lista de conversaciones en estado local (`useState`). Al recibir `SupportRequestUpdated`:
+- Si la conversación ya existe → se mueve al principio con el estado actualizado
+- Si es nueva → se inserta al principio
+- El panel derecho (`liveActive`) deriva el estado de la lista → refleja el cambio al instante
 
-Si l'alumne tanca el xat mentre el SOP el té obert, el panell passa a "Tancat" i l'input es desactiva en qüestió de segons.
+Si el alumno cierra el chat mientras el SOP lo tiene abierto, el panel pasa a "Cerrado" y el input se desactiva en cuestión de segundos.
 
-### Restriccions: alumne sense tutor
+### Restricciones: alumno sin tutor
 
-| Context | Comportament |
+| Contexto | Comportamiento |
 |---|---|
-| `Student/MySpace` (status `none`) | Mostra `NoTutorScreen`; no hi ha botó de sol·licitud |
+| `Student/MySpace` (status `none`) | Muestra `NoTutorScreen`; no hay botón de solicitud |
 | `POST /student/support-request` | `abort_unless(tutors()->exists(), 422)` |
-| Creació de cita al calendari | Si l'alumne no té tutor → `status = 'approved'` directament |
+| Creación de cita en el calendario | Si el alumno no tiene tutor → `status = 'approved'` directamente |
 
 ---
 
-## 12. Creació d'usuaris locals i flux d'activació (n8n)
+## 12. Creación de usuarios locales y flujo de activación (n8n)
 
-Els usuaris locals (psicòlogues externes, usuaris no vinculats a Azure AD) es creen manualment per l'admin i activen el compte via un enllaç enviat per correu. L'enviament del correu s'externalitza a **n8n** (plataforma d'automatització self-hosted), que actua com a servei d'enviament d'emails SMTP sense exposar credencials al CRM.
+Los usuarios locales (psicólogas externas, usuarios no vinculados a Azure AD) se crean manualmente por el admin y activan la cuenta vía un enlace enviado por correo. El envío del correo se externaliza a **n8n** (plataforma de automatización self-hosted), que actúa como servicio de envío de emails SMTP sin exponer credenciales al CRM.
 
-### Arquitectura del flux
+### Arquitectura del flujo
 
 ```
 Admin → POST /admin/users
@@ -491,46 +643,46 @@ Admin → POST /admin/users
         ├── Crea EnsoRoleAssignation
         └── ActivationService::createActivationFlow($user)
                 │
-                ├── Genera token aleatori de 64 chars (únic a BD)
+                ├── Genera token aleatorio de 64 chars (único en BD)
                 ├── activation_expires_at = now() + 48h
                 └── HTTP POST → n8n webhook (N8N_ACTIVATION_WEBHOOK)
                         │
                         ├── Payload: { email, name, activation_url }
-                        └── n8n envia email SMTP amb plantilla HTML en castellà
-                                └── "Activa tu cuenta ENSÔ — [botó activació]"
+                        └── n8n envía email SMTP con plantilla HTML en castellano
+                                └── "Activa tu cuenta ENSÔ — [botón activación]"
 ```
 
 ```
-Usuari rep email → GET /activate/{token}
+Usuario recibe email → GET /activate/{token}
         │
         ├── ActivationController::showForm()
-        │       ├── Valida: token existeix + no caducat (activation_expires_at)
-        │       ├── OK → renderitza SetPassword.tsx
-        │       └── KO → renderitza Activation/Error.tsx
+        │       ├── Valida: token existe + no caducado (activation_expires_at)
+        │       ├── OK → renderiza SetPassword.tsx
+        │       └── KO → renderiza Activation/Error.tsx
         │
-Usuari introdueix contrasenya → POST /activate/{token}
+Usuario introduce contraseña → POST /activate/{token}
         └── ActivationController::activate()
-                ├── Valida: min 8 chars, confirmat
-                ├── Desa password (hash bcrypt)
-                ├── Esborra activation_token + activation_expires_at
+                ├── Valida: min 8 chars, confirmado
+                ├── Guarda password (hash bcrypt)
+                ├── Borra activation_token + activation_expires_at
                 ├── status = 'active', email_verified_at = now()
-                └── Redirect → /login (amb missatge d'èxit)
+                └── Redirect → /login (con mensaje de éxito)
 ```
 
-### Camps d'activació a `enso_users`
+### Campos de activación en `enso_users`
 
-| Camp | Tipus | Descripció |
+| Campo | Tipo | Descripción |
 |---|---|---|
-| `source` | `'local'` \| `'ad'` | Origen de l'usuari |
-| `status` | `'pending'` \| `'active'` \| `'inactive'` | `'pending'` fins a l'activació |
-| `password` | string nullable | `null` fins que l'usuari activa el compte |
-| `activation_token` | string(64) unique nullable | Token d'activació d'un sol ús |
-| `activation_expires_at` | timestamp nullable | Caducitat: 48 hores des de la creació |
-| `email_verified_at` | timestamp nullable | S'estableix en completar l'activació |
+| `source` | `'local'` \| `'ad'` | Origen del usuario |
+| `status` | `'pending'` \| `'active'` \| `'inactive'` | `'pending'` hasta la activación |
+| `password` | string nullable | `null` hasta que el usuario activa la cuenta |
+| `activation_token` | string(64) unique nullable | Token de activación de un solo uso |
+| `activation_expires_at` | timestamp nullable | Caducidad: 48 horas desde la creación |
+| `email_verified_at` | timestamp nullable | Se establece al completar la activación |
 
-### Integració n8n
+### Integración n8n
 
-n8n s'executa com a contenidor Docker (port `5678`) i exposa un webhook via HTTP POST. El CRM hi envia una petició HTTP des de `ActivationService` amb el payload `{ email, name, activation_url }`. n8n gestiona la connexió SMTP i retorna `{ status: "ok" }`.
+n8n se ejecuta como contenedor Docker (puerto `5678`) y expone un webhook vía HTTP POST. El CRM le envía una petición HTTP desde `ActivationService` con el payload `{ email, name, activation_url }`. n8n gestiona la conexión SMTP y retorna `{ status: "ok" }`.
 
 ```
 # docker-compose.yml
@@ -547,21 +699,345 @@ n8n:
 ]
 ```
 
-L'enviament del correu **no falla la creació de l'usuari**: si el webhook no respon, l'usuari queda creat amb `status = 'pending'` i l'admin pot re-enviar l'activació manualment.
+El envío del correo **no falla la creación del usuario**: si el webhook no responde, el usuario queda creado con `status = 'pending'` y el admin puede reenviar la activación manualmente.
 
-### Pàgines front-end
+### Páginas front-end
 
-| Pàgina | Ruta | Component |
+| Página | Ruta | Componente |
 |---|---|---|
-| Formulari creació usuari | `GET /admin/users/create` | `Admin/Directory/UsersCreate.tsx` |
-| Establir contrasenya | `GET /activate/{token}` | `Auth/Activation/SetPassword.tsx` |
-| Token invàlid / caducat | `GET /activate/{token}` (error) | `Auth/Activation/Error.tsx` |
+| Formulario creación usuario | `GET /admin/users/create` | `Admin/Directory/UsersCreate.tsx` |
+| Establecer contraseña | `GET /activate/{token}` | `Auth/Activation/SetPassword.tsx` |
+| Token inválido / caducado | `GET /activate/{token}` (error) | `Auth/Activation/Error.tsx` |
 
-### Rutes
+### Rutas
 
-| Mètode | URL | Controlador | Middleware |
+| Método | URL | Controlador | Middleware |
 |---|---|---|---|
 | `GET` | `/admin/users/create` | `Admin\UsersController@create` | `auth`, `role:admin` |
 | `POST` | `/admin/users` | `Admin\UsersController@store` | `auth`, `role:admin` |
 | `GET` | `/activate/{token}` | `Auth\ActivationController@showForm` | `guest` |
 | `POST` | `/activate/{token}` | `Auth\ActivationController@activate` | `guest` |
+
+---
+
+## 13. Sistema de Diseño y UI/UX
+
+### Filosofía visual: Soft UI
+
+ensō sigue un sistema de diseño **Soft UI**: superficies suaves con sombras sutiles, bordes redondeados, paleta de colores apagada y tipografía legible. No es un diseño plano ni un diseño material; prioriza la legibilidad y la calma visual para un entorno de uso profesional prolongado.
+
+- **Tipografía**: Inter (textos generales), Mono (datos numéricos, códigos, IDs).
+- **Iconografía**: Lucide React (conjunto único, sin mezcla de librerías).
+
+### Tailwind v4 y variables CSS semánticas
+
+El proyecto usa Tailwind CSS v4 **sin archivo de configuración**. Todos los tokens de diseño se definen como variables CSS en la hoja de estilos global y se consumen mediante clases semánticas:
+
+```css
+/* Variables semánticas globales */
+--color-bg-card:        #ffffff;
+--color-text-main:      #1a1a2e;
+--color-brand-surface:  #f0eeff;
+
+/* Variables por etapa educativa */
+--color-fp-primary:     #7c3aed;
+--color-eso-surface:    #eff6ff;
+```
+
+```html
+<!-- Uso en componentes -->
+<div class="bg-bg-card text-text-main rounded-xl shadow-soft">
+```
+
+**Reglas de uso:**
+- Prohibido el uso de clases arbitrarias de Tailwind (`bg-[#abc123]`, `w-[123px]`).
+- Todos los colores, espaciados y sombras personalizados deben definirse como variable CSS con nombre semántico.
+- Las variables de etapa (`fp`, `eso`, `bach`) permiten adaptar la UI al contexto educativo sin tocar componentes.
+
+### Estructura atómica de componentes
+
+```
+resources/js/Components/
+├── ui/          ← Átomos: Button, Badge, Avatar, Card, Input, Table, SlideOver…
+│                   Sin lógica de negocio. Solo presentación.
+├── shared/      ← Compuestos: SearchBar, Pagination, GameCard, CollectionCard…
+│                   Combinan átomos. Reutilizables entre roles.
+├── modules/     ← Bloques funcionales: Play, Calendar, RiskAlertsTable, AdminRequestForm…
+│                   Tienen lógica de dominio. Específicos de un flujo.
+├── templates/   ← Páginas completas compartidas entre roles.
+│                   Contienen la UI y lógica de una página entera. Los wrappers en
+│                   Pages/{Rol}/ les aportan el baseUrl y props de contexto.
+│                   Ver sección "Patrón de templates" en §4.
+├── games/       ← Componentes de juegos cognitivos + registry.tsx
+└── layout/      ← Header y SideBar (solo usados en Layouts/)
+```
+
+La dirección de dependencia es estricta: `modules/` y `templates/` pueden importar de `shared/` y `ui/`; `shared/` puede importar de `ui/`; nunca al revés.
+
+### Layouts diferenciados por rol
+
+| Layout | Roles | Características |
+|---|---|---|
+| `MainLayout.tsx` | admin, sop, teacher | Sidebar colapsable + header con notificaciones persistentes |
+| `GamifiedLayout.tsx` | student, tutor | Cabecera simplificada, sin sidebar, fondo de juego |
+
+---
+
+## 14. Procesamiento Asíncrono (Colas y Jobs)
+
+ensō delega el procesamiento intensivo a jobs de **Laravel Queue** para no bloquear la interfaz ni las peticiones HTTP. Los jobs se ejecutan en segundo plano mediante un worker de cola.
+
+### Jobs implementados
+
+#### ensō·Insight
+Analiza tendencias en los resultados de sesiones de juego de un alumno. Se encola automáticamente tras guardar una nueva `EnsoGameSession`.
+
+**Detecta:**
+- Caída progresiva de atención en sesiones consecutivas.
+- Altos niveles de impulsividad repetidos (errores de comisión en Go/No-Go, Stop Signal).
+- Diferencias significativas entre dominios cognitivos (p.ej. buena memoria, planificación muy baja).
+- Resultados muy inestables a lo largo del tiempo.
+
+**Salida:** actualiza el campo `risk` del alumno (`low | medium | high`) y genera entradas en la tabla de alertas visibles en `Sop/Dashboard`.
+
+#### ensō·Report
+Genera un resumen textual del estado cognitivo del alumno a partir de los datos analizados por Insight. Se encola al solicitar un informe desde `Sop/Reports`.
+
+**Salida:** documento de texto estructurado (sin lenguaje clínico) exportable a PDF. El archivo generado se guarda en `enso_files` con `isAutoGenerated = true`.
+
+### Configuración de colas
+
+```php
+// config/queue.php — driver recomendado en producción
+'default' => env('QUEUE_CONNECTION', 'database'),
+
+// Arrancar el worker
+// php artisan queue:work --queue=default --tries=3
+```
+
+```env
+QUEUE_CONNECTION=database
+```
+
+Los jobs fallidos se registran en `failed_jobs` y pueden reinspeccionarse con `php artisan queue:failed`.
+
+---
+
+## 15. Infraestructura y Despliegue
+
+### Orquestación Docker
+
+Todos los servicios se orquestan con **Docker Compose**. El entorno de producción y desarrollo comparte la misma definición de servicios:
+
+```yaml
+# docker-compose.yml (esquema simplificado)
+services:
+
+  nginx:
+    image: nginx:alpine
+    ports: ["80:80", "443:443"]
+    depends_on: [php]
+    # Proxy inverso → php:9000 (FastCGI)
+
+  php:
+    build: .  # PHP 8.4-FPM + extensiones Laravel
+    expose: [9000]
+    depends_on: [postgres]
+
+  postgres:
+    image: postgres:16
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+
+  reverb:
+    # Laravel Reverb arranca dentro del mismo contenedor PHP
+    # php artisan reverb:start --port=8080
+    expose: [8080]
+
+  n8n:
+    image: n8nio/n8n:latest
+    ports: ["5678:5678"]
+    volumes: [n8n_data:/home/node/.n8n]
+    # workflow: n8n/workflows/activation-enso.json
+```
+
+### Mapa de puertos y responsabilidades
+
+| Servicio | Puerto externo | Puerto interno | Responsabilidad |
+|---|---|---|---|
+| Nginx | 80 / 443 | — | Proxy inverso; termina SSL; sirve assets estáticos |
+| PHP-FPM | — | 9000 | Ejecuta Laravel (Inertia, jobs, comandos Artisan) |
+| PostgreSQL | 5432 | 5432 | Base de datos principal |
+| Laravel Reverb | — | 8080 | Servidor WebSocket (canales privados) |
+| n8n | 5678 | 5678 | Automatización: envío de emails de activación SMTP |
+
+### Variables de entorno críticas
+
+```env
+# Base de datos
+DB_CONNECTION=pgsql
+DB_HOST=postgres
+DB_PORT=5432
+
+# WebSockets (Reverb)
+BROADCAST_CONNECTION=reverb
+REVERB_APP_KEY=...
+REVERB_APP_SECRET=...
+
+# OAuth Azure AD
+AZURE_CLIENT_ID=...
+AZURE_CLIENT_SECRET=...
+AZURE_TENANT_ID=...
+
+# n8n (activación de usuarios)
+N8N_ACTIVATION_WEBHOOK=http://n8n:5678/webhook/activation
+
+# Colas
+QUEUE_CONNECTION=database
+```
+
+### Comandos de arranque en desarrollo
+
+```bash
+# 1. Levantar contenedores
+docker compose up -d
+
+# 2. Migraciones y seeders
+php artisan migrate:fresh --seed
+
+# 3. Compilar assets
+npm run dev
+
+# 4. WebSockets (Reverb)
+php artisan reverb:start
+
+# 5. Worker de colas (Insight + Report)
+php artisan queue:work
+```
+
+---
+
+## 16. Informe de alumno (SOP Tracking + Sesiones de Juego)
+
+El módulo de informes proporciona una **ficha completa del alumno** accesible desde tres roles con distintos permisos.
+
+### Rutas
+
+| Rol | Ruta | Middleware | Permisos |
+|---|---|---|---|
+| SOP | `GET /sop/students/{id}/report` | `role:sop`, `slug:support.manage` | Lectura y escritura |
+| Teacher | `GET /teacher/students/{id}/report` | `role:teacher`, `slug:students.view` | Solo lectura |
+| Admin | `GET /admin/users/{id}/report` | `role:admin`, `slug:users.manage` | Lectura y escritura |
+
+### Contenido de la ficha
+
+```
+StudentReport
+├── Datos básicos del alumno (nombre, DNI, grupo, nivel de riesgo)
+├── Historial de sesiones de juego
+│   ├── Nombre del juego, colección, fecha, errores, duración
+│   └── Toggle de validez por sesión (PATCH /api/game-sessions/{id}/is-valid)
+└── Seguimientos cualitativos (EnsoSopTracking)
+    ├── Fecha, notas de texto libre, autor
+    ├── Adjunto PDF opcional
+    ├── Formulario de creación: GET /{role}/{path}/trackings/create
+    ├── Edición inline: PUT /{role}/{path}/trackings/{trackingId}
+    └── Eliminación: DELETE /{role}/{path}/trackings/{trackingId}
+```
+
+### Lógica compartida
+
+La lógica de carga de datos se centraliza en el trait `LoadsStudentReport` (`app/Http/Controllers/Concerns/LoadsStudentReport.php`), utilizado por los tres controladores `StudentReportController`. Garantiza que la misma información se exponga con las mismas consultas independientemente del rol que accede.
+
+### Descarga de ficheros de seguimiento
+
+Los archivos adjuntos a seguimientos se sirven desde la ruta autenticada:
+
+```
+GET /files/tracking/{fileId}
+```
+
+Esta ruta resuelve el nombre del fichero a partir del seguimiento vinculado y devuelve el fichero con el formato `Seguimiento {fecha} - {nombre alumno}.pdf`.
+
+---
+
+## 17. Sistema de solicitudes al administrador (AdminRequests)
+
+Cualquier usuario autenticado puede enviar solicitudes al administrador del sistema mediante un formulario disponible en el dashboard de SOP y Teacher.
+
+### Tipos de solicitud
+
+| Tipo | Descripción |
+|---|---|
+| `suggestion` | Sugerencia de mejora |
+| `create_user` | Solicitud de creación de usuario |
+| `modify_role` | Solicitud de cambio de rol |
+| `other` | Otros |
+
+### Flujo
+
+```
+Usuario (SOP / Teacher) → POST /api/admin-requests
+    → Crea EnsoAdminRequest { status: 'pending', sender_id, type, subject, body }
+    ← 200 OK
+
+Admin → GET /admin/dashboard
+    ← Lista de solicitudes pendientes (últimas 20)
+
+Admin → PATCH /api/admin-requests/{id}/status
+    → Body: { status: 'resolved' | 'dismissed' }
+    ← Estado actualizado
+```
+
+### Tabla `enso_admin_requests`
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `sender_id` | FK `enso_users` | Usuario que envía la solicitud |
+| `type` | enum | `suggestion`, `create_user`, `modify_role`, `other` |
+| `subject` | varchar(200) | Asunto de la solicitud |
+| `body` | text | Descripción detallada |
+| `status` | enum | `pending`, `resolved`, `dismissed` |
+
+---
+
+## 18. Metodología de documentación: SDD con Claude (MCP-Docs)
+
+Durante el desarrollo de ensō se ha aplicado de forma natural una metodología de **documentación continua asistida por IA**, que podríamos llamar **SDD** (Software Design Document) evolutivo o **MCP-Docs**.
+
+### En qué consiste
+
+La carpeta `/docs/` actúa como **fuente de verdad técnica viva**: no es documentación escrita al final del proyecto, sino un conjunto de documentos mantenidos y actualizados en paralelo al desarrollo. Claude Code actúa como arquitecto embebido que:
+
+1. Lee el estado real del código (rutas, controladores, modelos, componentes React).
+2. Detecta discrepancias entre el código y la documentación.
+3. Actualiza los documentos para reflejar la realidad actual del sistema.
+4. Propone mejoras de arquitectura y estructura basándose en el contexto documentado.
+
+### Por qué funciona
+
+A diferencia de la documentación tradicional (escrita una vez, desactualizada rápidamente), este enfoque convierte la documentación en un **artefacto de desarrollo activo**:
+
+- Los documentos en `/docs/` sirven de contexto para Claude en cada sesión de desarrollo.
+- Claude puede responder preguntas sobre el sistema con información precisa y verificable.
+- La documentación se sincroniza con el código sin esfuerzo adicional del equipo.
+
+### Archivos que componen el SDD de ensō
+
+| Archivo | Rol en el SDD |
+|---|---|
+| `ARCHITECTURE.md` | Decisiones de arquitectura, flujos técnicos, convenciones |
+| `MEMORY.md` | Guía de la memoria técnica (estructura del informe académico) |
+| `ROLES.md` | Fuente de verdad del sistema RBAC |
+| `Organization.md` | Metodología de organización del proyecto |
+| `internal/Context.md` | Contexto funcional completo del sistema |
+| `internal/ROUTING.md` | Referencia de controladores y endpoints |
+| `internal/GAME_PLAY_FLOW.md` | Flujo técnico del motor de juegos |
+| `internal/TUTOR_FLOW.md` | Flujo completo del tutor legal |
+
+### Herramientas utilizadas
+
+- **Claude Code** (CLI + extensión VSCode): asistente de desarrollo y documentación.
+- **Linear**: gestión de tareas, ramas de git y seguimiento de issues.
+- **Notion**: documentación de producto, planificación y memoria del equipo.
+- **MCP** (Model Context Protocol): protocolo que permite a Claude acceder a herramientas externas y archivos del proyecto directamente desde la interfaz de desarrollo.

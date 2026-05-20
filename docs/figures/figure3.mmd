@@ -1,0 +1,78 @@
+flowchart TD
+    classDef external fill:#f1f5f9,stroke:#94a3b8,color:#1e293b
+    classDef service  fill:#dbeafe,stroke:#3b82f6,color:#1e40af
+    classDef data     fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef volume   fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef port     fill:#fce7f3,stroke:#db2777,color:#831843
+
+    %% ── Internet / clientes ───────────────────────────────────────────────────
+    INET(["Internet / Cliente"]):::external
+
+    %% ── Contenedores Docker ────────────────────────────────────────────────────
+    subgraph DOCKER ["Docker Compose — red: laravel"]
+        direction TB
+
+        subgraph NGX ["nginx"]
+            direction LR
+            NGX_P(["8000 : 80"]):::port
+            NGX_SVC["nginx:alpine<br/>Proxy inverso"]:::service
+        end
+
+        subgraph APP ["app"]
+            direction LR
+            APP_P(["interno : 9000<br/>FastCGI"]):::port
+            APP_SVC["PHP 8.4-FPM<br/>Laravel (Inertia, Artisan)"]:::service
+        end
+
+        subgraph QUEUE ["queue"]
+            QUEUE_SVC["PHP 8.4-FPM<br/>php artisan queue:work"]:::service
+        end
+
+        subgraph RVB ["reverb"]
+            direction LR
+            RVB_P(["8080 : 8080<br/>WebSocket"]):::port
+            RVB_SVC["Laravel Reverb<br/>php artisan reverb:start"]:::service
+        end
+
+        subgraph PG ["postgres"]
+            direction LR
+            PG_P(["5433 : 5432"]):::port
+            PG_SVC["PostgreSQL 16"]:::data
+            VOL_PG[("postgres_data<br/>volumen persistente")]:::volume
+        end
+
+        subgraph N8N ["n8n"]
+            direction LR
+            N8N_P(["5678 : 5678"]):::port
+            N8N_SVC["n8nio/n8n:latest<br/>Automatización SMTP"]:::service
+            VOL_N8N[("n8n_data<br/>volumen persistente")]:::volume
+        end
+    end
+
+    %% ── Tráfico HTTP entrante ──────────────────────────────────────────────────
+    INET -->|"HTTP 8000"| NGX_P
+    NGX_P --> NGX_SVC
+    NGX_SVC -->|"FastCGI\napp:9000"| APP_P
+    APP_P --> APP_SVC
+
+    %% ── Tráfico WebSocket directo (sin Nginx) ─────────────────────────────────
+    INET -->|"WS 8080"| RVB_P
+    RVB_P --> RVB_SVC
+
+    %% ── app → dependencias ────────────────────────────────────────────────────
+    APP_SVC -->|"Eloquent ORM\n:5432 interno"| PG_P
+    APP_SVC -->|"Broadcast dispatch\nreverb:8080"| RVB_SVC
+    APP_SVC -->|"HTTP POST\nwebhook activación"| N8N_P
+
+    %% ── queue → postgres ──────────────────────────────────────────────────────
+    QUEUE_SVC -->|"Jobs: Eloquent\n:5432 interno"| PG_P
+
+    %% ── reverb → postgres (auth de canales privados) ──────────────────────────
+    RVB_SVC -->|"Auth canales\n:5432 interno"| PG_P
+
+    %% ── postgres y n8n: puertos y volúmenes ───────────────────────────────────
+    PG_P  --> PG_SVC
+    N8N_P --> N8N_SVC
+
+    PG_SVC  --- VOL_PG
+    N8N_SVC --- VOL_N8N

@@ -1,12 +1,11 @@
 import React from 'react';
 import { router, Head } from '@inertiajs/react';
-import { Users, MessageCircleHeart, ShieldAlert, BookOpen, Gamepad2, UserCheck } from 'lucide-react';
+import { Users, MessageCircleHeart, Inbox, Users2, ShieldCheck, UserCheck } from 'lucide-react';
 import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { KpiCard } from '@/Components/shared/KpiCard';
 import { DashboardQuickActions } from '@/Components/modules/DashboardQuickActions';
 import { QuickActionButton } from '@/Components/shared/QuickActionButton';
-import { AdminRequestsPanel, AdminRequest } from '@/Components/modules/AdminRequestsPanel';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -20,16 +19,11 @@ interface Stats {
 interface Props {
     stats: Stats;
     pendingAdminRequests: number;
-    adminRequests: AdminRequest[];
 }
 
 // ─── Página ───────────────────────────────────────────────────────────────────
 
-export default function AdminDashboard({
-    stats,
-    pendingAdminRequests,
-    adminRequests,
-}: Props) {
+export default function AdminDashboard({ stats, pendingAdminRequests }: Props) {
     return (
         <MainLayout>
             <Head title="Panel de Administración" />
@@ -40,10 +34,9 @@ export default function AdminDashboard({
                     description="Visión global y gestión del sistema ensō"
                 />
 
-                <div className="flex flex-col gap-8">
+                <div className="flex gap-8 w-full">
 
-                    {/* Fila superior: KPIs (4 columnas en escritorio) */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-2 gap-4 w-full">
                         <KpiCard
                             title="Alumnos"
                             value={stats.students}
@@ -70,52 +63,33 @@ export default function AdminDashboard({
                         />
                     </div>
 
-                    {/* Fila inferior: Tabla de requests a la izquierda, Acciones a la derecha */}
-                    <div className="flex flex-col lg:flex-row gap-8 items-start">
-                        
-                        {/* Panel de solicitudes (Ocupa el espacio restante) */}
-                        <div className="flex-1 min-w-0 w-full">
-                            <AdminRequestsPanel
-                                requests={adminRequests}
+                    <div className="w-full lg:w-80">
+                        <DashboardQuickActions title="Acciones rápidas">
+                            <QuickActionButton
+                                title="Crear usuario"
+                                icon={<Users size={20} />}
+                                theme="brand"
+                                onClick={() => router.get('/admin/users/create')}
                             />
-                        </div>
-
-                        {/* Acciones rápidas (Ancho fijo en escritorio) */}
-                        <div className="w-full lg:w-80 shrink-0">
-                            <DashboardQuickActions title="Acciones rápidas">
-                                <QuickActionButton
-                                    title="Crear usuario"
-                                    icon={<Users size={20} />}
-                                    theme="brand"
-                                    onClick={() => router.get('/admin/users/create')}
-                                />
-                                <QuickActionButton
-                                    title="Gestionar grupos"
-                                    icon={<ShieldAlert size={20} />}
-                                    theme="success"
-                                    onClick={() => router.get('/admin/groups')}
-                                />
-                                <QuickActionButton
-                                    title="Colecciones"
-                                    icon={<BookOpen size={20} />}
-                                    theme="warning"
-                                    onClick={() => router.get('/admin/collections')}
-                                />
-                                <QuickActionButton
-                                    title="Catálogo de juegos"
-                                    icon={<Gamepad2 size={20} />}
-                                    theme="brand"
-                                    onClick={() => router.get('/admin/exercises')}
-                                />
-                                <QuickActionButton
-                                    title="Gestionar usuarios"
-                                    icon={<Users size={20} />}
-                                    theme="warning"
-                                    onClick={() => router.get('/admin/users')}
-                                />
-                            </DashboardQuickActions>
-                        </div>
-
+                            <QuickActionButton
+                                title="Gestionar grupos"
+                                icon={<Users2 size={20} />}
+                                theme="success"
+                                onClick={() => router.get('/admin/groups')}
+                            />
+                            <QuickActionButton
+                                title="Gestionar roles"
+                                icon={<ShieldCheck size={20} />}
+                                theme="warning"
+                                onClick={() => router.get('/admin/roles')}
+                            />
+                            <QuickActionButton
+                                title={`Solicitudes${pendingAdminRequests > 0 ? ` (${pendingAdminRequests})` : ''}`}
+                                icon={<Inbox size={20} />}
+                                theme="brand"
+                                onClick={() => router.get('/admin/requests')}
+                            />
+                        </DashboardQuickActions>
                     </div>
 
                 </div>

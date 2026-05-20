@@ -126,7 +126,6 @@ export default function Groups({
             tutorIds: data.tutorIds,
             adGroupIds: data.adGroupIds,
             members: data.members,
-            collectionIds: data.collectionIds,
         };
         router.put(`/admin/groups/${data.id}`, payload, {
             preserveState: true,
@@ -209,6 +208,7 @@ export default function Groups({
                     onSave={handleSaveGroup}
                     onDelete={handleDeleteGroup}
                     onViewMember={handleViewMember}
+                    canManageCollections={false}
                 />
             )}
 

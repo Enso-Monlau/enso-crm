@@ -23,5 +23,6 @@ class DatabaseSeeder extends Seeder
         $this->call(EnsoAppointmentsSeeder::class);
         $this->call(EnsoApptUserSeeder::class);
         $this->call(EnsoDevDataSeeder::class);
+        $this->call(EnsoRichDataSeeder::class);
     }
 }

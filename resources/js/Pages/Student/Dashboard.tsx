@@ -21,7 +21,6 @@ interface PendingGame {
     color?: string;
     icon?: string;
     gamePath: string;
-    xp?: number | null;
     params?: GameParams;
 }
 
@@ -95,9 +94,6 @@ export default function StudentDashboard({
                         <h1 className="text-2xl font-bold text-text-main font-sans">
                             Hola, {studentName} 
                         </h1>
-                        <p className="text-sm text-text-muted font-sans mt-1">
-                            ¿Qué tal estás hoy?
-                        </p>
                     </div>
                         <div className="flex items-center gap-1.5 bg-brand-surface text-brand-primary px-4 py-2 rounded-full font-bold font-sans text-sm shrink-0 shadow-sm">
                             <Trophy size={16} />
@@ -158,7 +154,7 @@ export default function StudentDashboard({
                                     description={game.dueLabel}
                                     color={game.color}
                                     icon={getGameIcon(game.icon)}
-                                    xpReward={game.xp ?? 0}
+                                    xpReward={game.params?.xp ?? 125}
                                     onPlay={() => handlePlayGame(game)}
                                 />
                             ))}

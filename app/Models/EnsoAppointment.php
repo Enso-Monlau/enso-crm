@@ -16,12 +16,21 @@ class EnsoAppointment extends Model
         'observations',
         'start_time',
         'end_time',
+        'is_online',
         'location',
+        'meeting_link',
         'outlook_event_id',
         'student_id',
         'sop_id',
         'status',
     ];
+
+    protected $casts = [];
+
+    public function getIsOnlineAttribute($value): bool
+    {
+        return filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
+    }
 
     public function attendees()
     {

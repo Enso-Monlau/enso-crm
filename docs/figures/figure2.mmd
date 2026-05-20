@@ -1,0 +1,65 @@
+flowchart TD
+    classDef action fill:#f1f5f9,stroke:#94a3b8,color:#1e293b
+    classDef event fill:#dbeafe,stroke:#3b82f6,color:#1e40af
+    classDef channel fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef subscriber fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef ui fill:#fce7f3,stroke:#db2777,color:#831843
+
+    subgraph SRV ["Servidor — Acciones"]
+        direction LR
+        A1(["Cita aprobada / rechazada"]):::action
+        A2(["SupportRequest actualizada"]):::action
+        A3(["Mensaje enviado al chat"]):::action
+        A4(["Alumno envía mensaje"]):::action
+    end
+
+    subgraph EVT ["Eventos Laravel — broadcast via Reverb"]
+        direction LR
+        EV1["AppointmentUpdated"]:::event
+        EV2["SupportRequestUpdated"]:::event
+        EV3["ChatMessageSent"]:::event
+        EV4["StudentSentMessage"]:::event
+    end
+
+    subgraph CAN ["Canales WebSocket — privados"]
+        direction LR
+        CH1[["notifications.user.{id}<br/>Suscriptor: usuario propietario"]]:::channel
+        CH2[["sop.inbox<br/>Suscriptores: SOP + Admin"]]:::channel
+        CH3[["chat.{supportRequestId}<br/>Suscriptores: SOP + Admin + Alumno"]]:::channel
+    end
+
+    subgraph CLI ["Listeners — Cliente React"]
+        direction LR
+        HDR["Header.tsx<br/>todos los roles"]:::subscriber
+        SCC["Sop/Chat.tsx<br/>SOP + Admin"]:::subscriber
+        SPS["Student/MySpace.tsx<br/>Alumno"]:::subscriber
+    end
+
+    subgraph UI ["UI — Estado actualizado"]
+        direction LR
+        UI1["setRealtimeNotifs()<br/>→ campana de notificaciones"]:::ui
+        UI2["setConversations()<br/>→ inbox SOP en tiempo real"]:::ui
+        UI3["addMessage()<br/>→ mensajes en vivo"]:::ui
+    end
+
+    A1 --> EV1
+    A2 --> EV2
+    A3 --> EV3
+    A4 --> EV4
+
+    EV1 -->|".user.{sop_id}"| CH1
+    EV2 -->|"sop.inbox"| CH2
+    EV2 -->|".user.{student_id}"| CH1
+    EV3 -->|"chat.{id}"| CH3
+    EV4 -->|".user.{tutor_id}"| CH1
+
+    CH1 --> HDR
+    CH2 --> HDR
+    CH2 --> SCC
+    CH3 --> SCC
+    CH3 --> SPS
+
+    HDR --> UI1
+    SCC --> UI2
+    SCC --> UI3
+    SPS --> UI3

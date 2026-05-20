@@ -1,6 +1,8 @@
-# Routing & Controllers — Guía completa de Back-end
+# Routing & Controllers — Guía de Back-end
 
-Este documento es la referencia principal para el equipo de back-end. Detalla cada ruta, el controlador que la gestiona, la lógica a implementar, los datos a devolver y las reglas de validación.
+> **Nota**: Este documento fue redactado como guía de implementación durante el desarrollo. Las secciones 3–12 describen la lógica de los controladores tal como fue diseñada (con algunos TODO que ya han sido resueltos). Para el estado actual de rutas y controladores implementados, ver la sección §13 y `routes/web.php`.
+
+Este documento es la referencia técnica del back-end. Detalla cada ruta, el controlador que la gestiona, la lógica, los datos a devolver y las reglas de validación.
 
 ---
 
@@ -160,22 +162,16 @@ $request->session()->regenerate();
 return redirect($this->roleRedirect());
 ```
 
-### `GET /auth/azure` → `azureRedirect()`
+### `GET /auth/microsoft` → `MicrosoftAuthController@redirect()`
 ```php
 return Socialite::driver('azure')->redirect();
 ```
 
-### `GET /auth/azure/callback` → `azureCallback()`
+### `GET /auth/microsoft/callback` → `MicrosoftAuthController@callback()`
 ```php
-$azureUser = Socialite::driver('azure')->user();
-
-$ensoUser = EnsoUser::firstOrCreate(
-    ['email' => $azureUser->getEmail()],
-    ['source' => 'ad', 'name' => $azureUser->getName()]
-);
-
-Auth::login($ensoUser, true);
-return redirect($this->roleRedirect());
+// Implementado en MicrosoftAuthController (no en AuthController)
+// Flujo completo: Socialite → upsert enso_users → Graph API → sync ad_groups
+//                → enso_user_ad_groups → enso_groups → activeRole() → redirect
 ```
 
 ### `POST /logout` → `destroy()`
@@ -1739,70 +1735,83 @@ Route::middleware(['auth'])->group(function () {
 
 ---
 
-## 13. Controladores a crear — lista completa
+## 13. Estado de controladores implementados
 
 ```
 app/Http/Controllers/
-├── AuthController.php
+├── Auth/
+│   ├── AuthController.php             ✅ login local, logout
+│   ├── MicrosoftAuthController.php    ✅ OAuth Microsoft, callback, Graph API sync
+│   └── ActivationController.php       ✅ showForm, activate
 ├── Admin/
-│   ├── DashboardController.php
-│   ├── UsersController.php            ✅ implementado
-│   ├── GroupsController.php           ✅ implementado
-│   ├── RolesController.php            ✅ implementado
-│   ├── ExercisesController.php        ✅ implementado (GamesController)
-│   ├── CollectionsController.php      ✅ implementado
-│   ├── FilesController.php
-│   └── SettingsController.php
+│   ├── DashboardController.php        ✅
+│   ├── UsersController.php            ✅ index, create, show, store, update, destroy
+│   ├── GroupsController.php           ✅ index, create, store, update, destroy
+│   ├── RolesController.php            ✅ index, update, storeSlag, destroySlug
+│   ├── GamesController.php            ✅ index, update  (= ExercisesController)
+│   ├── CollectionsController.php      ✅ index, create, edit, store, update, destroy
+│   └── StudentReportController.php    ✅ show, createTracking, storeTracking, updateTracking, destroyTracking, destroyFile
 ├── Sop/
-│   ├── DashboardController.php
-│   ├── CalendarController.php
-│   ├── StudentsController.php         ✅ implementado (GET, filtrado por managedGroups)
-│   ├── GroupsController.php           ✅ implementado (GET, filtrado por managedGroups)
-│   ├── ExercisesController.php        ✅ implementado (GamesController)
-│   ├── CollectionsController.php      ✅ implementado
-│   ├── ChatController.php
-│   └── ReportsController.php          ← pendiente
+│   ├── DashboardController.php        ✅
+│   ├── CalendarController.php         ✅ index, store, update, destroy (citas API)
+│   ├── StudentsController.php         ✅ index (filtrado por managedGroups)
+│   ├── GroupsController.php           ✅ index, create, store, update, destroy
+│   ├── GamesController.php            ✅ index, update
+│   ├── CollectionsController.php      ✅ index, create, edit, store, update, destroy
+│   ├── ChatController.php             ✅ index, sendMessage, close
+│   └── StudentReportController.php    ✅ show, createTracking, storeTracking, updateTracking, destroyTracking, destroyFile
 ├── Teacher/
-│   ├── DashboardController.php
-│   ├── StudentsController.php         ✅ implementado (GET, filtrado por managedGroups)
-│   ├── ClassesController.php          ✅ implementado (GET, filtrado por managedGroups)
-│   ├── ExercisesController.php
-│   └── CollectionsController.php
+│   ├── DashboardController.php        ✅
+│   ├── StudentsController.php         ✅ index (filtrado por managedGroups)
+│   ├── ClassesController.php          ✅ index
+│   ├── GamesController.php            ✅ index
+│   ├── CollectionsController.php      ✅ index, edit, update
+│   └── StudentReportController.php    ✅ show (solo lectura, sin tracking)
 ├── Student/
-│   ├── DashboardController.php
-│   ├── SpaceController.php
-│   ├── MoodController.php
-│   ├── ChatController.php
-│   └── GamesController.php
-├── Family/
-│   ├── DashboardController.php
-│   └── ChatController.php
-├── Shared/
-│   └── InboxController.php
+│   ├── DashboardController.php        ✅
+│   ├── GamesController.php            ✅ result (guarda sesión vía Inertia)
+│   ├── MoodController.php             ✅ store
+│   ├── MySpaceController.php          ✅ index (estado del chat)
+│   └── SupportRequestController.php   ✅ store, sendMessage, close
+├── Tutor/
+│   ├── DashboardController.php        ✅
+│   ├── SupportRequestController.php   ✅ approve, reject (chat)
+│   └── SessionController.php          ✅ approve, reject (citas)
+├── Concerns/
+│   └── LoadsStudentReport.php         ✅ trait compartido entre StudentReportControllers
 └── Api/
-    ├── SearchController.php           ✅ implementado
-    ├── UsersController.php            ✅ implementado
-    ├── GroupsController.php           ✅ implementado
-    ├── RolesController.php            ✅ implementado
-    ├── StudentsController.php         ✅ implementado (show + storeTracking)
-    ├── TrackingController.php         → fusionado en StudentsController
-    ├── AppointmentsController.php
-    └── GamesController.php
+    ├── SearchController.php           ✅ users, groups, adGroups, slugs, collections
+    ├── UsersController.php            ✅ show
+    ├── GroupsController.php           ✅ show, collections, updateCollections
+    ├── RolesController.php            ✅ show
+    ├── StudentsController.php         ✅ show, storeTracking, collections, updateCollections
+    ├── GamesController.php            ✅ result (JSON — usado por Play.tsx modo iframe)
+    ├── GameSessionsController.php     ✅ toggleValidity (PATCH is-valid)
+    └── AdminRequestsController.php    ✅ store, updateStatus
 ```
+
+> **Notas sobre la reorganización respecto al ROUTING.md original:**
+> - `AuthController` se dividió en `AuthController` (login local) + `MicrosoftAuthController` (OAuth) + `ActivationController`.
+> - `ExercisesController` se implementó como `GamesController` en todos los roles.
+> - No hay `InboxController` — el inbox del tutor se gestiona desde `Tutor/DashboardController`.
+> - `CalendarController` (Sop) incluye los endpoints de citas que el routing original ponía en `Api/AppointmentsController`.
+> - `StudentReportController` es una adición posterior — no estaba en el diseño original.
 
 ---
 
-## 14. TODOs pendientes de BD (resumen rápido)
+## 14. TODOs pendientes (estado actual)
 
-Ver `docs/DB_GAPS.md` para detalles completos. Los que bloquean el back-end ahora mismo:
+Ver `docs/internal/DB_GAPS.md` para detalles de base de datos. Estado actual resumido:
 
-| Columna / Tabla faltante | Usada en |
+| Item | Estado |
 |---|---|
-| `enso_groups.stage`, `.year`, `.tutor_id` | Groups controllers, GroupSlideOver |
-| `enso_games.domain` | Exercises controllers (filtro por dominio) |
-| `enso_collections_games.difficulty`, `.xp` | CollectionEdit |
-| `enso_student_metrics` (tabla) | Riesgo en dashboard, students list |
-| `enso_roles_group_assignations` (tabla) | GroupSlideOver pestaña "role" |
-| `enso_users.last_login_at` | Users list columna lastAccess |
-| `enso_sop_tracking.created_by` | TrackingController@store, authorName |
-| Modelo de conversaciones de chat | Sop/Chat, Alumn/MySpace, Tutor/Dashboard |
+| `enso_groups.teacher_id` | ❌ Pendiente |
+| `enso_roles_group_assignations` y `enso_roles_ad_group_assignations` | ❌ Pendiente |
+| `enso_user_ad_groups` | ✅ Resuelto |
+| Historial de partidas múltiples | ✅ Resuelto (`enso_games_sessions` con id autoincremental) |
+| Modelo de conversaciones de chat (`enso_support_requests`, `enso_chat_messages`) | ✅ Implementado |
+| `Student/MySpaceController` y `Student/SupportRequestController` | ✅ Implementado |
+| `Tutor/SupportRequestController` y `Tutor/SessionController` | ✅ Implementado |
+| `Sop/ChatController` | ✅ Implementado |
+| Ficha del alumno (`StudentReportController` en 3 roles) | ✅ Implementado |
+| `AdminRequestsController` | ✅ Implementado |

@@ -95,8 +95,10 @@ class StudentsController extends Controller
 
     public function collections(string $id)
     {
-        EnsoUser::findOrFail($id);
-        
+        if (!\in_array(Auth::user()?->activeRole()?->name, ['sop', 'teacher'], true)) {
+            abort(403);
+        }
+
         $student = EnsoUser::with([
             'ensoGroups.collections',
             'individualCollections',
@@ -130,6 +132,10 @@ class StudentsController extends Controller
 
     public function updateCollections(Request $request, string $id)
     {
+        if (!\in_array(Auth::user()?->activeRole()?->name, ['sop', 'teacher'], true)) {
+            abort(403);
+        }
+
         $student = EnsoUser::findOrFail($id);
 
         $data = $request->validate([

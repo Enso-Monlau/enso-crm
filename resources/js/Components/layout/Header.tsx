@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { Link, router, usePage } from "@inertiajs/react";
 import {
     Menu, Bell, Rocket, Heart, LogOut,
-    CircleHelp, ChevronDown, UserCircle, CalendarClock,
+    CircleHelp, ChevronDown, UserCircle, CalendarClock, User,
 } from "lucide-react";
 import { PageProps, UpcomingNotification, ActionNotification, TutorStudent } from "../../types";
 import { Logo } from "../ui/Logo";
@@ -30,7 +30,6 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     const [studentMenuOpen,  setStudentMenuOpen]  = useState(false);
     const [helpOpen,         setHelpOpen]         = useState(false);
 
-    // Notificaciones recibidas via WebSocket (sólo para la sesión activa)
     const [realtimeNotifs, setRealtimeNotifs] = useState<ActionNotification[]>([]);
 
     const dropdownRef   = useRef<HTMLDivElement>(null);
@@ -160,6 +159,13 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 <p className="text-xs text-text-muted truncate">{user?.email}</p>
             </div>
             <div className="py-1">
+                <Link
+                    href="/profile"
+                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-text-body hover:bg-bg-app transition-colors text-left"
+                >
+                    <User size={16} className="text-text-muted" />
+                    Mi perfil
+                </Link>
                 <Link
                     href="/logout"
                     method="post"
@@ -373,9 +379,8 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                             size="sm"
                             className="bg-brand-surface text-brand-primary group-hover:scale-105 transition-transform"
                         />
-                        <p className="text-text-main text-sm">
-                            Hola, <span className="font-bold">{user?.name}</span>
-                            <span>{user?.email}</span>
+                        <p className="text-text-main text-sm text-end">
+                           <span className="font-bold">{user?.name}</span><br></br>
                         </p>
                     </button>
                     {dropdownOpen && <LogoutDropdown />}

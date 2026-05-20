@@ -47,7 +47,7 @@ class UsersController extends Controller
                 'email'      => $u->email ?? '',
                 'role'       => $u->activeRoleAssignation?->role?->name,
                 'source'     => $u->source,
-                'status'     => $u->deleted_at ? 'inactive' : 'active',
+                'status'     => $u->status,
                 'lastAccess' => null,
             ]),
             'pagination'     => $this->paginationMeta($users),
@@ -70,27 +70,66 @@ class UsersController extends Controller
     {
         $data = $request->validate([
             'name'          => 'required|string|max:50',
-            'email'         => 'required|email|unique:enso_users,email',
+            'email'         => 'required|email',
             'roleId'        => 'required|exists:enso_roles,name',
             'last_name_1'   => 'required|string',
             'last_name_2'   => 'nullable|string',
             'phone_number'  => 'nullable|string',
+            'birthdate'     => 'required|date|before:today',
         ]);
 
         $data['phone_number'] = Phone::normalize($data['phone_number']);
 
+        // Si ya existe un usuario activo (no borrado) con ese email, error normal.
+        if (EnsoUser::where('email', $data['email'])->exists()) {
+            return back()->withErrors(['email' => 'Ya existe un usuario con este correo electrónico.'])->withInput();
+        }
+
+        // Si existe un usuario soft-deleted con ese email, lo restauramos y reenviamos la invitación.
+        $deleted = EnsoUser::withTrashed()
+            ->where('email', $data['email'])
+            ->whereNotNull('deleted_at')
+            ->first();
+
+        if ($deleted) {
+            DB::transaction(function () use ($deleted, $data) {
+                $deleted->restore();
+                $deleted->update([
+                    'name'         => $data['name'],
+                    'last_name_1'  => $data['last_name_1'],
+                    'last_name_2'  => $data['last_name_2'] ?? null,
+                    'phone_number' => $data['phone_number'] ?? null,
+                    'birthdate'    => $data['birthdate'],
+                    'status'       => 'pending',
+                ]);
+
+                $role = EnsoRole::where('name', $data['roleId'])->firstOrFail();
+                EnsoRoleAssignation::where('enso_user_id', $deleted->id)->delete();
+                EnsoRoleAssignation::create([
+                    'role_id'      => $role->id,
+                    'enso_user_id' => $deleted->id,
+                ]);
+
+                app(ActivationService::class)->createActivationFlow($deleted);
+            });
+
+            return redirect('/admin/users')->with('success', 'Usuario restaurado y nueva invitación enviada.');
+        }
+
+        // Caso normal: crear usuario nuevo.
         DB::transaction(function () use ($data) {
             $user = EnsoUser::create([
-                'name'          => $data['name'],
-                'email'         => $data['email'],
-                'source'        => 'local',
-                'last_name_1'   => $data['last_name_1'],
-                'last_name_2'   => $data['last_name_2'] ?? null,
-                'phone_number'  => $data['phone_number'] ?? null,
+                'name'         => $data['name'],
+                'email'        => $data['email'],
+                'source'       => 'local',
+                'last_name_1'  => $data['last_name_1'],
+                'last_name_2'  => $data['last_name_2'] ?? null,
+                'phone_number' => $data['phone_number'] ?? null,
+                'birthdate'    => $data['birthdate'],
+                'status'       => 'pending',
             ]);
 
             $role = EnsoRole::where('name', $data['roleId'])->firstOrFail();
-
             EnsoRoleAssignation::create([
                 'role_id'      => $role->id,
                 'enso_user_id' => $user->id,
@@ -110,6 +149,7 @@ class UsersController extends Controller
             'status'      => 'sometimes|in:active,inactive',
             'roleId'      => 'sometimes|exists:enso_roles,name',
             'phone_number'=> 'sometimes|nullable|string|max:20',
+            'birthdate'   => 'sometimes|nullable|date|before:today',
             'location'    => 'sometimes|nullable|string|max:100',
             'groups'               => 'sometimes|array',
             'groups.*.id'          => 'exists:enso_groups,id',
@@ -132,9 +172,10 @@ class UsersController extends Controller
 
             // Campos básicos
             $fields = array_filter([
-                'name'  => $data['name']     ?? null,
-                'email' => $data['email']    ?? null,
-                'phone_number'   => $data['phone_number']      ?? null,
+                'name'         => $data['name']         ?? null,
+                'email'        => $data['email']        ?? null,
+                'phone_number' => $data['phone_number'] ?? null,
+                'birthdate'    => $data['birthdate']    ?? null,
             ], fn ($v) => $v !== null);
 
             // location puede no existir como columna; lo intentamos de forma segura

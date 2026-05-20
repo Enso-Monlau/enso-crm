@@ -1,0 +1,193 @@
+%%{init: {"er": {"layoutDirection": "LR"}}}%%
+erDiagram
+
+    %% ══════════════════════════════════════════════════════
+    %% DOMINIO: USUARIOS
+    %% ══════════════════════════════════════════════════════
+
+    enso_users {
+        bigint id PK
+        enum   source              "local | ad"
+        text   email
+        string status              "active | pending | inactive"
+        bigint external_user_id   "Azure OID — nullable"
+    }
+    enso_roles {
+        bigint id PK
+        string name  "admin | sop | teacher | student | tutor"
+    }
+    enso_slugs {
+        bigint id PK
+        string slug  "clave de permiso"
+    }
+    enso_slugs_roles {
+        bigint role_id FK
+        bigint slug_id FK
+    }
+    enso_roles_assignations {
+        bigint role_id      FK
+        bigint enso_user_id FK
+    }
+    enso_tutor_student {
+        bigint student_id          FK
+        bigint tutor_id            FK
+        bigint relationship_type_id FK
+    }
+
+    %% ══════════════════════════════════════════════════════
+    %% DOMINIO: GRUPOS
+    %% ══════════════════════════════════════════════════════
+
+    enso_groups {
+        bigint id PK
+        string name
+    }
+    ad_groups {
+        bigint id             PK
+        string azure_group_id
+        string name
+    }
+    enso_users_groups {
+        bigint user_id  FK
+        bigint group_id FK
+    }
+    enso_user_ad_groups {
+        bigint user_id     FK
+        bigint ad_group_id FK
+    }
+    enso_groups_ad {
+        bigint enso_group_id FK
+        bigint ad_group_id   FK
+    }
+    enso_roles_group_assignations {
+        bigint role_id       FK
+        bigint enso_group_id FK
+    }
+    enso_roles_ad_group_assignations {
+        bigint role_id     FK
+        bigint ad_group_id FK
+    }
+
+    %% ══════════════════════════════════════════════════════
+    %% DOMINIO: JUEGOS
+    %% ══════════════════════════════════════════════════════
+
+    enso_game_categories {
+        bigint id   PK
+        string name
+    }
+    enso_games {
+        bigint id          PK
+        string slug
+        bigint category_id FK
+    }
+    enso_collections {
+        bigint    id       PK
+        string    name
+        timestamp due_date "nullable"
+    }
+    enso_collections_games {
+        bigint id            PK
+        bigint collection_id FK
+        bigint game_id       FK
+        json   risk_rules    "umbrales de evaluación"
+    }
+    enso_games_sessions {
+        bigint    id                 PK
+        bigint    collection_game_id FK
+        bigint    student_id         FK
+        boolean   is_valid
+        timestamp played_at
+    }
+    enso_collections_groups {
+        bigint id            PK
+        bigint collection_id FK
+        bigint group_id      FK
+    }
+    enso_users_collections {
+        bigint id            PK
+        bigint user_id       FK
+        bigint collection_id FK
+    }
+
+    %% ══════════════════════════════════════════════════════
+    %% DOMINIO: COMUNICACIÓN
+    %% ══════════════════════════════════════════════════════
+
+    enso_support_requests {
+        bigint id         PK
+        bigint student_id FK
+        bigint sop_id     FK "nullable"
+        string status        "pending_tutor | approved | rejected | closed"
+    }
+    enso_chat_messages {
+        bigint    id                 PK
+        bigint    support_request_id FK
+        bigint    sender_id          FK
+        text      content
+        timestamp sent_at
+    }
+    enso_appointments {
+        bigint    id         PK
+        bigint    student_id FK "nullable"
+        bigint    sop_id     FK "nullable"
+        string    status        "pending_tutor | approved | rejected"
+        timestamp start_time
+    }
+    enso_sop_tracking {
+        bigint    id             PK
+        bigint    student_id     FK
+        timestamp tracking_date
+    }
+
+    %% ══════════════════════════════════════════════════════
+    %% RELACIONES — USUARIOS
+    %% ══════════════════════════════════════════════════════
+
+    enso_roles    ||--o{ enso_slugs_roles        : ""
+    enso_slugs    ||--o{ enso_slugs_roles        : ""
+    enso_users    ||--o{ enso_roles_assignations : "rol directo"
+    enso_roles    ||--o{ enso_roles_assignations : ""
+    enso_users    ||--o{ enso_tutor_student      : "alumno"
+    enso_users    ||--o{ enso_tutor_student      : "tutor"
+
+    %% ══════════════════════════════════════════════════════
+    %% RELACIONES — GRUPOS
+    %% ══════════════════════════════════════════════════════
+
+    enso_users    ||--o{ enso_users_groups                : ""
+    enso_groups   ||--o{ enso_users_groups                : "miembro"
+    enso_users    ||--o{ enso_user_ad_groups              : ""
+    ad_groups     ||--o{ enso_user_ad_groups              : "sincronizado"
+    enso_groups   ||--o{ enso_groups_ad                   : ""
+    ad_groups     ||--o{ enso_groups_ad                   : "vinculado"
+    enso_roles    ||--o{ enso_roles_group_assignations    : ""
+    enso_groups   ||--o{ enso_roles_group_assignations    : "rol de grupo"
+    enso_roles    ||--o{ enso_roles_ad_group_assignations : ""
+    ad_groups     ||--o{ enso_roles_ad_group_assignations : "rol AD"
+
+    %% ══════════════════════════════════════════════════════
+    %% RELACIONES — JUEGOS
+    %% ══════════════════════════════════════════════════════
+
+    enso_game_categories ||--o{ enso_games              : "categoría"
+    enso_games           ||--o{ enso_collections_games  : ""
+    enso_collections     ||--o{ enso_collections_games  : "contiene"
+    enso_collections_games ||--o{ enso_games_sessions   : "sesión"
+    enso_users           ||--o{ enso_games_sessions     : "alumno"
+    enso_collections     ||--o{ enso_collections_groups : ""
+    enso_groups          ||--o{ enso_collections_groups : "asignada a grupo"
+    enso_collections     ||--o{ enso_users_collections  : ""
+    enso_users           ||--o{ enso_users_collections  : "asignada individualmente"
+
+    %% ══════════════════════════════════════════════════════
+    %% RELACIONES — COMUNICACIÓN
+    %% ══════════════════════════════════════════════════════
+
+    enso_users            ||--o{ enso_support_requests : "alumno"
+    enso_users            ||--o{ enso_support_requests : "sop"
+    enso_support_requests ||--o{ enso_chat_messages    : "mensajes"
+    enso_users            ||--o{ enso_chat_messages    : "remitente"
+    enso_users            ||--o{ enso_appointments     : "alumno"
+    enso_users            ||--o{ enso_appointments     : "sop"
+    enso_users            ||--o{ enso_sop_tracking     : "seguimiento"

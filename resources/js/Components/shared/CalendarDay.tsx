@@ -9,6 +9,9 @@ export interface CalendarEvent {
   theme?: EventTheme;
   status?: string;
   rejectedByTutor?: string;
+  isOnline?: boolean;
+  location?: string;
+  meetingLink?: string;
   startDate?: string;
   startTime?: string;
   endDate?: string;

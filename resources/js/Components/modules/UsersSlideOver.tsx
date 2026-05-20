@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { CalendarClock, Trash2 } from "lucide-react";
+import { CalendarClock, Trash2, Send, Clock } from "lucide-react";
 import { SlideOver } from "../ui/SlideOver";
 import { Tabs } from "../shared/Tabs";
 import { TextInput } from "../ui/TextInput";
@@ -28,7 +28,8 @@ export interface UserSlideOverData {
     email: string;
     phone_number?: string;
     dni?: string;
-    status?: "active" | "inactive";
+    status?: "active" | "inactive" | "pending";
+    invitationExpiresAt?: string | null;
     roleId: string;
     roleSlug?: string;
     source: "local" | "ad";
@@ -63,8 +64,10 @@ interface UserSlideOverProps {
     loadTutors?: (query: string) => Promise<AsyncOption[]>;
     loadStudents?: (query: string) => Promise<AsyncOption[]>;
     canManageAssignments?: boolean;
+    canViewCollections?: boolean;
     onSave: (data: UserSlideOverData) => void;
     onDelete?: (id: string) => void;
+    onResendInvitation?: (id: string) => Promise<void>;
 }
 
 // ─── Componente ───────────────────────────────────────────────────────────────
@@ -79,8 +82,10 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
     loadTutors,
     loadStudents,
     canManageAssignments = true,
+    canViewCollections = true,
     onSave,
     onDelete,
+    onResendInvitation,
 }) => {
     const [activeTab, setActiveTab] = useState<UserTab>("general");
     const [draft, setDraft] = useState<UserSlideOverData>(user);
@@ -88,6 +93,8 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
     const [groupCols, setGroupCols] = useState<CollectionEntry[]>([]);
     const [individualCols, setIndividualCols] = useState<CollectionEntry[]>([]);
     const [colsLoaded, setColsLoaded] = useState(false);
+    const [resendLoading, setResendLoading] = useState(false);
+    const [resendDone, setResendDone] = useState(false);
 
     useEffect(() => {
         setDraft(user);
@@ -96,6 +103,7 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
         setGroupCols([]);
         setIndividualCols([]);
         setColsLoaded(false);
+        setResendDone(false);
     }, [user.id, isOpen, availableRelationTypes]);
 
     useEffect(() => {
@@ -114,7 +122,6 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
             );
     }, [activeTab, colsLoaded, user.id]);
 
-    // Deriva el slug del rol activo desde availableRoles usando roleId.
     const activeRoleSlug =
         availableRoles.find((r) => r.value === draft.roleId)?.value ??
         draft.roleSlug ??
@@ -128,7 +135,9 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
         ...(canManageAssignments
             ? [{ label: "Asignaciones", value: "assignments" }]
             : []),
-        ...(isStudent ? [{ label: "Colecciones", value: "collections" }] : []),
+        ...(isStudent && canViewCollections
+            ? [{ label: "Colecciones", value: "collections" }]
+            : []),
     ];
 
     // ── Grupos ──
@@ -237,8 +246,32 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
         onClose();
     };
 
+    const handleResend = async () => {
+        if (!onResendInvitation || resendLoading) return;
+        setResendLoading(true);
+        try {
+            await onResendInvitation(user.id);
+            setResendDone(true);
+        } finally {
+            setResendLoading(false);
+        }
+    };
+
     const relTypeLabel = (id?: string) =>
         availableRelationTypes.find((r) => r.value === id)?.label ?? id ?? "—";
+
+    // ── Badge de estado ──
+    const statusBadge = () => {
+        switch (draft.status) {
+            case "active":   return <Badge label="Activo"     variant="green"  />;
+            case "inactive": return <Badge label="Inactivo"   variant="gray"   />;
+            case "pending":  return <Badge label="Pendiente"  variant="yellow" />;
+            default:         return null;
+        }
+    };
+
+    const isPendingLocal =
+        draft.status === "pending" && draft.source === "local";
 
     return (
         <SlideOver
@@ -263,17 +296,18 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
                         onClick={() => onDelete?.(user.id)}
                     />
                     <div className="flex gap-2">
-                    <Button variant="ghost" onClick={onClose}>
-                        Cancelar
-                    </Button>
-                    <Button onClick={handleSave}>Guardar cambios</Button>
+                        <Button variant="ghost" onClick={onClose}>
+                            Cancelar
+                        </Button>
+                        <Button onClick={handleSave}>Guardar cambios</Button>
                     </div>
                 </div>
             }
         >
-            {/* ── Tab General (Información + Rol) ── */}
+            {/* ── Tab General ── */}
             {activeTab === "general" && (
                 <div className="flex flex-col gap-6">
+
                     {/* Bloque de Información Personal */}
                     <div className="flex flex-col gap-5">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -341,23 +375,50 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
                             />
                         </div>
 
+                        {/* Estado */}
                         {draft.status && (
                             <div className="flex items-center gap-3 px-4 py-3 bg-bg-app rounded-lg outline-1 -outline-offset-1 outline-border-line w-fit">
                                 <span className="text-sm font-semibold text-text-muted font-sans">
                                     Estado:
                                 </span>
-                                <Badge
-                                    label={
-                                        draft.status === "active"
-                                            ? "Activo"
-                                            : "Inactivo"
-                                    }
-                                    variant={
-                                        draft.status === "active"
-                                            ? "green"
-                                            : "gray"
-                                    }
-                                />
+                                {statusBadge()}
+                            </div>
+                        )}
+
+                        {/* ── Banner de invitación pendiente ── */}
+                        {isPendingLocal && (
+                            <div className="flex flex-col gap-3 px-4 py-4 rounded-xl bg-state-warning-subtle border border-state-warning/30">
+                                <div className="flex items-start gap-3">
+                                    <Send size={16} className="text-state-warning mt-0.5 shrink-0" />
+                                    <div className="flex flex-col gap-0.5 flex-1 min-w-0">
+                                        <span className="text-sm font-semibold text-state-warning font-sans">
+                                            Invitación pendiente de aceptar
+                                        </span>
+                                        <span className="text-xs text-state-warning/80 font-sans">
+                                            El usuario aún no ha establecido su contraseña.
+                                        </span>
+                                        {draft.invitationExpiresAt && (
+                                            <span className="flex items-center gap-1 text-xs text-state-warning/70 font-sans mt-0.5">
+                                                <Clock size={11} />
+                                                Caduca: {draft.invitationExpiresAt}
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={handleResend}
+                                    disabled={resendLoading || resendDone}
+                                    className="self-start flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold font-sans transition-all bg-state-warning/10 border border-state-warning/40 text-state-warning hover:bg-state-warning/20 disabled:opacity-60 disabled:cursor-not-allowed"
+                                >
+                                    <Send size={12} />
+                                    {resendDone
+                                        ? "Invitación reenviada ✓"
+                                        : resendLoading
+                                        ? "Enviando…"
+                                        : "Reenviar invitación"}
+                                </button>
                             </div>
                         )}
                     </div>
@@ -389,10 +450,10 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
                 </div>
             )}
 
-            {/* ── Tab Asignaciones (Grupos + Tutores/Alumnos) ── */}
+            {/* ── Tab Asignaciones ── */}
             {activeTab === "assignments" && (
                 <div className="flex flex-col gap-8">
-                    {/* 1. Grupos que administra (Solo profesores/admins) */}
+                    {/* Grupos que administra (Solo profesores/admins) */}
                     {(activeRoleSlug === "teacher" ||
                         activeRoleSlug === "sop") && (
                         <div className="flex flex-col gap-4">
@@ -440,7 +501,7 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
                         <div className="h-px w-full bg-border-line" />
                     )}
 
-                    {/* 2. Grupos a los que pertenece */}
+                    {/* Grupos a los que pertenece */}
                     <div className="flex flex-col gap-4">
                         <div>
                             <h4 className="text-sm font-semibold text-text-main font-sans">
@@ -481,7 +542,7 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
                         <div className="h-px w-full bg-border-line" />
                     )}
 
-                    {/* 3A. Tutor legal (Si es alumno) */}
+                    {/* Tutor legal (Si es alumno) */}
                     {isStudent && loadTutors && (
                         <div className="flex flex-col gap-4">
                             <div>
@@ -543,7 +604,7 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
                         </div>
                     )}
 
-                    {/* 3B. Alumnos (Si es tutor legal) */}
+                    {/* Alumnos (Si es tutor legal) */}
                     {isTutor && loadStudents && (
                         <div className="flex flex-col gap-4">
                             <div>
@@ -607,6 +668,7 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
                     )}
                 </div>
             )}
+
             {/* ── Colecciones (solo alumnos, read-only) ── */}
             {activeTab === "collections" && (
                 <div className="flex flex-col gap-5">
