@@ -55,7 +55,7 @@ trait LoadsStudentReport
                 'id'         => (string) $s->id,
                 'game'       => $s->collectionGame?->game?->name ?? '—',
                 'collection' => $s->collectionGame?->collection?->name ?? '—',
-                'time'       => (int) ($s->data['duration'] ?? 0),
+                'time'       => (int) round(($s->data['duration'] ?? 0) / 1000),
                 'errors'     => (int) ($s->data['numErrors'] ?? 0),
                 'date'       => $s->played_at?->format('d/m/Y H:i') ?? '—',
                 'is_valid'   => (bool) $s->is_valid,

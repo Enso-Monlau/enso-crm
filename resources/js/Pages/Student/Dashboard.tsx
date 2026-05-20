@@ -21,7 +21,6 @@ interface PendingGame {
     color?: string;
     icon?: string;
     gamePath: string;
-    xp?: number | null;
     params?: GameParams;
 }
 
@@ -154,7 +153,7 @@ export default function StudentDashboard({
                                     description={game.dueLabel}
                                     color={game.color}
                                     icon={getGameIcon(game.icon)}
-                                    xpReward={game.xp ?? 0}
+                                    xpReward={game.params?.xp ?? 125}
                                     onPlay={() => handlePlayGame(game)}
                                 />
                             ))}

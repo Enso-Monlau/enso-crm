@@ -32,8 +32,9 @@ class DashboardController extends Controller
 
         $collectionIds = $groupCollectionIds->merge($directCollectionIds)->unique();
 
-        // ── 3. IDs de collection_games ya jugados ─────────────────────────────────
+        // ── 3. IDs de collection_games con sesión válida (inválidas vuelven a aparecer como pendientes) ──
         $playedIds = EnsoGameSession::where('student_id', $student->id)
+            ->where('is_valid', true)
             ->pluck('collection_game_id');
 
         // ── 4. Juegos pendientes ──────────────────────────────────────────────────
@@ -69,12 +70,20 @@ class DashboardController extends Controller
             ->get();
 
         $toEntry = fn($session) => [
-            'id'            => (string) $session->id,
-            'gameName'      => $session->collectionGame->game->name ?? '—',
-            'subtitle'      => $session->played_at?->isoFormat('DD MMM'),
-            'xp'            => (int) $session->xp,
-            'dotColor' => '#5D44A6',
+            'id'       => (string) $session->id,
+            'gameName' => $session->collectionGame?->game?->name ?? '—',
+            'subtitle' => $session->played_at?->isoFormat('DD MMM'),
+            'xp'       => (int) ($session->collectionGame?->xp ?? 125),
+            'icon'     => $session->collectionGame?->game?->icon,
+            'color'    => $session->collectionGame?->game?->color,
         ];
+
+        // ── 5b. XP total acumulado (solo sesiones válidas) ────────────────────────
+        $totalXp = (int) DB::table('enso_games_sessions')
+            ->join('enso_collections_games', 'enso_games_sessions.collection_game_id', '=', 'enso_collections_games.id')
+            ->where('enso_games_sessions.student_id', $student->id)
+            ->where('enso_games_sessions.is_valid', true)
+            ->sum(DB::raw('COALESCE(enso_collections_games.xp, 125)'));
 
         // ── 6. Próximas citas ─────────────────────────────────────────────────────
         $upcomingSessions = EnsoAppointment::whereHas(
@@ -98,7 +107,8 @@ class DashboardController extends Controller
             'studentName'      => $student->fullName(),
             'todayMood'        => $student->todayMood()->value('mood'),
             'pendingGames'     => $pending,
-            'activities'     => $recentSessions->map($toEntry),
+            'activities'       => $recentSessions->map($toEntry),
+            'totalXp'          => $totalXp,
             'upcomingSessions' => $upcomingSessions,
         ]);
     }
