@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\EnsoFile;
+use App\Models\EnsoGameMetric;
+use App\Models\EnsoInsight;
 use App\Models\EnsoSopTracking;
 use App\Models\EnsoUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
 class StudentsController extends Controller
@@ -92,6 +95,8 @@ class StudentsController extends Controller
 
     public function collections(string $id)
     {
+        EnsoUser::findOrFail($id);
+        
         $student = EnsoUser::with([
             'ensoGroups.collections',
             'individualCollections',
@@ -142,5 +147,55 @@ class StudentsController extends Controller
         if ($bytes < 1024) return "{$bytes} B";
         if ($bytes < 1048576) return round($bytes / 1024, 1) . ' KB';
         return round($bytes / 1048576, 1) . ' MB';
+    }
+
+    public function analyzeInsight(string $id)
+    {
+        $metrics = EnsoGameMetric::where('student_id', $id)
+            ->orderBy('created_at')
+            ->get()
+            ->map(function ($m) {
+                return [
+                    'cognitive_area' => $m->cognitive_area,
+                    'metric_key'     => $m->metric_key,
+                    'metric_value'   => $m->metric_value,
+                    'created_at'     => $m->created_at->toISOString(),
+                ];
+            })
+            ->toArray();
+
+        if (empty($metrics)) {
+            return response()->json([
+                'message' => 'No hay métricas suficientes para generar un insight.',
+            ], 400);
+        }
+
+        $response = Http::timeout(10)->post(
+            config('services.insight.url') . '/api/v1/analyze/global',
+            ['metrics' => $metrics]
+        );
+
+        if (!$response->ok()) {
+            return response()->json([
+                'message' => 'Error al comunicarse con ENSO Insight.',
+                'error'   => $response->body(),
+            ], 500);
+        }
+
+        $data = $response->json();
+
+        $insight = EnsoInsight::create([
+            'student_id' => $id,
+            'session_id' => null,
+            'source'     => 'ai',
+            'type'       => 'global',
+            'content'    => $data['insight_text'],
+            'confidence' => $data['confidence'] ?? null,
+        ]);
+
+        return response()->json([
+            'message' => 'Insight generado correctamente.',
+            'insight' => $insight,
+        ]);
     }
 }

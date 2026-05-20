@@ -293,6 +293,7 @@ Route::prefix('/api')->name('api.')->middleware(['auth'])->group(function () {
     Route::post('/students/{id}/tracking',         [ApiStudentsController::class, 'storeTracking'])->name('students.tracking.store');
     Route::get('/students/{id}/collections',       [ApiStudentsController::class, 'collections'])->name('students.collections');
     Route::put('/students/{id}/collections',       [ApiStudentsController::class, 'updateCollections'])->name('students.collections.update');
+    Route::post('/students/{id}/analyze-insight',  [ApiStudentsController::class, 'analyzeInsight'])->name('students.analyze-insight');
 
     // Resultado de juego (JSON — usado por Play.tsx en modo componente React)
     Route::post('/games/{collectionGameId}/result', [ApiGamesController::class, 'result'])->name('games.result');

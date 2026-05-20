@@ -102,6 +102,7 @@ export default function StudentReportTemplate({
     const [editFile, setEditFile] = useState<File | null>(null);
     const [pendingDeleteIds, setPendingDeleteIds] = useState<string[]>([]);
     const editFileRef = useRef<HTMLInputElement>(null);
+    const [insightMessage, setInsightMessage] = useState<string | null>(null);
 
     const tabs = [
         { label: "Trackings", value: "trackings" },
@@ -165,6 +166,31 @@ export default function StudentReportTemplate({
         router.patch(`/api/game-sessions/${session.id}/is-valid`);
     };
 
+    const handleAnalyzeInsight = () => {
+        router.post(
+            `/api/students/${student.id}/analyze-insight`,
+            {},
+            {
+                preserveScroll: true,
+
+                onSuccess: () => {
+                    setInsightMessage("Insight generado correctamente.");
+
+                    // Recarga la página Inertia completa
+                    // para refrescar `insights`, `trackings`, `sessions`, etc.
+                    router.visit(window.location.pathname, {
+                        preserveScroll: true,
+                    });
+                },
+
+                onError: (errors) => {
+                    console.error(errors);
+                    setInsightMessage("Error al generar el insight.");
+                },
+            }
+        );
+    };
+
     return (
         <MainLayout>
             <Head title={`Informe · ${student.name}`} />
@@ -181,6 +207,12 @@ export default function StudentReportTemplate({
                     </button>
                 }
             />
+
+            {insightMessage && (
+                <div className="px-6 py-3 bg-bg-card border border-border-line text-text-primary rounded mb-4">
+                    {insightMessage}
+                </div>
+            )}
 
             {/* Aplicado outline en vez de borde/sombra según estilo Soft UI */}
             <Card
@@ -365,7 +397,7 @@ export default function StudentReportTemplate({
                                     variant="secondary"
                                     icon={<BarChart2 size={16} />}
                                     iconPosition="left"
-                                    onClick={() => { alert('Se ha generado un insight global.') }}
+                                    onClick={handleAnalyzeInsight}
                                 >
                                     Analizar con Enso Insights
                                 </Button>
