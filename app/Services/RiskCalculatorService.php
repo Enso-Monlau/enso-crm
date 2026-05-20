@@ -7,36 +7,34 @@ use App\Models\EnsoStudentMetric;
 
 class RiskCalculatorService
 {
-    private const PRIORITY = ['high' => 3, 'medium' => 2, 'low' => 1];
+    private const PRIORITY  = ['high' => 3, 'medium' => 2, 'low' => 1];
     private const LEVEL_MAP = ['alto' => 'high', 'medio' => 'medium', 'bajo' => 'low'];
-    private const ORDER = ['alto', 'medio', 'bajo'];
+    private const ORDER     = ['alto', 'medio', 'bajo'];
+    private const REVERSE   = [1 => 'low', 2 => 'medium', 3 => 'high'];
 
     /**
-     * Calcula el nivel de riesgo del alumno a partir de sus últimas 10 sesiones
+     * Calcula el nivel de riesgo del alumno a partir de sus últimas 10 sesiones válidas
      * y actualiza la tabla enso_student_metrics.
      */
     public function compute(int $studentId): void
     {
         $sessions = EnsoGameSession::with('collectionGame')
             ->where('student_id', $studentId)
-            ->orderByDesc('played_at')
-            ->limit(10)
+            ->where('is_valid', true)
+            ->where('played_at', '>=', now()->subMonth())
             ->get();
 
         if ($sessions->isEmpty()) return;
 
-        $levels = $sessions
-            ->map(fn($s) => $this->evaluateSession($s))
+        $scores = $sessions
+            ->map(fn(EnsoGameSession $s) => $this->evaluateSession($s))
             ->filter()
-            ->values()
-            ->toArray();
+            ->map(fn(string $level) => self::PRIORITY[$level])
+            ->values();
 
-        if (empty($levels)) return;
+        if ($scores->isEmpty()) return;
 
-        $worst = array_reduce($levels, function ($carry, $level) {
-            if ($carry === null) return $level;
-            return (self::PRIORITY[$level] ?? 0) > (self::PRIORITY[$carry] ?? 0) ? $level : $carry;
-        });
+        $worst = self::REVERSE[(int) round($scores->average())];
 
         EnsoStudentMetric::upsert(
             [['student_id' => $studentId, 'risk_level' => $worst, 'last_computed' => now()]],
@@ -78,6 +76,6 @@ class RiskCalculatorService
         if ($maxT !== null && $seconds > $maxT) return false;
 
         // At least one bound must be defined for the rule to be meaningful
-        return ($minE !== null || $maxE !== null || $minT !== null || $maxT !== null);
+        return $minE !== null || $maxE !== null || $minT !== null || $maxT !== null;
     }
 }

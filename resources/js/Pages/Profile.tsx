@@ -16,6 +16,8 @@ interface Profile {
     last_name_2: string;
     email: string;
     phone_number: string;
+    birthdate: string | null;
+    birthdateEditable: boolean;
     source: 'local' | 'ad';
     status: string;
     role: string;
@@ -81,12 +83,13 @@ export default function Profile({ profile, legacyData }: Props) {
     const Layout = (role === 'student' || role === 'tutor') ? GamifiedLayout : MainLayout;
 
     const { data, setData, put, processing, errors, wasSuccessful } = useForm({
-        name:             profile.name,
-        last_name_1:      profile.last_name_1,
-        last_name_2:      profile.last_name_2,
-        phone_number:     profile.phone_number,
-        current_password: '',
-        password:         '',
+        name:                  profile.name,
+        last_name_1:           profile.last_name_1,
+        last_name_2:           profile.last_name_2,
+        phone_number:          profile.phone_number,
+        birthdate:             profile.birthdate ?? '',
+        current_password:      '',
+        password:              '',
         password_confirmation: '',
     });
 
@@ -149,6 +152,26 @@ export default function Profile({ profile, legacyData }: Props) {
                                 onChange={(e) => setData('phone_number', e.target.value)}
                                 placeholder="Ej: 600 000 000"
                             />
+
+                            {/* Fecha de nacimiento — editable para local y AD sin legacy birthdate */}
+                            {profile.birthdateEditable && (
+                                <TextInput
+                                    label="Fecha de nacimiento"
+                                    type="date"
+                                    value={data.birthdate}
+                                    onChange={(e) => setData('birthdate', e.target.value)}
+                                    error={errors.birthdate}
+                                    required
+                                />
+                            )}
+
+                            {/* AD con birthdate en sistema institucional: ya aparece en la sección legada */}
+                            {!profile.birthdateEditable && profile.birthdate && (
+                                <ReadOnlyField
+                                    label="Fecha de nacimiento"
+                                    value={new Date(profile.birthdate).toLocaleDateString('es-ES')}
+                                />
+                            )}
                         </div>
                         {errors.name && <p className="text-sm text-state-error font-sans px-1">{errors.name}</p>}
                     </Section>

@@ -21,7 +21,6 @@ interface PendingGame {
     color?: string;
     icon?: string;
     gamePath: string;
-    xp?: number | null;
     params?: GameParams;
 }
 
@@ -74,9 +73,10 @@ export default function StudentDashboard({
     const handleGameResult = (gameId: string, result: GameResult) => {
         router.post(
             `/student/game/${gameId}/result`,
-            { numErrors: result.numErrors, duration: result.duration },
+            { numErrors: result.numErrors, duration: result.duration, detail: result.detail ?? [], } as any,
             {
                 preserveState: true,
+                forceFormData: false,
                 onSuccess: () => setActiveGame(null),
             },
         );
@@ -154,7 +154,7 @@ export default function StudentDashboard({
                                     description={game.dueLabel}
                                     color={game.color}
                                     icon={getGameIcon(game.icon)}
-                                    xpReward={game.xp ?? 0}
+                                    xpReward={game.params?.xp ?? 125}
                                     onPlay={() => handlePlayGame(game)}
                                 />
                             ))}

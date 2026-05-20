@@ -133,10 +133,21 @@ class CalendarController extends Controller
 
             $studentId = null;
             if ($attendeeIds->isNotEmpty()) {
-                $studentId = EnsoUser::whereIn('id', $attendeeIds)
+                $student = EnsoUser::whereIn('id', $attendeeIds)
                     ->get()
-                    ->first(fn($u) => $u->activeRole()?->name === 'student')
-                    ?->id;
+                    ->first(fn($u) => $u->activeRole()?->name === 'student');
+
+                if ($student) {
+                    $student = EnsoUser::with('user.userData')->findOrFail($student->id);
+                    $isMinor = $student->isMinor();
+                    if ($isMinor === null) {
+                        abort(422, 'La fecha de nacimiento de este alumno no está registrada. No se puede determinar si requiere aprobación de tutor.');
+                    }
+                    if ($isMinor === true && !$this->studentHasTutor($student->id)) {
+                        abort(422, 'No se puede añadir a este alumno. Los alumnos menores de edad sin tutor legal asignado no pueden participar en citas.');
+                    }
+                    $studentId = $student->id;
+                }
             }
 
             $needsTutorApproval = $studentId && $this->studentHasTutor($studentId);
@@ -189,10 +200,21 @@ class CalendarController extends Controller
 
             $newStudentId = null;
             if ($attendeeIds->isNotEmpty()) {
-                $newStudentId = EnsoUser::whereIn('id', $attendeeIds)
+                $newStudent = EnsoUser::whereIn('id', $attendeeIds)
                     ->get()
-                    ->first(fn($u) => $u->activeRole()?->name === 'student')
-                    ?->id;
+                    ->first(fn($u) => $u->activeRole()?->name === 'student');
+
+                if ($newStudent) {
+                    $newStudent  = EnsoUser::with('user.userData')->findOrFail($newStudent->id);
+                    $isMinorNew  = $newStudent->isMinor();
+                    if ($isMinorNew === null) {
+                        abort(422, 'La fecha de nacimiento de este alumno no está registrada. No se puede determinar si requiere aprobación de tutor.');
+                    }
+                    if ($isMinorNew === true && !$this->studentHasTutor($newStudent->id)) {
+                        abort(422, 'No se puede añadir a este alumno. Los alumnos menores de edad sin tutor legal asignado no pueden participar en citas.');
+                    }
+                    $newStudentId = $newStudent->id;
+                }
             }
 
             $statusFields = [];

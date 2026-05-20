@@ -29,6 +29,7 @@ export interface PlayableGame {
 export interface GameResult {
     numErrors: number;
     duration: number;
+    detail?: Record<string, unknown>[];
 }
 
 interface PlayProps {
@@ -53,6 +54,7 @@ export const Play: React.FC<PlayProps> = ({ game, onClose, onResult }) => {
         onResult?.(game.id, {
             numErrors: result.numErrors,
             duration:  result.duration,
+            detail:    result.detail ?? [],
         });
     }, [game.id, onResult]);
 

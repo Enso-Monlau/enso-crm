@@ -30,7 +30,6 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     const [studentMenuOpen,  setStudentMenuOpen]  = useState(false);
     const [helpOpen,         setHelpOpen]         = useState(false);
 
-    // Notificaciones recibidas via WebSocket (sólo para la sesión activa)
     const [realtimeNotifs, setRealtimeNotifs] = useState<ActionNotification[]>([]);
 
     const dropdownRef   = useRef<HTMLDivElement>(null);
@@ -381,8 +380,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                             className="bg-brand-surface text-brand-primary group-hover:scale-105 transition-transform"
                         />
                         <p className="text-text-main text-sm text-end">
-                            Hola, <span className="font-bold">{user?.name}</span><br></br>
-                            <span>{user?.email}</span>
+                           <span className="font-bold">{user?.name}</span><br></br>
                         </p>
                     </button>
                     {dropdownOpen && <LogoutDropdown />}

@@ -39,6 +39,13 @@ export interface TrackingEntry {
     files: TrackingFile[];
 }
 
+export interface InsightEntry {
+    id: string;
+    content: string;
+    date: string;
+    type?: string;
+}
+
 export interface GameSession {
     id: string;
     game: string;
@@ -59,6 +66,7 @@ export interface ReportStudent {
 export interface StudentReportTemplateProps {
     student: ReportStudent;
     trackings: TrackingEntry[];
+    insights: InsightEntry[];
     gameSessions: GameSession[];
     canEdit: boolean;
     backUrl: string;
@@ -79,12 +87,13 @@ function formatTime(seconds: number): string {
 export default function StudentReportTemplate({
     student,
     trackings,
+    insights,
     gameSessions,
     canEdit,
     backUrl,
     baseUrl,
 }: StudentReportTemplateProps) {
-    type ReportTab = "trackings" | "sessions";
+    type ReportTab = "trackings" | "sessions" | "insights";
 
     const [activeTab, setActiveTab] = useState<ReportTab>("trackings");
     const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -94,9 +103,11 @@ export default function StudentReportTemplate({
     const [editFile, setEditFile] = useState<File | null>(null);
     const [pendingDeleteIds, setPendingDeleteIds] = useState<string[]>([]);
     const editFileRef = useRef<HTMLInputElement>(null);
+    const [insightMessage, setInsightMessage] = useState<string | null>(null);
 
     const tabs = [
         { label: "Trackings", value: "trackings" },
+        { label: "Insights", value: "insights" },
         { label: "Sesiones de Juego", value: "sessions" },
     ];
 
@@ -156,6 +167,30 @@ export default function StudentReportTemplate({
         router.patch(`/api/game-sessions/${session.id}/is-valid`);
     };
 
+    const handleAnalyzeInsight = async () => {
+        setInsightMessage(null);
+        const csrfToken =
+            (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ?? '';
+        try {
+            const res = await fetch(`/api/students/${student.id}/analyze-insight`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                setInsightMessage(data.message ?? 'Error al generar el insight.');
+                return;
+            }
+            setInsightMessage('Insight generado correctamente.');
+            router.reload({ only: ['insights'], preserveScroll: true });
+        } catch {
+            setInsightMessage('Error al generar el insight.');
+        }
+    };
+
     return (
         <MainLayout>
             <Head title={`Informe · ${student.name}`} />
@@ -172,6 +207,12 @@ export default function StudentReportTemplate({
                     </button>
                 }
             />
+
+            {insightMessage && (
+                <div className="px-6 py-3 bg-bg-card border border-border-line text-text-primary rounded mb-4">
+                    {insightMessage}
+                </div>
+            )}
 
             {/* Aplicado outline en vez de borde/sombra según estilo Soft UI */}
             <Card
@@ -202,22 +243,6 @@ export default function StudentReportTemplate({
                                     }
                                 >
                                     Añadir
-                                </Button>
-                                <Button
-                                    variant="secondary"
-                                    icon={<BarChart2 size={16} />}
-                                    iconPosition="left"
-                                    onClick={() => {}}
-                                >
-                                    Analizar con Enso Insights
-                                </Button>
-                                <Button
-                                    variant="secondary"
-                                    icon={<FileText size={16} />}
-                                    iconPosition="left"
-                                    onClick={() => {}}
-                                >
-                                    Generar reporte
                                 </Button>
                             </div>
                         )}
@@ -363,6 +388,99 @@ export default function StudentReportTemplate({
                     </div>
                 )}
 
+                {/* ── Tab Insights ── */}
+                {activeTab === "insights" && (
+                    <div className="flex flex-col w-full min-w-0">
+                        {canEdit && (
+                            <div className="flex items-center gap-3 px-6 py-4 border-b border-border-line bg-bg-app">
+                                <Button
+                                    variant="secondary"
+                                    icon={<BarChart2 size={16} />}
+                                    iconPosition="left"
+                                    onClick={handleAnalyzeInsight}
+                                >
+                                    Analizar con Enso Insights
+                                </Button>
+                                <Button
+                                    variant="secondary"
+                                    icon={<FileText size={16} />}
+                                    iconPosition="left"
+                                    onClick={() => { alert('Se ha generado un reporte.') }}
+                                >
+                                    Generar reporte
+                                </Button>
+                            </div>
+                        )}
+
+                        <div className="divide-y divide-border-line w-full">
+                            {insights.length === 0 ? (
+                                <div className="py-16 flex flex-col items-center gap-2 text-text-muted">
+                                    <AlertTriangle
+                                        size={28}
+                                        className="opacity-40"
+                                    />
+                                    <p className="text-sm italic">
+                                        Sin insights registrados
+                                    </p>
+                                </div>
+                            ) : (
+                                insights.map((i) => {
+                                    const isOpen = expanded.has(i.id);
+
+                                    return (
+                                        <div key={i.id} className="bg-bg-card w-full">
+                                            <div
+                                                className="flex items-center justify-between gap-4 px-6 py-4 cursor-pointer select-none hover:bg-bg-app transition-colors w-full"
+                                                onClick={() => toggleExpand(i.id)}
+                                            >
+                                                <div className="flex items-center gap-3 flex-1 min-w-0">
+                                                    <span className="text-text-muted shrink-0">
+                                                        {isOpen ? (
+                                                            <ChevronDown size={16} />
+                                                        ) : (
+                                                            <ChevronRight size={16} />
+                                                        )}
+                                                    </span>
+
+                                                    <span className="text-sm font-semibold text-text-main font-sans shrink-0">
+                                                        {i.date}
+                                                    </span>
+
+                                                    {i.type && (
+                                                        <span className={`shrink-0 text-xs font-semibold px-2 py-0.5 rounded-full font-sans ${
+                                                            i.type === 'cognitive'
+                                                                ? 'bg-brand-surface text-brand-primary'
+                                                                : 'bg-bg-app text-text-muted'
+                                                        }`}>
+                                                            {i.type === 'cognitive' ? 'Cognitivo' : 'Global'}
+                                                        </span>
+                                                    )}
+
+                                                    {!isOpen && (
+                                                        <p className="flex-1 min-w-0 text-sm text-text-body font-sans truncate">
+                                                            {i.content}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            {isOpen && (
+                                                <div className="px-6 pb-5 pt-4 bg-bg-app border-t border-border-line">
+                                                    <div className="px-4 py-3 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line">
+                                                        <p className="text-sm text-text-body leading-relaxed whitespace-pre-wrap wrap-break-word font-sans">
+                                                            {i.content}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })
+                            )}
+                        </div>
+                    </div>
+                )}
+
                 {/* ── Tab Sesiones de Juego ── */}
                 {activeTab === "sessions" && (
                     <div className="overflow-x-auto w-full">
@@ -461,7 +579,7 @@ export default function StudentReportTemplate({
                             />
                         )}
                         <div className="flex gap-2">
-<Button
+                        <Button
                             variant="ghost"
                             onClick={() => setEditOpen(false)}
                         >

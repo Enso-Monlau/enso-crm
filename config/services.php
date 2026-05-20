@@ -45,6 +45,10 @@ return [
 
     'n8n' => [
         'activation_webhook'=> env('N8N_ACTIVATION_WEBHOOK'),
-    ]
+    ],
+
+    'insight' => [
+        'url' => env('INSIGHT_URL', 'http://insight-service:8000'),
+    ],
 
 ];

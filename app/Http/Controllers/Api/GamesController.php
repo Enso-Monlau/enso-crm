@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\AnalyzeGameSession;
+use App\Jobs\GenerateStudentInsight;
 use App\Models\EnsoCollectionGame;
 use App\Models\EnsoGameSession;
 use App\Services\RiskCalculatorService;
@@ -15,9 +17,7 @@ class GamesController extends Controller
      * POST /api/games/{collectionGameId}/result
      *
      * Guarda la sesión de juego completada por el alumno autenticado.
-     * Los parámetros de EnsoCollectionGame (min_errors, max_errors, min_time, max_time)
-     * son configuración de la sesión para que el SOP los consulte — el sistema
-     * no evalúa si la sesión es "válida" o no.
+     * Las sesiones se crean siempre como válidas; solo el SOP puede invalidarlas.
      */
     public function result(Request $request, string $collectionGameId)
     {
@@ -39,6 +39,10 @@ class GamesController extends Controller
             ],
             'played_at' => now(),
         ]);
+
+        AnalyzeGameSession::dispatch($session->id);
+
+        // GenerateStudentInsight::dispatch(Auth::id());
 
         (new RiskCalculatorService())->compute(Auth::id());
 

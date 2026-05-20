@@ -75,6 +75,7 @@ class UsersController extends Controller
             'last_name_1'   => 'required|string',
             'last_name_2'   => 'nullable|string',
             'phone_number'  => 'nullable|string',
+            'birthdate'     => 'required|date|before:today',
         ]);
 
         $data['phone_number'] = Phone::normalize($data['phone_number']);
@@ -98,6 +99,7 @@ class UsersController extends Controller
                     'last_name_1'  => $data['last_name_1'],
                     'last_name_2'  => $data['last_name_2'] ?? null,
                     'phone_number' => $data['phone_number'] ?? null,
+                    'birthdate'    => $data['birthdate'],
                     'status'       => 'pending',
                 ]);
 
@@ -123,6 +125,7 @@ class UsersController extends Controller
                 'last_name_1'  => $data['last_name_1'],
                 'last_name_2'  => $data['last_name_2'] ?? null,
                 'phone_number' => $data['phone_number'] ?? null,
+                'birthdate'    => $data['birthdate'],
                 'status'       => 'pending',
             ]);
 
@@ -146,6 +149,7 @@ class UsersController extends Controller
             'status'      => 'sometimes|in:active,inactive',
             'roleId'      => 'sometimes|exists:enso_roles,name',
             'phone_number'=> 'sometimes|nullable|string|max:20',
+            'birthdate'   => 'sometimes|nullable|date|before:today',
             'location'    => 'sometimes|nullable|string|max:100',
             'groups'               => 'sometimes|array',
             'groups.*.id'          => 'exists:enso_groups,id',
@@ -168,9 +172,10 @@ class UsersController extends Controller
 
             // Campos básicos
             $fields = array_filter([
-                'name'  => $data['name']     ?? null,
-                'email' => $data['email']    ?? null,
-                'phone_number'   => $data['phone_number']      ?? null,
+                'name'         => $data['name']         ?? null,
+                'email'        => $data['email']        ?? null,
+                'phone_number' => $data['phone_number'] ?? null,
+                'birthdate'    => $data['birthdate']    ?? null,
             ], fn ($v) => $v !== null);
 
             // location puede no existir como columna; lo intentamos de forma segura

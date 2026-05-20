@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Concerns;
 
 use App\Models\EnsoFile;
 use App\Models\EnsoGameSession;
+use App\Models\EnsoInsight;
 use App\Models\EnsoSopTracking;
 use App\Models\EnsoUser;
 
@@ -45,6 +46,21 @@ trait LoadsStudentReport
             ->toArray();
     }
 
+    protected function reportInsights(string $studentId): array
+    {
+        return EnsoInsight::where('student_id', $studentId)
+            // ->where('type', 'global')
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(fn($i) => [
+                'id'      => (string) $i->id,
+                'content' => $i->content ?? '',
+                'date'    => $i->created_at?->toDateString() ?? '',
+                'type'    => $i->type ?? 'global',
+            ])
+            ->toArray();
+    }
+
     protected function reportGameSessions(string $studentId): array
     {
         return EnsoGameSession::with(['collectionGame.game', 'collectionGame.collection'])
@@ -55,7 +71,7 @@ trait LoadsStudentReport
                 'id'         => (string) $s->id,
                 'game'       => $s->collectionGame?->game?->name ?? '—',
                 'collection' => $s->collectionGame?->collection?->name ?? '—',
-                'time'       => (int) ($s->data['duration'] ?? 0),
+                'time'       => (int) round(($s->data['duration'] ?? 0) / 1000),
                 'errors'     => (int) ($s->data['numErrors'] ?? 0),
                 'date'       => $s->played_at?->format('d/m/Y H:i') ?? '—',
                 'is_valid'   => (bool) $s->is_valid,

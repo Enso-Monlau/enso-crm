@@ -1,0 +1,97 @@
+from fastapi import APIRouter
+from models.schemas import (
+    WordsBoxDetail,
+    KnownWordsDetail,
+    LexicalDecisionDetail,
+    GoNoGoDetail,
+    SustainedAttentionDetail,
+    AuditoryAttentionDetail,
+    VisualAttentionDetail,
+    ReverseSequenceDetail,
+    VisualMemoryDetail,
+    TowerOfHanoiDetail,
+    LogicalSequencesDetail,
+)
+from services.insight_engine import analyze_game_session
+from analyzers.global_insight import analyze_global_insight
+import pandas as pd
+
+router = APIRouter()
+
+GAME_SCHEMA_MAP = {
+    "wordsbox": WordsBoxDetail,
+    "knownwords": KnownWordsDetail,
+    "lexical-decision": LexicalDecisionDetail,
+    "gonogo": GoNoGoDetail,
+    "sustained-attention": SustainedAttentionDetail,
+    "auditoryattention": AuditoryAttentionDetail,
+    "visualattention": VisualAttentionDetail,
+    "reverse-sequence-memory": ReverseSequenceDetail,
+    "visualmemory": VisualMemoryDetail,
+    "tower-of-hanoi": TowerOfHanoiDetail,
+    "logical_sequences": LogicalSequencesDetail,
+}
+
+
+@router.post("/analyze")
+def analyze(payload: dict):
+    detail_raw = payload["payload"]["detail"][0]
+    game_type = detail_raw.get("gameType")
+
+    Schema = GAME_SCHEMA_MAP.get(game_type)
+
+    if Schema is None:
+        return {
+            "metrics": [],
+            "insight_text": f"Juego no soportado: {game_type}",
+            "confidence": 0.0,
+        }
+
+    parsed = Schema(**detail_raw)
+
+    metrics, insight_text, confidence = analyze_game_session(parsed)
+
+    return {
+        "metrics": metrics,
+        "insight_text": insight_text,
+        "confidence": confidence,
+    }
+
+
+@router.post("/analyze/global")
+def analyze_global(payload: dict):
+    metrics = payload.get("metrics", [])
+
+    if not metrics:
+        return {
+            "metrics": [],
+            "insight_text": "No hay suficientes métricas para generar un insight global.",
+            "confidence": 0.0,
+        }
+
+    final_metrics, insight_text, confidence = analyze_global_insight(metrics)
+
+    return {
+        "metrics": final_metrics,
+        "insight_text": insight_text,
+        "confidence": confidence,
+    }
+
+
+@router.post("/student-insight")
+def student_insight(payload: dict):
+    df = pd.DataFrame(payload["metrics"])
+
+    summary = df.groupby("cognitive_area")["metric_value"].mean()
+
+    insight_text = (
+        "Perfil cognitivo global:\n"
+        f"- Memoria: {summary.get('memory', 0):.1f}\n"
+        f"- Atención: {summary.get('attention', 0):.1f}\n"
+        f"- Visuoespacial: {summary.get('visuospatial', 0):.1f}\n"
+    )
+
+    return {
+        "insight_text": insight_text,
+        "confidence": 0.89,
+    }

@@ -25,6 +25,7 @@ class StudentReportController extends Controller
             'student'      => $this->reportStudentData($studentId),
             'trackings'    => $this->reportTrackings($studentId),
             'gameSessions' => $this->reportGameSessions($studentId),
+            'insights'     => $this->reportInsights($studentId),
             'canEdit'      => true,
             'backUrl'      => '/sop/cases/students',
         ]);

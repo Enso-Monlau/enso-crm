@@ -1,0 +1,337 @@
+from pydantic import BaseModel
+from typing import List, Literal, Union, Optional, Any
+
+# ---------- WordsBox ----------
+class WordsBoxTrial(BaseModel):
+    ronda: int
+    categoria: str
+    seleccionadas: List[str]
+    correctas: List[str]
+    correcto: bool
+    timeout: bool
+
+
+class WordsBoxDetail(BaseModel):
+    gameType: Literal["wordsbox"]
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float
+    averageResponseTime: float
+    detailedResults: List[WordsBoxTrial]
+
+
+# ---------- KnownWords ----------
+class KnownWordsTrial(BaseModel):
+    id: Optional[int] = None
+    text: str
+    isReal: bool
+    userAccepted: bool
+    correct: bool
+    responseTime: Optional[float] = None
+
+
+class KnownWordsDetail(BaseModel):
+    gameType: Literal["knownwords"]
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float
+    detailedResults: List[KnownWordsTrial]
+
+
+# ---------- LexicalDecision ----------
+class LexicalDecisionTrial(BaseModel):
+    trialNumber: int
+    word: str
+    wordType: Literal["real", "pseudo"]
+    frequency: Literal["high", "low"]
+    length: int
+    response: Optional[Literal["real", "pseudo"]] = None
+    correct: bool
+    responseTime: float
+    timeout: bool
+
+
+class LexicalDecisionDetail(BaseModel):
+    gameType: Literal["lexical-decision"]
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float
+    averageResponseTime: float
+    realWordAccuracy: float
+    pseudoWordAccuracy: float
+    highFreqAvgRT: float
+    lowFreqAvgRT: float
+    highFreqErrors: int
+    lowFreqErrors: int
+    rtDelta: float
+    timeouts: int
+    detailedResults: List[LexicalDecisionTrial]
+
+
+# ---------- PhonologicAwarness ----------
+
+
+# ---------- GoNoGo ----------
+class GoNoGoTrial(BaseModel):
+    trialNumber: int
+    type: str
+    stimulusType: Literal["GO", "NOGO"]
+    responseTime: Optional[float] = None
+    correct: bool
+    errorType: Optional[str] = None
+    timestamp: int
+
+
+class GoNoGoDetail(BaseModel):
+    gameType: Literal["gonogo"]
+    totalTrials: int
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float
+    commissionErrors: int
+    omissionErrors: int
+    commissionRate: float
+    omissionRate: float
+    goAccuracy: float
+    nogoAccuracy: float
+    averageResponseTime: float
+    fastestResponse: float
+    slowestResponse: float
+    responseVariability: float
+    impulsivityIndex: Literal["high", "normal"]
+    detailedResults: List[GoNoGoTrial]
+
+
+# ---------- SustainedAttention ----------
+class SustainedAttentionTrial(BaseModel):
+    trialNumber: int
+    stimulus: str
+    response: Optional[Literal["press"]] = None
+    correct: bool
+    responseTime: Optional[float] = None
+    timestamp: int
+    block: int
+
+
+class SustainedAttentionBlockStat(BaseModel):
+    block: int
+    hits: int
+    omissions: int
+    commissions: int
+    averageResponseTime: float
+
+
+class SustainedAttentionDetail(BaseModel):
+    gameType: Literal["sustained-attention"]
+    totalAnswers: int
+    correctAnswers: int
+    incorrectAnswers: int
+    accuracy: float
+    averageResponseTime: float
+    fastestResponse: float
+    slowestResponse: float
+    omissionErrors: int
+    commissionErrors: int
+    omissionRate: float
+    commissionRate: float
+    responseVariability: float
+    blockStats: List[SustainedAttentionBlockStat]
+    detailedResults: List[SustainedAttentionTrial]
+
+
+# ---------- StopSignal ----------
+class StopSignalTrial(BaseModel):
+    trialNumber: int
+    trialType: Literal["go", "stop"]
+    responded: bool
+    responseTimeMs: Optional[float] = None
+    ssd: Optional[float] = None
+    inhibited: bool
+    correct: bool
+    timestamp: int
+
+
+class StopSignalDetail(BaseModel):
+    gameType: Literal["stopsignal"]
+    totalTrials: int
+    totalAnswers: int
+    goTrials: int
+    stopTrials: int
+    correctAnswers: int
+    accuracy: float
+    goAccuracy: float
+    inhibitionRate: float
+    failedStops: int
+    omissions: int
+    meanGoRT: float
+    finalSSD: float
+    ssrt: float
+    impulsivityIndex: Literal["high", "normal"]
+    detailedResults: List[StopSignalTrial]
+
+
+# ---------- AuditoryAttention ----------
+class AuditoryAttentionTrial(BaseModel):
+    ronda: int
+    palabra: str
+    esObjetivo: bool
+    respondio: bool
+    tiempoReaccion: Optional[float] = None
+    omision: bool
+    comision: bool
+    correcto: bool
+    conRuido: bool
+
+
+class AuditoryAttentionDetail(BaseModel):
+    gameType: Literal["auditoryattention"]
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float
+    averageResponseTime: float
+    omisiones: int
+    comisiones: int
+    erroresConRuido: int
+    erroresSinRuido: int
+    patronRuido: Any
+    detailedResults: List[AuditoryAttentionTrial]
+
+
+# ---------- VisualAttention ----------
+class VisualAttentionTrial(BaseModel):
+    ronda: int
+    isTarget: bool
+    respondio: bool
+    tiempoReaccion: Optional[float] = None
+    omision: bool
+    comision: bool
+    correcto: bool
+
+
+class VisualAttentionDetail(BaseModel):
+    gameType: Literal["visualattention"]
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float
+    averageResponseTime: float
+    omisiones: int
+    comisiones: int
+    fatigaAtencional: float
+    detailedResults: List[VisualAttentionTrial]
+
+
+# ---------- ReverseSequence ----------
+class ReverseSequenceTrial(BaseModel):
+    trialNumber: int
+    stimulus: str
+    response: str
+    correct: bool
+    responseTime: float
+    type: Literal["positions"]
+    round: int
+    errorType: Optional[str] = None
+    maxLengthAchieved: int
+    orderErrors: int
+    sequenceType: Literal["positions"]
+
+
+class ReverseSequenceDetail(BaseModel):
+    gameType: Literal["reverse-sequence-memory"]
+    totalAnswers: int
+    correctAnswers: int
+    incorrectAnswers: int
+    accuracy: float
+    averageResponseTime: float
+    fastestResponse: float
+    slowestResponse: float
+    detailedResults: List[ReverseSequenceTrial]
+
+
+# ---------- VisualMemory ----------
+class VisualMemoryTrial(BaseModel):
+    round: int
+    symbolCount: int
+    askedSymbol: str
+    correctCell: int
+    chosenCell: int
+    correct: bool
+    spatialError: bool
+    responseTimeMs: float
+
+
+class VisualMemoryDetail(BaseModel):
+    gameType: Literal["visualmemory"]
+    totalAnswers: int
+    totalRounds: int
+    correctAnswers: int
+    accuracy: float
+    averageResponseTime: float
+    spatialErrors: int
+    maxCapacity: int
+    stabilityScore: float
+    detailedResults: List[VisualMemoryTrial]
+
+
+# ---------- TowerOfHanoi ----------
+class TowerOfHanoiMove(BaseModel):
+    trialNumber: int
+    response: str
+    correct: bool
+    responseTime: float
+    timestamp: int
+
+
+class TowerOfHanoiDetail(BaseModel):
+    gameType: Literal["tower-of-hanoi"]
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float
+    averageResponseTime: float
+    extraMoves: int
+    retries: int
+    minMoves: int
+    efficiency: float
+    strategy: str
+    completed: bool
+    detailedResults: List[TowerOfHanoiMove]
+
+
+# ---------- LogicalSequences ----------
+class LogicalSequencesTrial(BaseModel):
+    trialNumber: int
+    stimulus: Any
+    response: Any
+    correct: bool
+    responseTime: float
+    attempts: Optional[int] = None
+    abandoned: Optional[bool] = None
+
+
+class LogicalSequencesDetail(BaseModel):
+    gameType: Literal["logical_sequences"]
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float
+    averageResponseTime: float
+    simpleRuleErrors: int
+    doubleRuleErrors: int
+    averageAttemptsPerRound: float
+    abandonCount: int
+    detailedResults: List[LogicalSequencesTrial]
+
+
+# ---------- Unión de todos los juegos soportados ----------
+AnyGameDetailSchema = Union[
+    WordsBoxDetail,
+    KnownWordsDetail,
+    GoNoGoDetail,
+    LexicalDecisionDetail,
+    SustainedAttentionDetail,
+    StopSignalDetail,
+    AuditoryAttentionDetail,
+    VisualAttentionDetail,
+    ReverseSequenceDetail,
+    VisualMemoryDetail,
+    TowerOfHanoiDetail,
+    LogicalSequencesDetail,
+]

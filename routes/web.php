@@ -124,15 +124,6 @@ Route::prefix('/admin')->name('admin.')->middleware(['auth', 'role:admin', 'slug
         Route::delete('/{id}', [RolesController::class, 'destroySlug'])->name('destroy');
     });
 
-    Route::prefix('/users/{id}/report')->name('users.report.')->middleware('slug:users.manage')->group(function () {
-        Route::get('/',                           [AdminStudentReportController::class, 'show'])->name('show');
-        Route::get('/trackings/create',           [AdminStudentReportController::class, 'createTracking'])->name('trackings.create');
-        Route::post('/trackings',                 [AdminStudentReportController::class, 'storeTracking'])->name('trackings.store');
-        Route::put('/trackings/{trackingId}',                      [AdminStudentReportController::class, 'updateTracking'])->name('trackings.update');
-        Route::delete('/trackings/{trackingId}',                   [AdminStudentReportController::class, 'destroyTracking'])->name('trackings.destroy');
-        Route::delete('/trackings/{trackingId}/files/{fileId}',    [AdminStudentReportController::class, 'destroyFile'])->name('trackings.files.destroy');
-    });
-
     Route::prefix('/groups')->name('groups.')->middleware('slug:users.manage')->group(function () {
         Route::get('/',          [AdminGroupsController::class, 'index']  )->name('index');
         Route::get('/create',    [AdminGroupsController::class, 'create'] )->name('create');
@@ -281,6 +272,7 @@ Route::prefix('/api')->name('api.')->middleware(['auth'])->group(function () {
     Route::post('/students/{id}/tracking',         [ApiStudentsController::class, 'storeTracking'])->name('students.tracking.store');
     Route::get('/students/{id}/collections',       [ApiStudentsController::class, 'collections'])->name('students.collections');
     Route::put('/students/{id}/collections',       [ApiStudentsController::class, 'updateCollections'])->name('students.collections.update');
+    Route::post('/students/{id}/analyze-insight',  [ApiStudentsController::class, 'analyzeInsight'])->name('students.analyze-insight');
 
     // Resultado de juego (JSON — usado por Play.tsx en modo componente React)
     Route::post('/games/{collectionGameId}/result', [ApiGamesController::class, 'result'])->name('games.result');
