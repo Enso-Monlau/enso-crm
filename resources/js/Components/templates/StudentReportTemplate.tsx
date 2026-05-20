@@ -13,6 +13,9 @@ import {
     ArrowLeft,
     Paperclip,
     X,
+    Lock,
+    LockOpen,
+    User,
 } from "lucide-react";
 import MainLayout from "@/Layouts/MainLayout";
 import { Head } from "@inertiajs/react";
@@ -37,6 +40,9 @@ export interface TrackingEntry {
     date: string;
     notes: string;
     files: TrackingFile[];
+    authorName: string;
+    isPrivate: boolean;
+    canEdit: boolean;
 }
 
 export interface InsightEntry {
@@ -69,6 +75,7 @@ export interface StudentReportTemplateProps {
     insights: InsightEntry[];
     gameSessions: GameSession[];
     canEdit: boolean;
+    canManageTrackings: boolean;
     backUrl: string;
     baseUrl: string;
 }
@@ -90,6 +97,7 @@ export default function StudentReportTemplate({
     insights,
     gameSessions,
     canEdit,
+    canManageTrackings,
     backUrl,
     baseUrl,
 }: StudentReportTemplateProps) {
@@ -100,6 +108,7 @@ export default function StudentReportTemplate({
     const [editOpen, setEditOpen] = useState(false);
     const [editTarget, setEditTarget] = useState<TrackingEntry | null>(null);
     const [editNotes, setEditNotes] = useState("");
+    const [editIsPrivate, setEditIsPrivate] = useState(true);
     const [editFile, setEditFile] = useState<File | null>(null);
     const [pendingDeleteIds, setPendingDeleteIds] = useState<string[]>([]);
     const editFileRef = useRef<HTMLInputElement>(null);
@@ -122,6 +131,7 @@ export default function StudentReportTemplate({
     const openEdit = (t: TrackingEntry) => {
         setEditTarget({ ...t, files: [...t.files] });
         setEditNotes(t.notes);
+        setEditIsPrivate(t.isPrivate);
         setEditFile(null);
         setPendingDeleteIds([]);
         if (editFileRef.current) editFileRef.current.value = "";
@@ -149,7 +159,7 @@ export default function StudentReportTemplate({
     const handleSaveEdit = () => {
         if (!editTarget || !editNotes.trim()) return;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const payload: any = { notes: editNotes };
+        const payload: any = { notes: editNotes, is_private: editIsPrivate };
         if (editFile) payload.file = editFile;
         if (pendingDeleteIds.length > 0)
             payload.remove_file_ids = JSON.stringify(pendingDeleteIds);
@@ -185,7 +195,7 @@ export default function StudentReportTemplate({
                 return;
             }
             setInsightMessage('Insight generado correctamente.');
-            router.reload({ only: ['insights'], preserveScroll: true });
+            router.reload({ only: ['insights'] });
         } catch {
             setInsightMessage('Error al generar el insight.');
         }
@@ -214,7 +224,6 @@ export default function StudentReportTemplate({
                 </div>
             )}
 
-            {/* Aplicado outline en vez de borde/sombra según estilo Soft UI */}
             <Card
                 noPadding
                 className="overflow-hidden outline-1 -outline-offset-1 outline-border-line"
@@ -231,16 +240,12 @@ export default function StudentReportTemplate({
                 {/* ── Tab Trackings ── */}
                 {activeTab === "trackings" && (
                     <div className="flex flex-col w-full min-w-0">
-                        {canEdit && (
+                        {canManageTrackings && (
                             <div className="flex items-center gap-3 px-6 py-4 border-b border-border-line bg-bg-app">
                                 <Button
                                     icon={<Plus size={16} />}
                                     iconPosition="left"
-                                    onClick={() =>
-                                        router.get(
-                                            `${baseUrl}/trackings/create`,
-                                        )
-                                    }
+                                    onClick={() => router.get(`${baseUrl}/trackings/create`)}
                                 >
                                     Añadir
                                 </Button>
@@ -250,41 +255,23 @@ export default function StudentReportTemplate({
                         <div className="divide-y divide-border-line w-full">
                             {trackings.length === 0 ? (
                                 <div className="py-16 flex flex-col items-center gap-2 text-text-muted">
-                                    <AlertTriangle
-                                        size={28}
-                                        className="opacity-40"
-                                    />
-                                    <p className="text-sm italic">
-                                        Sin seguimientos registrados
-                                    </p>
+                                    <AlertTriangle size={28} className="opacity-40" />
+                                    <p className="text-sm italic">Sin seguimientos registrados</p>
                                 </div>
                             ) : (
                                 trackings.map((t) => {
                                     const isOpen = expanded.has(t.id);
                                     return (
-                                        <div
-                                            key={t.id}
-                                            className="bg-bg-card w-full"
-                                        >
-                                            {/* Cabecera del acordeón protegida con justify-between */}
+                                        <div key={t.id} className="bg-bg-card w-full">
+                                            {/* Cabecera del acordeón */}
                                             <div
                                                 className="flex items-center justify-between gap-4 px-6 py-4 cursor-pointer select-none hover:bg-bg-app transition-colors w-full"
-                                                onClick={() =>
-                                                    toggleExpand(t.id)
-                                                }
+                                                onClick={() => toggleExpand(t.id)}
                                             >
-                                                {/* Bloque Izquierdo: Chevron, Fecha y Texto truncado */}
+                                                {/* Izquierda: chevron + fecha + preview */}
                                                 <div className="flex items-center gap-3 flex-1 min-w-0">
                                                     <span className="text-text-muted shrink-0">
-                                                        {isOpen ? (
-                                                            <ChevronDown
-                                                                size={16}
-                                                            />
-                                                        ) : (
-                                                            <ChevronRight
-                                                                size={16}
-                                                            />
-                                                        )}
+                                                        {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                                                     </span>
                                                     <span className="text-sm font-semibold text-text-main font-sans w-28 shrink-0">
                                                         {t.date}
@@ -296,33 +283,54 @@ export default function StudentReportTemplate({
                                                     )}
                                                 </div>
 
-                                                {/* Bloque Derecho: Botones fijos (No se empujarán fuera) */}
-                                                {canEdit && (
-                                                    <div
-                                                        className="flex items-center gap-1 shrink-0"
-                                                        onClick={(e) =>
-                                                            e.stopPropagation()
-                                                        }
+                                                {/* Derecha: autor + candado + editar */}
+                                                <div
+                                                    className="flex items-center gap-2 shrink-0"
+                                                    onClick={(e) => e.stopPropagation()}
+                                                >
+                                                    {/* Autor */}
+                                                    <div className="hidden sm:flex items-center gap-1.5 text-xs text-text-muted font-sans">
+                                                        <User size={12} className="shrink-0" />
+                                                        <span className="max-w-30 truncate">{t.authorName}</span>
+                                                    </div>
+
+                                                    {/* Candado */}
+                                                    <span
+                                                        title={t.isPrivate ? 'Privado' : 'Visible para el equipo'}
+                                                        className={`shrink-0 ${t.isPrivate ? 'text-text-muted' : 'text-brand-primary'}`}
                                                     >
+                                                        {t.isPrivate ? <Lock size={13} /> : <LockOpen size={13} />}
+                                                    </span>
+
+                                                    {/* Editar (solo autor) */}
+                                                    {t.canEdit && (
                                                         <Button
                                                             variant="icon-only"
-                                                            icon={
-                                                                <Pencil
-                                                                    size={15}
-                                                                />
-                                                            }
+                                                            icon={<Pencil size={15} />}
                                                             aria-label="Editar"
-                                                            onClick={() =>
-                                                                openEdit(t)
-                                                            }
+                                                            onClick={() => openEdit(t)}
                                                         />
-                                                    </div>
-                                                )}
+                                                    )}
+                                                </div>
                                             </div>
 
                                             {/* Contenido expandido */}
                                             {isOpen && (
                                                 <div className="px-6 pb-5 pt-4 bg-bg-app border-t border-border-line">
+                                                    {/* Meta: autor + privacidad */}
+                                                    <div className="flex items-center gap-3 mb-3 text-xs text-text-muted font-sans">
+                                                        <span className="flex items-center gap-1">
+                                                            <User size={11} />
+                                                            {t.authorName}
+                                                        </span>
+                                                        <span className="flex items-center gap-1">
+                                                            {t.isPrivate
+                                                                ? <><Lock size={11} /> Privado</>
+                                                                : <><LockOpen size={11} /> Visible para el equipo</>
+                                                            }
+                                                        </span>
+                                                    </div>
+
                                                     <div className="px-4 py-3 mb-4 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line">
                                                         <p className="text-sm text-text-body leading-relaxed whitespace-pre-wrap wrap-break-word font-sans">
                                                             {t.notes}
@@ -331,51 +339,29 @@ export default function StudentReportTemplate({
                                                     {t.files.length > 0 && (
                                                         <div className="flex flex-col gap-2">
                                                             <span className="text-xs font-semibold text-text-muted uppercase tracking-wider">
-                                                                Archivos
-                                                                adjuntos
+                                                                Archivos adjuntos
                                                             </span>
-                                                            {t.files.map(
-                                                                (f) => (
-                                                                    <div
-                                                                        key={
-                                                                            f.id
-                                                                        }
-                                                                        className="flex items-center justify-between px-4 py-3 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line"
-                                                                    >
-                                                                        <div className="flex items-center gap-3 min-w-0">
-                                                                            <span className="text-lg shrink-0">
-                                                                                <FileText
-                                                                                    size={
-                                                                                        16
-                                                                                    }
-                                                                                />
-                                                                            </span>
-                                                                            <span className="text-sm font-medium text-text-main truncate">
-                                                                                {
-                                                                                    f.name
-                                                                                }
-                                                                            </span>
-                                                                        </div>
-                                                                        <Button
-                                                                            variant="icon-only"
-                                                                            icon={
-                                                                                <Download
-                                                                                    size={
-                                                                                        15
-                                                                                    }
-                                                                                />
-                                                                            }
-                                                                            aria-label="Descargar"
-                                                                            onClick={() =>
-                                                                                window.open(
-                                                                                    f.url,
-                                                                                    "_blank",
-                                                                                )
-                                                                            }
-                                                                        />
+                                                            {t.files.map((f) => (
+                                                                <div
+                                                                    key={f.id}
+                                                                    className="flex items-center justify-between px-4 py-3 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line"
+                                                                >
+                                                                    <div className="flex items-center gap-3 min-w-0">
+                                                                        <span className="text-lg shrink-0">
+                                                                            <FileText size={16} />
+                                                                        </span>
+                                                                        <span className="text-sm font-medium text-text-main truncate">
+                                                                            {f.name}
+                                                                        </span>
                                                                     </div>
-                                                                ),
-                                                            )}
+                                                                    <Button
+                                                                        variant="icon-only"
+                                                                        icon={<Download size={15} />}
+                                                                        aria-label="Descargar"
+                                                                        onClick={() => window.open(f.url, "_blank")}
+                                                                    />
+                                                                </div>
+                                                            ))}
                                                         </div>
                                                     )}
                                                 </div>
@@ -415,18 +401,12 @@ export default function StudentReportTemplate({
                         <div className="divide-y divide-border-line w-full">
                             {insights.length === 0 ? (
                                 <div className="py-16 flex flex-col items-center gap-2 text-text-muted">
-                                    <AlertTriangle
-                                        size={28}
-                                        className="opacity-40"
-                                    />
-                                    <p className="text-sm italic">
-                                        Sin insights registrados
-                                    </p>
+                                    <AlertTriangle size={28} className="opacity-40" />
+                                    <p className="text-sm italic">Sin insights registrados</p>
                                 </div>
                             ) : (
                                 insights.map((i) => {
                                     const isOpen = expanded.has(i.id);
-
                                     return (
                                         <div key={i.id} className="bg-bg-card w-full">
                                             <div
@@ -435,17 +415,11 @@ export default function StudentReportTemplate({
                                             >
                                                 <div className="flex items-center gap-3 flex-1 min-w-0">
                                                     <span className="text-text-muted shrink-0">
-                                                        {isOpen ? (
-                                                            <ChevronDown size={16} />
-                                                        ) : (
-                                                            <ChevronRight size={16} />
-                                                        )}
+                                                        {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                                                     </span>
-
                                                     <span className="text-sm font-semibold text-text-main font-sans shrink-0">
                                                         {i.date}
                                                     </span>
-
                                                     {i.type && (
                                                         <span className={`shrink-0 text-xs font-semibold px-2 py-0.5 rounded-full font-sans ${
                                                             i.type === 'cognitive'
@@ -455,7 +429,6 @@ export default function StudentReportTemplate({
                                                             {i.type === 'cognitive' ? 'Cognitivo' : 'Global'}
                                                         </span>
                                                     )}
-
                                                     {!isOpen && (
                                                         <p className="flex-1 min-w-0 text-sm text-text-body font-sans truncate">
                                                             {i.content}
@@ -463,7 +436,6 @@ export default function StudentReportTemplate({
                                                     )}
                                                 </div>
                                             </div>
-
                                             {isOpen && (
                                                 <div className="px-6 pb-5 pt-4 bg-bg-app border-t border-border-line">
                                                     <div className="px-4 py-3 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line">
@@ -484,71 +456,38 @@ export default function StudentReportTemplate({
                 {/* ── Tab Sesiones de Juego ── */}
                 {activeTab === "sessions" && (
                     <div className="overflow-x-auto w-full">
-                        {/* FIX: min-w-full asegura que ocupe todo el ancho */}
                         <table className="min-w-full text-sm whitespace-nowrap">
                             <thead>
                                 <tr className="border-b border-border-line bg-bg-app">
-                                    <th className="text-left px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">
-                                        Juego
-                                    </th>
-                                    <th className="text-left px-4 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider w-full">
-                                        Colección
-                                    </th>
-                                    <th className="text-center px-4 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">
-                                        Tiempo
-                                    </th>
-                                    <th className="text-center px-4 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">
-                                        Errores
-                                    </th>
-                                    <th className="text-left px-4 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">
-                                        Fecha
-                                    </th>
-                                    <th className="text-center px-4 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">
-                                        Válida
-                                    </th>
+                                    <th className="text-left px-6 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Juego</th>
+                                    <th className="text-left px-4 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider w-full">Colección</th>
+                                    <th className="text-center px-4 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Tiempo</th>
+                                    <th className="text-center px-4 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Errores</th>
+                                    <th className="text-left px-4 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Fecha</th>
+                                    <th className="text-center px-4 py-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Válida</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border-line bg-bg-card">
                                 {gameSessions.length === 0 ? (
                                     <tr>
-                                        <td
-                                            colSpan={6}
-                                            className="py-16 text-center text-text-muted text-sm italic"
-                                        >
+                                        <td colSpan={6} className="py-16 text-center text-text-muted text-sm italic">
                                             Sin sesiones de juego registradas
                                         </td>
                                     </tr>
                                 ) : (
                                     gameSessions.map((s) => (
-                                        <tr
-                                            key={s.id}
-                                            className="hover:bg-bg-app transition-colors"
-                                        >
-                                            <td className="px-6 py-3 font-medium text-text-main">
-                                                {s.game}
-                                            </td>
-                                            {/* La columna colección puede truncarse si es muy larga, ocupará el resto del ancho */}
-                                            <td className="px-4 py-3 text-text-body whitespace-normal break-words min-w-[200px]">
-                                                {s.collection}
-                                            </td>
-                                            <td className="px-4 py-3 text-center text-text-body">
-                                                {formatTime(s.time)}
-                                            </td>
-                                            <td className="px-4 py-3 text-center text-text-body">
-                                                {s.errors}
-                                            </td>
-                                            <td className="px-4 py-3 text-text-muted">
-                                                {s.date}
-                                            </td>
+                                        <tr key={s.id} className="hover:bg-bg-app transition-colors">
+                                            <td className="px-6 py-3 font-medium text-text-main">{s.game}</td>
+                                            <td className="px-4 py-3 text-text-body whitespace-normal break-words min-w-[200px]">{s.collection}</td>
+                                            <td className="px-4 py-3 text-center text-text-body">{formatTime(s.time)}</td>
+                                            <td className="px-4 py-3 text-center text-text-body">{s.errors}</td>
+                                            <td className="px-4 py-3 text-text-muted">{s.date}</td>
                                             <td className="px-4 py-3 text-center">
                                                 <input
                                                     type="checkbox"
                                                     checked={s.is_valid}
                                                     disabled={!canEdit}
-                                                    onChange={() =>
-                                                        canEdit &&
-                                                        handleToggleValidity(s)
-                                                    }
+                                                    onChange={() => canEdit && handleToggleValidity(s)}
                                                     className="w-4 h-4 accent-brand-primary cursor-pointer disabled:cursor-default disabled:opacity-60"
                                                 />
                                             </td>
@@ -575,46 +514,32 @@ export default function StudentReportTemplate({
                                 variant="danger-icon"
                                 icon={<Trash2 size={15} />}
                                 aria-label="Eliminar"
-                                onClick={() => handleDelete(editTarget?.id)}
+                                onClick={() => handleDelete(editTarget.id)}
                             />
                         )}
                         <div className="flex gap-2">
-                        <Button
-                            variant="ghost"
-                            onClick={() => setEditOpen(false)}
-                        >
-                            Cancelar
-                        </Button>
-                        <Button
-                            onClick={handleSaveEdit}
-                            disabled={!editNotes.trim()}
-                        >
-                            Guardar cambios
-                        </Button>
+                            <Button variant="ghost" onClick={() => setEditOpen(false)}>
+                                Cancelar
+                            </Button>
+                            <Button onClick={handleSaveEdit} disabled={!editNotes.trim()}>
+                                Guardar cambios
+                            </Button>
                         </div>
-                        
                     </div>
                 }
             >
                 <div className="flex flex-col gap-6">
                     <div className="flex flex-col gap-3">
                         <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line">
-                            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">
-                                Alumno
-                            </span>
-                            <span className="text-sm font-semibold text-text-main font-sans truncate">
-                                {student.name}
-                            </span>
+                            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">Alumno</span>
+                            <span className="text-sm font-semibold text-text-main font-sans truncate">{student.name}</span>
                         </div>
                         <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line">
-                            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">
-                                Fecha
-                            </span>
-                            <span className="text-sm font-semibold text-text-main font-sans">
-                                {editTarget?.date}
-                            </span>
+                            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">Fecha</span>
+                            <span className="text-sm font-semibold text-text-main font-sans">{editTarget?.date}</span>
                         </div>
                     </div>
+
                     <TextArea
                         label="Observaciones"
                         rows={6}
@@ -623,6 +548,27 @@ export default function StudentReportTemplate({
                         placeholder="Escribe las observaciones..."
                     />
 
+                    {/* Toggle de visibilidad */}
+                    <div className="flex flex-col gap-2">
+                        <span className="text-sm font-medium text-text-body font-sans">Visibilidad</span>
+                        <button
+                            type="button"
+                            onClick={() => setEditIsPrivate(!editIsPrivate)}
+                            className={`self-start flex items-center gap-2.5 px-3 py-2 rounded-lg border transition-all duration-200 ${
+                                editIsPrivate
+                                    ? 'border-border-line bg-bg-app text-text-muted hover:border-text-muted'
+                                    : 'border-brand-primary bg-brand-surface text-brand-primary'
+                            }`}
+                        >
+                            <span className={`transition-transform duration-300 ${editIsPrivate ? 'rotate-0' : 'rotate-12'}`}>
+                                {editIsPrivate ? <Lock size={15} /> : <LockOpen size={15} />}
+                            </span>
+                            <span className="text-sm font-medium font-sans leading-none">
+                                {editIsPrivate ? 'Privado' : 'Visible para el equipo'}
+                            </span>
+                        </button>
+                    </div>
+
                     {/* Archivos adjuntos existentes */}
                     {editTarget && editTarget.files.length > 0 && (
                         <div className="flex flex-col gap-2">
@@ -630,21 +576,15 @@ export default function StudentReportTemplate({
                                 Archivos adjuntos
                             </span>
                             {editTarget.files.map((f) => {
-                                const markedForDeletion =
-                                    pendingDeleteIds.includes(f.id);
+                                const markedForDeletion = pendingDeleteIds.includes(f.id);
                                 return (
                                     <div
                                         key={f.id}
                                         className={`flex items-center justify-between px-4 py-3 bg-bg-card rounded-lg outline-1 -outline-offset-1 transition-opacity ${markedForDeletion ? "opacity-40 outline-state-error" : "outline-border-line"}`}
                                     >
                                         <div className="flex items-center gap-3 min-w-0">
-                                            <FileText
-                                                size={16}
-                                                className="text-text-muted shrink-0"
-                                            />
-                                            <span
-                                                className={`text-sm font-medium text-text-main truncate ${markedForDeletion ? "line-through" : ""}`}
-                                            >
+                                            <FileText size={16} className="text-text-muted shrink-0" />
+                                            <span className={`text-sm font-medium text-text-main truncate ${markedForDeletion ? "line-through" : ""}`}>
                                                 {f.name}
                                             </span>
                                         </div>
@@ -652,44 +592,19 @@ export default function StudentReportTemplate({
                                             {!markedForDeletion && (
                                                 <Button
                                                     variant="icon-only"
-                                                    icon={
-                                                        <Download size={15} />
-                                                    }
+                                                    icon={<Download size={15} />}
                                                     aria-label="Descargar"
-                                                    onClick={() =>
-                                                        window.open(
-                                                            f.url,
-                                                            "_blank",
-                                                        )
-                                                    }
+                                                    onClick={() => window.open(f.url, "_blank")}
                                                 />
                                             )}
                                             <Button
-                                                variant={
-                                                    markedForDeletion
-                                                        ? "icon-only"
-                                                        : "danger-icon-rounded"
-                                                }
-                                                icon={
-                                                    markedForDeletion ? (
-                                                        <X size={15} />
-                                                    ) : (
-                                                        <Trash2 size={15} />
-                                                    )
-                                                }
-                                                aria-label={
-                                                    markedForDeletion
-                                                        ? "Deshacer eliminación"
-                                                        : "Marcar para eliminar"
-                                                }
+                                                variant={markedForDeletion ? "icon-only" : "danger-icon-rounded"}
+                                                icon={markedForDeletion ? <X size={15} /> : <Trash2 size={15} />}
+                                                aria-label={markedForDeletion ? "Deshacer eliminación" : "Marcar para eliminar"}
                                                 onClick={() =>
                                                     markedForDeletion
-                                                        ? unmarkFileForDeletion(
-                                                              f.id,
-                                                          )
-                                                        : markFileForDeletion(
-                                                              f.id,
-                                                          )
+                                                        ? unmarkFileForDeletion(f.id)
+                                                        : markFileForDeletion(f.id)
                                                 }
                                             />
                                         </div>
@@ -701,17 +616,11 @@ export default function StudentReportTemplate({
 
                     {/* Adjuntar nuevo PDF */}
                     <div className="flex flex-col gap-2">
-                        <span className="text-sm font-medium text-text-body font-sans">
-                            Adjuntar PDF
-                        </span>
+                        <span className="text-sm font-medium text-text-body font-sans">Adjuntar PDF</span>
                         {editFile ? (
                             <div className="flex items-center gap-3 px-4 py-3 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line">
-                                <span className="text-lg shrink-0">
-                                    <FileText size={16} />
-                                </span>
-                                <span className="flex-1 min-w-0 text-sm font-medium text-text-main truncate">
-                                    {editFile.name}
-                                </span>
+                                <FileText size={16} className="shrink-0" />
+                                <span className="flex-1 min-w-0 text-sm font-medium text-text-main truncate">{editFile.name}</span>
                                 <button
                                     type="button"
                                     onClick={clearEditFile}
@@ -722,23 +631,16 @@ export default function StudentReportTemplate({
                             </div>
                         ) : (
                             <label className="flex items-center gap-3 px-4 py-3 bg-bg-app rounded-lg outline-1 -outline-offset-1 outline-dashed outline-border-line cursor-pointer hover:bg-bg-card hover:outline-brand-primary transition-colors">
-                                <Paperclip
-                                    size={16}
-                                    className="text-text-muted shrink-0"
-                                />
-                                <span className="text-sm text-text-muted font-sans">
-                                    Seleccionar PDF (máx. 10 MB)
-                                </span>
+                                <Paperclip size={16} className="text-text-muted shrink-0" />
+                                <span className="text-sm text-text-muted font-sans">Seleccionar PDF (máx. 10 MB)</span>
                                 <input
                                     ref={editFileRef}
                                     type="file"
                                     accept="application/pdf"
                                     className="hidden"
-                                    onChange={(e) =>
-                                        setEditFile(e.target.files?.[0] ?? null)
-                                    }
+                                    onChange={(e) => setEditFile(e.target.files?.[0] ?? null)}
                                 />
-                            </label>
+            </label>
                         )}
                     </div>
                 </div>

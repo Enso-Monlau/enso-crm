@@ -22,12 +22,13 @@ class StudentReportController extends Controller
     public function show(string $studentId)
     {
         return Inertia::render('Sop/Cases/StudentReport', [
-            'student'      => $this->reportStudentData($studentId),
-            'trackings'    => $this->reportTrackings($studentId),
-            'gameSessions' => $this->reportGameSessions($studentId),
-            'insights'     => $this->reportInsights($studentId),
-            'canEdit'      => true,
-            'backUrl'      => '/sop/cases/students',
+            'student'             => $this->reportStudentData($studentId),
+            'trackings'           => $this->reportTrackings($studentId),
+            'gameSessions'        => $this->reportGameSessions($studentId),
+            'insights'            => $this->reportInsights($studentId),
+            'canEdit'             => true,
+            'canManageTrackings'  => true,
+            'backUrl'             => '/sop/cases/students',
         ]);
     }
 
@@ -41,14 +42,17 @@ class StudentReportController extends Controller
     public function storeTracking(Request $request, string $studentId)
     {
         $data = $request->validate([
-            'notes' => 'required|string|max:5000',
-            'file'  => 'nullable|file|mimes:pdf|max:10240',
+            'notes'      => 'required|string|max:5000',
+            'file'       => 'nullable|file|mimes:pdf|max:10240',
+            'is_private' => 'nullable',
         ]);
 
         $tracking = EnsoSopTracking::create([
             'student_id'    => $studentId,
+            'author_id'     => Auth::id(),
             'tracking_date' => now(),
             'notes'         => $data['notes'],
+            'is_private'    => $request->boolean('is_private', true),
         ]);
 
         if ($request->hasFile('file')) {
@@ -72,13 +76,21 @@ class StudentReportController extends Controller
     {
         $tracking = EnsoSopTracking::where('student_id', $studentId)->findOrFail($trackingId);
 
+        if ((int) $tracking->author_id !== (int) Auth::id()) {
+            abort(403, 'Solo puedes editar tus propios seguimientos.');
+        }
+
         $data = $request->validate([
             'notes'           => 'required|string|max:5000',
             'file'            => 'nullable|file|mimes:pdf|max:10240',
             'remove_file_ids' => 'nullable|string',
+            'is_private'      => 'nullable',
         ]);
 
-        $tracking->update(['notes' => $data['notes']]);
+        $tracking->update([
+            'notes'      => $data['notes'],
+            'is_private' => $request->boolean('is_private', (bool) $tracking->is_private),
+        ]);
 
         if (!empty($data['remove_file_ids'])) {
             $ids = json_decode($data['remove_file_ids'], true) ?? [];
@@ -108,6 +120,11 @@ class StudentReportController extends Controller
     public function destroyTracking(string $studentId, string $trackingId)
     {
         $tracking = EnsoSopTracking::where('student_id', $studentId)->findOrFail($trackingId);
+
+        if ((int) $tracking->author_id !== (int) Auth::id()) {
+            abort(403, 'Solo puedes eliminar tus propios seguimientos.');
+        }
+
         $tracking->delete();
 
         return redirect()->back();

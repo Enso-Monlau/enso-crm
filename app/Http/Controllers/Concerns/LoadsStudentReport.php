@@ -7,6 +7,7 @@ use App\Models\EnsoGameSession;
 use App\Models\EnsoInsight;
 use App\Models\EnsoSopTracking;
 use App\Models\EnsoUser;
+use Illuminate\Support\Facades\Auth;
 
 trait LoadsStudentReport
 {
@@ -24,15 +25,26 @@ trait LoadsStudentReport
 
     protected function reportTrackings(string $studentId): array
     {
+        $currentUserId = Auth::id();
+
         return EnsoSopTracking::where('student_id', $studentId)
             ->whereNull('deleted_at')
+            ->where(fn($q) => $q
+                ->where('is_private', false)
+                ->orWhereNull('author_id')
+                ->orWhere('author_id', $currentUserId)
+            )
+            ->with('author')
             ->orderByDesc('tracking_date')
             ->get()
             ->map(fn($t) => [
-                'id'    => (string) $t->id,
-                'date'  => $t->tracking_date?->toDateString() ?? '',
-                'notes' => $t->notes ?? '',
-                'files' => EnsoFile::where('table_name', 'enso_sop_tracking')
+                'id'         => (string) $t->id,
+                'date'       => $t->tracking_date?->toDateString() ?? '',
+                'notes'      => $t->notes ?? '',
+                'isPrivate'  => (bool) $t->is_private,
+                'authorName' => $t->author?->fullName() ?? '—',
+                'canEdit'    => $currentUserId !== null && (int) $t->author_id === (int) $currentUserId,
+                'files'      => EnsoFile::where('table_name', 'enso_sop_tracking')
                     ->where('fk_id', $t->id)
                     ->whereNull('deleted_at')
                     ->latest()
