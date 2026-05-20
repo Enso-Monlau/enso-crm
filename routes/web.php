@@ -210,9 +210,10 @@ Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher',
         Route::get('/', [TeacherGamesController::class, 'index'])->name('index');
     });
 
-    Route::get('/collections', [TeacherCollectionsController::class, 'index'])
-        ->middleware('slug:collections.view')
-        ->name('collections.index');
+    Route::prefix('/collections')->name('collections.')->middleware('slug:collections.view')->group(function () {
+        Route::get('/', [TeacherCollectionsController::class, 'index'])->name('index');
+        Route::get('/{id}/edit', [TeacherCollectionsController::class, 'edit'])->name('edit');
+    });
 });
 
 // ─── Student ──────────────────────────────────────────────────────────────────

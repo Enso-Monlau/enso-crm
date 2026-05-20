@@ -35,6 +35,7 @@ trait LoadsStudentReport
                 'files' => EnsoFile::where('table_name', 'enso_sop_tracking')
                     ->where('fk_id', $t->id)
                     ->whereNull('deleted_at')
+                    ->latest()
                     ->get()
                     ->map(fn($f) => [
                         'id'   => (string) $f->id,

@@ -19,9 +19,10 @@ class GamesController extends Controller
                     $query->where('category_id', $category);
                 })
                 ->with('category')
+                ->latest()
                 ->get(),
 
-            'categories' => EnsoGameCategory::all()->map(fn($cat) => [
+            'categories' => EnsoGameCategory::orderBy('name')->get()->map(fn($cat) => [
                 'value' => $cat->id,
                 'label' => $cat->name,
             ])->prepend(['value' => '', 'label' => 'Todas las categorías']),

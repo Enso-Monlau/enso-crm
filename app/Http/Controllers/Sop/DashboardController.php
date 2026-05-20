@@ -36,6 +36,7 @@ class DashboardController extends Controller
 
         $groups = EnsoGroup::with(['ensoUsers', 'collections.collectionGames'])
             ->whereIn('id', $myGroupIds)
+            ->latest()
             ->get();
 
         $students = $groups->pluck('ensoUsers')->flatten()->unique('id');

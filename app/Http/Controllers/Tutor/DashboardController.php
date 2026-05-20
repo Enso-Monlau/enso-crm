@@ -20,6 +20,7 @@ class DashboardController extends Controller
 
         $students = $tutor->students()
             ->with(['studentMetric', 'todayMood', 'ensoGroups'])
+            ->latest('enso_users.created_at')
             ->get();
 
         if ($students->isEmpty()) {
@@ -57,6 +58,7 @@ class DashboardController extends Controller
         $chatRequests = EnsoSupportRequest::where('student_id', $student->id)
             ->where('status', 'pending_tutor')
             ->with(['sop'])
+            ->latest()
             ->get()
             ->map(fn($r) => [
                 'id'           => (string) $r->id,
@@ -69,6 +71,7 @@ class DashboardController extends Controller
         $sessionRequests = EnsoAppointment::where('student_id', $student->id)
             ->where('status', 'pending_tutor')
             ->with(['sop'])
+            ->orderBy('start_time')
             ->get()
             ->map(fn($a) => [
                 'id'        => (string) $a->id,

@@ -27,6 +27,7 @@ class CalendarController extends Controller
                 $startOfCalendar->copy()->startOfDay()->toDateTimeString(),
                 $endOfCalendar->copy()->endOfDay()->toDateTimeString(),
             ])
+            ->orderBy('start_time')
             ->get();
 
         $collections = DB::table('enso_collections')
@@ -34,6 +35,7 @@ class CalendarController extends Controller
                 $startOfCalendar->copy()->startOfDay()->toDateTimeString(),
                 $endOfCalendar->copy()->endOfDay()->toDateTimeString(),
             ])
+            ->orderBy('due_date')
             ->get();
 
         $days    = [];

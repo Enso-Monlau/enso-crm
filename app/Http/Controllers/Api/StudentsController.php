@@ -34,6 +34,7 @@ class StudentsController extends Controller
         $files = EnsoFile::where('table_name', 'enso_users')
             ->where('fk_id', $id)
             ->whereNull('deleted_at')
+            ->latest()
             ->get()
             ->map(fn($f) => [
                 'id'              => (string) $f->id,
@@ -50,6 +51,7 @@ class StudentsController extends Controller
             ->join('enso_relation_types', 'enso_tutor_student.relationship_type_id', '=', 'enso_relation_types.id')
             ->where('enso_tutor_student.student_id', $id)
             ->select('tu.id', 'tu.name', 'tu.last_name_1', 'tu.email', 'enso_relation_types.type')
+            ->orderBy('tu.name')
             ->get()
             ->map(fn($r) => [
                 'id'               => (string) $r->id,

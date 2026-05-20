@@ -14,7 +14,7 @@ class CollectionsController extends Controller
     public function index(Request $request)
     {
         return Inertia::render('Teacher/Library/Collections', [
-            'collections' => EnsoCollection::all(),
+            'collections' => EnsoCollection::latest()->get(),
             'filters'     => $request->only(['search']),
         ]);
     }
@@ -24,11 +24,13 @@ class CollectionsController extends Controller
         $collection = EnsoCollection::with(['games', 'groups'])->findOrFail($id);
 
         $availableGames = EnsoGame::whereNotIn('id', $collection->games->pluck('id'))
+            ->orderBy('name')
             ->get()
             ->map(fn($game) => [
                 'id'       => $game->id,
                 'name'     => $game->name,
-                'iconType' => $game->category ?? 'box',
+                'icon'  => $game->icon,
+                'color' => $game->color,
             ]);
 
         return Inertia::render('Teacher/Library/CollectionForm', [
@@ -42,7 +44,8 @@ class CollectionsController extends Controller
                 'games'       => $collection->games->map(fn($g) => [
                     'id'        => (string) $g->id,
                     'name'      => $g->name,
-                    'iconType'  => $g->category ?? 'box',
+                    'icon'      => $g->icon,
+                    'color'     => $g->color,
                     'riskRules' => json_decode($g->pivot->risk_rules ?? '[]', true) ?? [],
                     'xp'        => $g->pivot->xp,
                 ]),

@@ -24,7 +24,7 @@ class CollectionsController extends Controller
             $query->whereJsonContains('tags', $tag);
         }
 
-        $collections = $query->get();
+        $collections = $query->latest()->get();
 
         $availableTags = $collections
             ->flatMap(fn($c) => $c->tags ?? [])
@@ -128,7 +128,7 @@ class CollectionsController extends Controller
     public function create()
     {
         return Inertia::render('Sop/Library/CollectionForm', [
-            'availableGames' => EnsoGame::select('id', 'name', 'icon', 'color')->get()
+            'availableGames' => EnsoGame::select('id', 'name', 'icon', 'color')->orderBy('name')->get()
                 ->map(fn($g) => ['id' => $g->id, 'name' => $g->name, 'icon' => $g->icon, 'color' => $g->color]),
         ]);
     }

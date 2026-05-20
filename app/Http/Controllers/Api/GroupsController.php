@@ -53,8 +53,9 @@ class GroupsController extends Controller
         $group = EnsoGroup::findOrFail($numericId);
 
         $collections = $group->collections()
-            ->select('enso_collections.id', 'enso_collections.name', 'enso_collections.due_date')
+            ->select('enso_collections.id', 'enso_collections.name', 'enso_collections.due_date', 'enso_collections.created_at')
             ->withCount('games')
+            ->latest('enso_collections.created_at')
             ->get()
             ->map(fn($c) => [
                 'id'         => (string) $c->id,

@@ -37,7 +37,7 @@ class UsersController extends Controller
             $query->withTrashed()->whereNotNull('deleted_at');
         }
 
-        $users = $query->paginate(10);
+        $users = $query->latest()->paginate(10);
 
         return Inertia::render('Admin/Directory/Users', [
             'users'          => $users->map(fn ($u) => [
@@ -53,16 +53,16 @@ class UsersController extends Controller
             'pagination'     => $this->paginationMeta($users),
             'filters'        => $request->only(['search', 'role', 'status']),
             // value = slug para que coincida con lo que devuelve la API y el front compare correctamente
-            'availableRoles'        => EnsoRole::all()->map(fn ($r) => ['value' => $r->name, 'label' => $r->name]),
-            'availableRelationTypes' => DB::table('enso_relation_types')->get()->map(fn ($rt) => ['value' => (string) $rt->id, 'label' => $rt->type]),
+            'availableRoles'        => EnsoRole::orderBy('name')->get()->map(fn ($r) => ['value' => $r->name, 'label' => $r->name]),
+            'availableRelationTypes' => DB::table('enso_relation_types')->orderBy('type')->get()->map(fn ($rt) => ['value' => (string) $rt->id, 'label' => $rt->type]),
         ]);
     }
 
     public function create()
     {
         return Inertia::render('Admin/Directory/UsersCreate', [
-            'availableRoles'        => EnsoRole::all()->map(fn ($r) => ['value' => $r->name, 'label' => $r->name]),
-            'availableRelationTypes' => DB::table('enso_relation_types')->get()->map(fn ($rt) => ['value' => (string) $rt->id, 'label' => $rt->type]),
+            'availableRoles'        => EnsoRole::orderBy('name')->get()->map(fn ($r) => ['value' => $r->name, 'label' => $r->name]),
+            'availableRelationTypes' => DB::table('enso_relation_types')->orderBy('type')->get()->map(fn ($rt) => ['value' => (string) $rt->id, 'label' => $rt->type]),
         ]);
     }
 

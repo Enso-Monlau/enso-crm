@@ -16,7 +16,7 @@ class DashboardController extends Controller
         $groups = $teacher->managedGroups()->with([
             'ensoUsers',
             'collections.collectionGames',
-        ])->get();
+        ])->latest('enso_groups.created_at')->get();
 
         $students = $groups->pluck('ensoUsers')->flatten()->unique('id');
 
