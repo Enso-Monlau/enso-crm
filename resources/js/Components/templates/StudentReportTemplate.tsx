@@ -191,6 +191,14 @@ export default function StudentReportTemplate({
         }
     };
 
+    const hasCognitiveInsights = insights.some(
+        (i) => i.type === "cognitive"
+    );
+
+    const hasGlobalInsights = insights.some(
+        (i) => i.type === "global"
+    );
+
     return (
         <MainLayout>
             <Head title={`Informe · ${student.name}`} />
@@ -398,6 +406,7 @@ export default function StudentReportTemplate({
                                     icon={<BarChart2 size={16} />}
                                     iconPosition="left"
                                     onClick={handleAnalyzeInsight}
+                                    disabled={!hasCognitiveInsights}
                                 >
                                     Analizar con Enso Insights
                                 </Button>
@@ -406,6 +415,7 @@ export default function StudentReportTemplate({
                                     icon={<FileText size={16} />}
                                     iconPosition="left"
                                     onClick={() => { alert('Se ha generado un reporte.') }}
+                                    disabled={!hasGlobalInsights}
                                 >
                                     Generar reporte
                                 </Button>
