@@ -3,6 +3,7 @@ import { Sidebar } from '../Components/layout/SideBar';
 import { Header } from '../Components/layout/Header';
 import { usePage } from '@inertiajs/react';
 import { PageProps } from '../types';
+import { Toaster } from 'sonner';
 
 interface Props {
     children: ReactNode;
@@ -16,6 +17,7 @@ export default function MainLayout({ children }: Props) {
     const userRole = auth?.user.role;
 
     return (
+        <>
         <div className="flex h-screen w-full bg-bg-app font-sans overflow-hidden">
 
             <Sidebar
@@ -40,5 +42,8 @@ export default function MainLayout({ children }: Props) {
 
             </div>
         </div>
+
+        <Toaster position="bottom-right" richColors duration={4000} />
+    </>
     );
 }

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { router, Head } from '@inertiajs/react';
 import { CalendarPlus, BookOpen, Users, MessageCircleHeart, MessageSquare, GraduationCap, Share2, AlertTriangle, MessageCircle, Calendar, Layers, Check, X } from 'lucide-react';
+import { toast } from '@/lib/toast';
 import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { DashboardQuickActions } from '@/Components/modules/DashboardQuickActions';
@@ -151,7 +152,7 @@ export default function SopDashboard({ activeCases, pendingStudents, pendingRefe
                                                                 <div className="flex items-center justify-end gap-1">
                                                                     <button
                                                                         type="button"
-                                                                        onClick={() => router.post(`/sop/referrals/${ref.id}/resolve`)}
+                                                                        onClick={() => router.post(`/sop/referrals/${ref.id}/resolve`, {}, { onSuccess: () => toast.success('Derivación resuelta') })}
                                                                         className="p-1.5 rounded-lg text-state-success hover:bg-state-success-subtle transition-colors"
                                                                         title="Resolver"
                                                                     >
@@ -159,7 +160,7 @@ export default function SopDashboard({ activeCases, pendingStudents, pendingRefe
                                                                     </button>
                                                                     <button
                                                                         type="button"
-                                                                        onClick={() => router.post(`/sop/referrals/${ref.id}/dismiss`)}
+                                                                        onClick={() => router.post(`/sop/referrals/${ref.id}/dismiss`, {}, { onSuccess: () => toast.info('Derivación desestimada') })}
                                                                         className="p-1.5 rounded-lg text-text-muted hover:text-state-error hover:bg-state-error-subtle transition-colors"
                                                                         title="Desestimar"
                                                                     >

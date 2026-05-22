@@ -7,6 +7,7 @@ import { TextArea } from '@/Components/ui/TextArea';
 import { SelectInput } from '@/Components/shared/SelectInput';
 import { Button } from '@/Components/ui/Button';
 import { Head } from '@inertiajs/react';
+import { toast } from '@/lib/toast';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -59,7 +60,9 @@ export default function GroupsCreateTemplate({
     const handleSubmit = () => {
         if (!validate()) return;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        router.post(submitUrl, form as any);
+        router.post(submitUrl, form as any, {
+            onError: () => toast.error('Revisa los campos del formulario'),
+        });
     };
 
     return (

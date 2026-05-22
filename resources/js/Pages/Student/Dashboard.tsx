@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { router } from '@inertiajs/react';
+import { toast } from '@/lib/toast';
 import { Package, Trophy, CalendarClock, Plus, X } from 'lucide-react';
 import GamifiedLayout from '@/Layouts/GamifiedLayout';
 import { MoodSelector, MoodValue } from '@/Components/shared/MoodSelector';
@@ -58,7 +59,11 @@ export default function StudentDashboard({
     const handleRequestAppointment = () => {
         if (!apptForm.title || !apptForm.start_time || !apptForm.end_time) return;
         router.post('/student/appointment-request', apptForm, {
-            onSuccess: () => { setShowApptForm(false); setApptForm({ title: '', start_time: '', end_time: '' }); },
+            onSuccess: () => {
+                setShowApptForm(false);
+                setApptForm({ title: '', start_time: '', end_time: '' });
+                toast.success('Solicitud de cita enviada');
+            },
         });
     };
 
