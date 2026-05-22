@@ -1,0 +1,56 @@
+sequenceDiagram
+    autonumber
+    box transparent Cliente
+        participant B as Navegador
+        participant IC as Inertia Client (React)
+    end
+    box transparent Servidor
+        participant N as Nginx
+        participant L as Laravel
+        participant DB@{ "type": "database" } as PostgreSQL
+    end
+
+    rect rgb(210, 230, 255)
+        Note over B,DB: FLUJO A — Primera carga (navegación directa / F5)
+        B->>+N: GET /sop/dashboard
+        Note right of B: Sin cabecera X-Inertia
+        N->>+L: FastCGI → PHP-FPM :9000
+        L->>+DB: Eloquent queries
+        DB-->>-L: Datos del dashboard
+        Note right of L: Inertia::render('Sop/Dashboard', $props)
+        L-->>-N: HTML completo + bundle JS incrustado
+        N-->>-B: 200 — página completa + assets estáticos
+        B->>IC: Carga bundle JS e hidrata Inertia
+        activate IC
+        IC->>IC: Monta Sop/Dashboard.tsx con $props
+        deactivate IC
+    end
+
+    rect rgb(210, 255, 220)
+        Note over B,DB: FLUJO B — Navegación SPA (Inertia XHR)
+        IC->>+N: GET /admin/users<br/>[ X-Inertia: true, X-Inertia-Version: hash ]
+        N->>+L: FastCGI
+        L->>+DB: Eloquent queries
+        DB-->>-L: Datos usuarios paginados
+        Note right of L: Inertia::render('Admin/Directory/Users', $props)
+        L-->>-N: JSON { component, props, url }
+        N-->>-IC: 200 — payload parcial JSON
+        activate IC
+        IC->>IC: Reemplaza componente sin recargar página
+        IC->>IC: Actualiza historial (pushState)
+        deactivate IC
+    end
+
+    rect rgb(255, 240, 210)
+        Note over B,DB: FLUJO C — Endpoints /api/* (sin Inertia)
+        IC->>+N: GET /api/search?q=alice (axios / fetch)
+        N->>+L: FastCGI
+        L->>+DB: Query ILIKE '%alice%'
+        DB-->>-L: Resultados
+        Note right of L: response()->json([...])
+        L-->>-N: JSON []
+        N-->>-IC: 200 — JSON puro
+        activate IC
+        IC->>IC: Actualiza estado local<br/>(AsyncSelect, SlideOver…)
+        deactivate IC
+    end

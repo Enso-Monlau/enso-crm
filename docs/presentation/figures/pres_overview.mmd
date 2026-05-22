@@ -1,0 +1,58 @@
+%%{init: { "theme": "base", "themeVariables": { "primaryColor": "#5d44a6", "primaryTextColor": "#fff", "primaryBorderColor": "#4a3580", "lineColor": "#9ca3af", "secondaryColor": "#f2f0ff", "tertiaryColor": "#f3f4f6" } }}%%
+flowchart TB
+
+    subgraph AUTH["🔐 Autenticación dual"]
+        direction LR
+        AD["Microsoft OAuth\nUsuarios Monlau\nsource = 'ad'"]
+        LOC["Email + contraseña\nUsuarios externos\nsource = 'local'"]
+    end
+
+    subgraph ROLES["👥 Roles del sistema"]
+        direction LR
+        ADM["🔑 Admin"]
+        SOP["🎓 SOP"]
+        TCH["👩‍🏫 Teacher"]
+        STU["🧑‍🎓 Alumno"]
+        TUT["👨‍👩‍👧 Tutor Legal"]
+    end
+
+    subgraph MODULES["📦 Módulos principales"]
+        direction TB
+        GAM["🎮 22 Juegos cognitivos\natención · memoria · lenguaje\nplanificación · visuoespacial · musical"]
+        COL["📚 Colecciones\nconjuntos de juegos\ncon parámetros de riesgo"]
+        CHAT["💬 Chat de orientación\nflujo de aprobación por tutor"]
+        CAL["📅 Citas y calendario\nsolicitud multidireccional"]
+        REP["📋 Informe de alumno\ntrackings · insights IA · sesiones"]
+        REF["🔀 Derivaciones\nteacher → SOP"]
+    end
+
+    subgraph INFRA["⚙️ Infraestructura"]
+        direction LR
+        INE["Inertia.js\nSPA monolítica\nsin API REST separada"]
+        WS["Laravel Reverb\n6 canales WebSocket\n8 eventos broadcast"]
+        AI["ensō·Insight\nindicadores de riesgo IA\nAnthopic API"]
+    end
+
+    AUTH --> ROLES
+
+    ADM -->|"CRUD usuarios, grupos, roles"| ROLES
+    ADM -->|"gestiona solicitudes"| MODULES
+
+    SOP -->|"gestiona"| CHAT & CAL & REP
+    SOP -->|"crea y asigna"| COL
+    SOP -->|"resuelve"| REF
+
+    TCH -->|"observa informes parciales"| REP
+    TCH -->|"deriva alumnos al SOP"| REF
+    TCH -->|"asigna colecciones"| COL
+
+    STU -->|"juega"| GAM
+    STU -->|"solicita chat o cita"| CHAT & CAL
+
+    TUT -->|"aprueba / rechaza"| CHAT & CAL
+
+    GAM -->|"métricas cognitivas"| AI
+    AI -->|"nivel de riesgo\nbajo · medio · alto"| REP
+    COL -->|"asignadas a grupos\no alumnos"| GAM
+
+    ROLES --- INFRA
