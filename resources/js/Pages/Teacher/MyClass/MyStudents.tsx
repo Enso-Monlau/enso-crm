@@ -19,6 +19,7 @@ import { SearchBar } from '@/Components/shared/SearchBar';
 import { Card } from '@/Components/ui/Card';
 import { Badge } from '@/Components/ui/Badge';
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from '@/Components/ui/Table';
+import { toast } from '@/lib/toast';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -96,7 +97,7 @@ export default function MyStudents({ students, pagination, filters }: Props) {
             urgency:    referral.urgency,
             reason:     referral.reason,
         }, {
-            onSuccess: () => { setReferralOpen(false); setReferral(REFERRAL_EMPTY); },
+            onSuccess: () => { setReferralOpen(false); setReferral(REFERRAL_EMPTY); toast.success('Derivación enviada al SOP'); },
         });
     };
 

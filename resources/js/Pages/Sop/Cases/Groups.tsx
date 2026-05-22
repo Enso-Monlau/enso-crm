@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { router, Head } from '@inertiajs/react';
+import { toast } from '@/lib/toast';
 import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { TableToolbar } from '@/Components/shared/TableToolbar';
@@ -91,7 +92,10 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
             collectionIds: data.collectionIds,
         };
         const nid = data.id.startsWith('enso-') ? data.id.slice(5) : data.id;
-        router.put(`/sop/cases/groups/${nid}`, payload, { preserveScroll: true });
+        router.put(`/sop/cases/groups/${nid}`, payload, {
+            preserveScroll: true,
+            onSuccess: () => toast.success('Grupo actualizado'),
+        });
     };
 
     const loadUsers    = async (q: string): Promise<AsyncOption[]> => (await fetch(`/api/users/search?q=${encodeURIComponent(q)}`)).json();

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { router, Head } from '@inertiajs/react';
 import { Send, X, MessageCircleHeart, Plus, ChevronDown } from 'lucide-react';
+import { toast } from '@/lib/toast';
 import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { Avatar } from '@/Components/ui/Avatar';
@@ -66,7 +67,7 @@ export default function SopChat({
     const handleInitiateChat = () => {
         if (!selectedStudentId) return;
         router.post('/sop/chat/initiate', { student_id: selectedStudentId }, {
-            onSuccess: () => { setShowInitiate(false); setSelectedStudentId(''); },
+            onSuccess: () => { setShowInitiate(false); setSelectedStudentId(''); toast.success('Chat iniciado'); },
         });
     };
 
@@ -333,7 +334,9 @@ export default function SopChat({
                                     {liveActive.status === 'approved' && (
                                         <button
                                             type="button"
-                                            onClick={() => router.post(`/sop/chat/${liveActive.id}/close`)}
+                                            onClick={() => router.post(`/sop/chat/${liveActive.id}/close`, {}, {
+                                                onSuccess: () => toast.info('Conversación cerrada'),
+                                            })}
                                             className="p-2 rounded-xl text-text-muted hover:text-state-error hover:bg-state-error-subtle transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-state-error"
                                             aria-label="Cerrar conversación"
                                             title="Finalizar conversación"

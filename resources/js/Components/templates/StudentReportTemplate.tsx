@@ -25,6 +25,7 @@ import { Button } from "@/Components/ui/Button";
 import { Card } from "@/Components/ui/Card";
 import { SlideOver } from "@/Components/ui/SlideOver";
 import { TextArea } from "@/Components/ui/TextArea";
+import { toast } from "@/lib/toast";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -152,8 +153,11 @@ export default function StudentReportTemplate({
     };
 
     const handleDelete = (trackingId: string) => {
-        if (!confirm("¿Eliminar este seguimiento?")) return;
-        router.delete(`${baseUrl}/trackings/${trackingId}`);
+        toast.confirmDelete('¿Eliminar este seguimiento?', () => {
+            router.delete(`${baseUrl}/trackings/${trackingId}`, {
+                onSuccess: () => toast.success('Seguimiento eliminado'),
+            });
+        });
     };
 
     const handleSaveEdit = () => {
@@ -169,6 +173,7 @@ export default function StudentReportTemplate({
                 setEditOpen(false);
                 setEditFile(null);
                 setPendingDeleteIds([]);
+                toast.success('Seguimiento actualizado');
             },
         });
     };
@@ -391,7 +396,7 @@ export default function StudentReportTemplate({
                                     variant="secondary"
                                     icon={<FileText size={16} />}
                                     iconPosition="left"
-                                    onClick={() => { alert('Se ha generado un reporte.') }}
+                                    onClick={() => toast.success('Reporte generado correctamente')}
                                 >
                                     Generar reporte
                                 </Button>

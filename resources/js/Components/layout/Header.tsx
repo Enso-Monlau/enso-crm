@@ -9,6 +9,7 @@ import { Logo } from "../ui/Logo";
 import { Avatar } from "../ui/Avatar";
 import { SlideOver } from "../ui/SlideOver";
 import { AdminRequestForm } from "../modules/AdminRequestForm";
+import { toast } from "../../lib/toast";
 
 interface HeaderProps {
     onToggleSidebar: () => void;
@@ -300,7 +301,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 router.post(`/sop/calendar/${n.appointmentId}/confirm`, {}, {
-                                                    onSuccess: () => setRealtimeNotifs(prev => prev.filter(x => x.id !== n.id)),
+                                                    onSuccess: () => {
+                                                        setRealtimeNotifs(prev => prev.filter(x => x.id !== n.id));
+                                                        toast.success('Cita confirmada');
+                                                    },
                                                 });
                                             }}
                                             className="text-xs px-2 py-0.5 bg-state-success/10 text-state-success rounded hover:bg-state-success/20 transition-colors font-medium"
@@ -311,7 +315,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 router.post(`/sop/calendar/${n.appointmentId}/reject-request`, {}, {
-                                                    onSuccess: () => setRealtimeNotifs(prev => prev.filter(x => x.id !== n.id)),
+                                                    onSuccess: () => {
+                                                        setRealtimeNotifs(prev => prev.filter(x => x.id !== n.id));
+                                                        toast.info('Cita rechazada');
+                                                    },
                                                 });
                                             }}
                                             className="text-xs px-2 py-0.5 bg-state-error/10 text-state-error rounded hover:bg-state-error/20 transition-colors font-medium"

@@ -24,10 +24,10 @@ export default function NotFound() {
                         Error 404
                     </span>
                     <h1 className="text-2xl font-bold text-text-main font-sans">
-                        Te has desviado del camino
+                        No hemos podido encontrar la página que buscas.
                     </h1>
                     <p className="text-sm text-text-body font-sans leading-relaxed">
-                        No hemos podido encontrar la página que buscas. Es posible que haya sido eliminada, movida o que la dirección sea incorrecta.
+                         Es posible que haya sido eliminada, movida o que la dirección sea incorrecta.
                     </p>
                 </div>
 

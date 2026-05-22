@@ -1,6 +1,7 @@
 import React from 'react';
 import { router, Head } from '@inertiajs/react';
 import { Share2, AlertTriangle, Check, X, MessageCircle, Calendar, Layers } from 'lucide-react';
+import { toast } from '@/lib/toast';
 import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { Badge } from '@/Components/ui/Badge';
@@ -177,7 +178,7 @@ export default function Referrals({ referrals, pagination, filters }: Props) {
                                                     <>
                                                         <button
                                                             type="button"
-                                                            onClick={() => router.post(`/sop/referrals/${ref.id}/resolve`)}
+                                                            onClick={() => router.post(`/sop/referrals/${ref.id}/resolve`, {}, { onSuccess: () => toast.success('Derivación resuelta') })}
                                                             className="p-1.5 rounded-lg text-state-success hover:bg-state-success-subtle transition-colors"
                                                             title="Resolver"
                                                         >
@@ -185,7 +186,7 @@ export default function Referrals({ referrals, pagination, filters }: Props) {
                                                         </button>
                                                         <button
                                                             type="button"
-                                                            onClick={() => router.post(`/sop/referrals/${ref.id}/dismiss`)}
+                                                            onClick={() => router.post(`/sop/referrals/${ref.id}/dismiss`, {}, { onSuccess: () => toast.info('Derivación desestimada') })}
                                                             className="p-1.5 rounded-lg text-text-muted hover:text-state-error hover:bg-state-error-subtle transition-colors"
                                                             title="Desestimar"
                                                         >

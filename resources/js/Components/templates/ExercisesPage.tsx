@@ -10,7 +10,8 @@ import { Play, PlayableGame } from '@/Components/modules/Play';
 import { GameSlideOver, GameSlideOverData } from '@/Components/modules/GameSlideOver';
 import { Head } from '@inertiajs/react';
 import { getGameIcon } from '@/Components/shared/gameIconMap';
-import {Package} from 'lucide-react'
+import {Package} from 'lucide-react';
+import { toast } from '@/lib/toast';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -75,7 +76,10 @@ export default function ExercisesPage({ games, categories, filters, baseUrl, can
             category_id: data.category,
             icon:        data.icon ?? null,
             color:       data.color ?? null,
-        }, { preserveState: true });
+        }, {
+            preserveState: true,
+            onSuccess: () => { setIsSlideOverOpen(false); toast.success('Ejercicio actualizado'); },
+        });
     };
 
     return (

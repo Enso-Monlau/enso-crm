@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { router } from '@inertiajs/react';
 import { Check, X, Inbox, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
+import { toast } from '@/lib/toast';
 import { Badge } from '../ui/Badge';
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from '../ui/Table';
 
@@ -51,6 +52,9 @@ export const AdminRequestsPanel: React.FC<AdminRequestsPanelProps> = ({ requests
         router.patch(`/api/admin-requests/${id}/status`, { status }, {
             preserveState: true,
             only: ['requests'],
+            onSuccess: () => status === 'resolved'
+                ? toast.success('Solicitud marcada como resuelta')
+                : toast.info('Solicitud descartada'),
         });
     };
 

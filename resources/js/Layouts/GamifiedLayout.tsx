@@ -1,5 +1,6 @@
 import React, { ReactNode } from 'react';
 import { Header } from '../Components/layout/Header';
+import { Toaster } from 'sonner';
 
 interface Props {
     children: ReactNode;
@@ -15,6 +16,8 @@ export default function GamifiedLayout({ children }: Props) {
                     {children}
                 </div>
             </main>
+
+        <Toaster position="bottom-right" richColors duration={4000} />
         </div>
     );
 }

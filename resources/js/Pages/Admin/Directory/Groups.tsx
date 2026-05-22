@@ -21,6 +21,7 @@ import { SearchBar } from "@/Components/shared/SearchBar";
 import { Button } from "@/Components/ui/Button";
 import { AsyncOption } from "@/Components/shared/AsyncSelect";
 import { Card } from "@/Components/ui/Card";
+import { toast } from "@/lib/toast";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -102,10 +103,11 @@ export default function Groups({
     };
 
     const handleDeleteGroup = (id: string) => {
-        if (!confirm("¿Seguro que quieres eliminar este grupo?")) return;
-        router.delete(`/admin/groups/${id}`, {
-            preserveScroll: true,
-            onSuccess: () => setSlideOverOpen(false),
+        toast.confirmDelete('¿Eliminar este grupo?', () => {
+            router.delete(`/admin/groups/${id}`, {
+                preserveScroll: true,
+                onSuccess: () => { setSlideOverOpen(false); toast.success('Grupo eliminado'); },
+            });
         });
     };
 
@@ -129,7 +131,7 @@ export default function Groups({
         };
         router.put(`/admin/groups/${data.id}`, payload, {
             preserveState: true,
-            onSuccess: () => setSlideOverOpen(false),
+            onSuccess: () => { setSlideOverOpen(false); toast.success('Grupo actualizado'); },
         });
     };
 

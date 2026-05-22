@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { router } from "@inertiajs/react";
 import { ArrowLeft, Check, Save, Trash2 } from "lucide-react";
+import { toast } from "@/lib/toast";
 import MainLayout from "@/Layouts/MainLayout";
 import { Button } from "@/Components/ui/Button";
 import {
@@ -84,7 +85,12 @@ export default function CollectionFormPage({
     };
 
     const handleDelete = (id: string) => {
-        router.delete(`${baseUrl}/collections/${id}`, { preserveScroll: true });
+        toast.confirmDelete('¿Eliminar esta colección?', () => {
+            router.delete(`${baseUrl}/collections/${id}`, {
+                preserveScroll: true,
+                onSuccess: () => toast.success('Colección eliminada'),
+            });
+        });
     };
 
     const deleteGame = (gameId: string) => {
@@ -124,11 +130,11 @@ export default function CollectionFormPage({
         if (isEditing) {
             router.put(`${baseUrl}/collections/${collection!.id}`, payload, {
                 preserveScroll: true,
-                onSuccess: () => setHasUnsavedChanges(false),
+                onSuccess: () => { setHasUnsavedChanges(false); toast.success('Colección actualizada'); },
             });
         } else {
             router.post(`${baseUrl}/collections`, payload, {
-                onSuccess: () => setHasUnsavedChanges(false),
+                onSuccess: () => { setHasUnsavedChanges(false); toast.success('Colección creada'); },
             });
         }
     };

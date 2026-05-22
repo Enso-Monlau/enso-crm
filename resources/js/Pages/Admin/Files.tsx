@@ -11,6 +11,7 @@ import { SelectInput } from '@/Components/shared/SelectInput';
 import { Button } from '@/Components/ui/Button';
 import { Badge } from '@/Components/ui/Badge';
 import { Head } from '@inertiajs/react';
+import { toast } from '@/lib/toast';
 
 export interface FileData {
     id: string;
@@ -177,7 +178,12 @@ export default function Files({ files, pagination, filters }: Props) {
                                                     variant="danger-icon"
                                                     icon={<Trash2 size={15} />}
                                                     aria-label="Eliminar"
-                                                    onClick={() => router.delete(`/admin/files/${file.id}`)}
+                                                    onClick={() => toast.confirmDelete(
+                                                        `¿Eliminar "${file.name}"?`,
+                                                        () => router.delete(`/admin/files/${file.id}`, {
+                                                            onSuccess: () => toast.success('Archivo eliminado'),
+                                                        }),
+                                                    )}
                                                 />
                                             )}
                                         </div>

@@ -16,6 +16,7 @@ import {
     Calendar,
 } from 'lucide-react';
 import { router, Head } from '@inertiajs/react';
+import { toast } from '@/lib/toast';
 import GamifiedLayout from '@/Layouts/GamifiedLayout';
 import { Badge } from '@/Components/ui/Badge';
 import { Button } from '@/Components/ui/Button';
@@ -104,7 +105,9 @@ export default function TutorDashboard({
 
     const handleRequestChat = () => {
         if (!selectedStudent) return;
-        router.post('/family/chat-requests', { student_id: selectedStudent.id });
+        router.post('/family/chat-requests', { student_id: selectedStudent.id }, {
+            onSuccess: () => toast.success('Solicitud de chat enviada al SOP'),
+        });
     };
 
     const handleRequestAppointment = () => {
@@ -116,24 +119,36 @@ export default function TutorDashboard({
             end_time:     apptForm.end_time,
             observations: apptForm.observations,
         }, {
-            onSuccess: () => { setShowApptForm(false); setApptForm({ title: '', start_time: '', end_time: '', observations: '' }); },
+            onSuccess: () => {
+                setShowApptForm(false);
+                setApptForm({ title: '', start_time: '', end_time: '', observations: '' });
+                toast.success('Solicitud de cita enviada al SOP');
+            },
         });
     };
 
     const handleApproveChatRequest = (id: string) => {
-        router.post(`/family/chat-requests/${id}/approve`);
+        router.post(`/family/chat-requests/${id}/approve`, {}, {
+            onSuccess: () => toast.success('Chat aprobado'),
+        });
     };
 
     const handleRejectChatRequest = (id: string) => {
-        router.post(`/family/chat-requests/${id}/reject`);
+        router.post(`/family/chat-requests/${id}/reject`, {}, {
+            onSuccess: () => toast.info('Chat rechazado'),
+        });
     };
 
     const handleApproveSession = (id: string) => {
-        router.post(`/family/sessions/${id}/approve`);
+        router.post(`/family/sessions/${id}/approve`, {}, {
+            onSuccess: () => toast.success('Sesión aprobada'),
+        });
     };
 
     const handleRejectSession = (id: string) => {
-        router.post(`/family/sessions/${id}/reject`);
+        router.post(`/family/sessions/${id}/reject`, {}, {
+            onSuccess: () => toast.info('Sesión rechazada'),
+        });
     };
 
     const pendingCount = chatRequests.length + sessionRequests.length;
