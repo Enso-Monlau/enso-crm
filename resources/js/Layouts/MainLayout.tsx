@@ -43,7 +43,7 @@ export default function MainLayout({ children }: Props) {
             </div>
         </div>
 
-        <Toaster position="bottom-right" richColors duration={4000} />
+        <Toaster position="top-center" richColors duration={4000} />
     </>
     );
 }
