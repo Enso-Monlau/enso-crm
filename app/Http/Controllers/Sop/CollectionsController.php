@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Sop;
 
+use App\Events\CollectionAssigned;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoCollection;
 use App\Models\EnsoGame;
@@ -24,7 +25,7 @@ class CollectionsController extends Controller
             $query->whereJsonContains('tags', $tag);
         }
 
-        $collections = $query->get();
+        $collections = $query->latest()->get();
 
         $availableTags = $collections
             ->flatMap(fn($c) => $c->tags ?? [])
@@ -80,7 +81,9 @@ class CollectionsController extends Controller
 
     public function update(Request $request, $id)
     {
-        $collection = EnsoCollection::with(['games', 'groups'])->findOrFail($id);
+        $collection = EnsoCollection::with(['games', 'groups.teachers'])->findOrFail($id);
+
+        $previousGroupIds = $collection->groups->pluck('id');
 
         $validate = $request->validate([
             'name'                              => 'required|string|max:255',
@@ -101,7 +104,10 @@ class CollectionsController extends Controller
             'games.*.xp'                        => 'nullable|integer|min:0',
         ]);
 
-        DB::transaction(function () use ($collection, $validate) {
+        $newGroupIds = collect($validate['groups'] ?? [])->pluck('id');
+        $addedGroupIds = $newGroupIds->diff($previousGroupIds);
+
+        DB::transaction(function () use ($collection, $validate, $newGroupIds) {
             $collection->update([
                 'name'        => $validate['name'],
                 'description' => $validate['description'],
@@ -109,8 +115,7 @@ class CollectionsController extends Controller
                 'tags'        => $validate['tags'] ?? [],
             ]);
 
-            $groupIds = collect($validate['groups'] ?? [])->pluck('id');
-            $collection->groups()->sync($groupIds);
+            $collection->groups()->sync($newGroupIds);
 
             $gamesData = [];
             foreach ($validate['games'] ?? [] as $game) {
@@ -122,13 +127,27 @@ class CollectionsController extends Controller
             $collection->games()->sync($gamesData);
         });
 
+        // Notificar solo a los teachers de grupos recién añadidos
+        if ($addedGroupIds->isNotEmpty()) {
+            $collection->load('groups.teachers');
+            $notified = collect();
+            foreach ($collection->groups->whereIn('id', $addedGroupIds->all()) as $group) {
+                foreach ($group->teachers as $teacher) {
+                    if (!$notified->contains($teacher->id)) {
+                        $notified->push($teacher->id);
+                        broadcast(new CollectionAssigned($collection, $teacher));
+                    }
+                }
+            }
+        }
+
         return back();
     }
 
     public function create()
     {
         return Inertia::render('Sop/Library/CollectionForm', [
-            'availableGames' => EnsoGame::select('id', 'name', 'icon', 'color')->get()
+            'availableGames' => EnsoGame::select('id', 'name', 'icon', 'color')->orderBy('name')->get()
                 ->map(fn($g) => ['id' => $g->id, 'name' => $g->name, 'icon' => $g->icon, 'color' => $g->color]),
         ]);
     }
@@ -154,7 +173,9 @@ class CollectionsController extends Controller
             'games.*.xp'                        => 'nullable|integer|min:0',
         ]);
 
-        DB::transaction(function () use ($data) {
+        $collection = null;
+
+        DB::transaction(function () use ($data, &$collection) {
             $collection = EnsoCollection::create([
                 'name'        => $data['name'],
                 'description' => $data['description'],
@@ -176,6 +197,18 @@ class CollectionsController extends Controller
             }
             $collection->games()->sync($pivotData);
         });
+
+        // Notificar a todos los teachers de los grupos asignados
+        $collection->load('groups.teachers');
+        $notified = collect();
+        foreach ($collection->groups as $group) {
+            foreach ($group->teachers as $teacher) {
+                if (!$notified->contains($teacher->id)) {
+                    $notified->push($teacher->id);
+                    broadcast(new CollectionAssigned($collection, $teacher));
+                }
+            }
+        }
 
         return redirect()->route('sop.collections.index')->with('success', 'Colección creada');
     }

@@ -22,7 +22,7 @@ return new class extends Migration
             $table->timestamps(0);
         });
 
-        DB::statement("ALTER TABLE enso_support_requests ADD CONSTRAINT chk_sr_requested_by CHECK (requested_by IN ('student', 'sop'))");
+        DB::statement("ALTER TABLE enso_support_requests ADD CONSTRAINT chk_sr_requested_by CHECK (requested_by IN ('student', 'sop', 'tutor'))");
         DB::statement("ALTER TABLE enso_support_requests ADD CONSTRAINT chk_sr_status CHECK (status IN ('pending_tutor', 'approved', 'rejected', 'closed'))");
     }
 

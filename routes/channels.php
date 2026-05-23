@@ -33,3 +33,13 @@ Broadcast::channel('notifications.user.{id}', function ($user, $id) {
 Broadcast::channel('sop.inbox', function ($user) {
     return in_array($user->activeRole()?->name, ['sop', 'admin']);
 });
+
+// Canal de solicitudes de cita al SOP: cualquier SOP o admin puede suscribirse
+Broadcast::channel('sop.appointments', function ($user) {
+    return in_array($user->activeRole()?->name, ['sop', 'admin']);
+});
+
+// Canal de solicitudes a administración: solo admins
+Broadcast::channel('admin.requests', function ($user) {
+    return $user->activeRole()?->name === 'admin';
+});

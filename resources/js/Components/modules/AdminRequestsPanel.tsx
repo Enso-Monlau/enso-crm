@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { router } from '@inertiajs/react';
 import { Check, X, Inbox, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
+import { toast } from '@/lib/toast';
 import { Badge } from '../ui/Badge';
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from '../ui/Table';
 
@@ -51,6 +52,9 @@ export const AdminRequestsPanel: React.FC<AdminRequestsPanelProps> = ({ requests
         router.patch(`/api/admin-requests/${id}/status`, { status }, {
             preserveState: true,
             only: ['requests'],
+            onSuccess: () => status === 'resolved'
+                ? toast.success('Solicitud marcada como resuelta')
+                : toast.info('Solicitud descartada'),
         });
     };
 
@@ -68,9 +72,6 @@ export const AdminRequestsPanel: React.FC<AdminRequestsPanelProps> = ({ requests
             {/* ── Cabecera ── */}
             <div className="px-6 py-5 border-b border-border-line flex items-center justify-between bg-bg-card">
                 <div>
-                    <h2 className="text-lg font-bold font-sans text-text-main tracking-tight">
-                        Solicitudes recibidas
-                    </h2>
                     <p className="text-sm text-text-muted font-sans mt-0.5">
                         Gestión de peticiones del equipo docente y orientación.
                     </p>

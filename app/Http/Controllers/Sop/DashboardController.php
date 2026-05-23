@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Sop;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoGameSession;
 use App\Models\EnsoGroup;
+use App\Models\EnsoSopReferral;
 use App\Models\EnsoSupportRequest;
 use Carbon\Carbon;
 use Inertia\Inertia;
@@ -34,9 +35,10 @@ class DashboardController extends Controller
         // ── Alumnos con tareas pendientes ─────────────────────────────────────
         $myGroupIds = $this->myManagedGroupIds();
 
-        $groups = EnsoGroup::with(['ensoUsers', 'collections.collectionGames'])
-            ->whereIn('id', $myGroupIds)
-            ->get();
+        $groups = EnsoGroup::with([
+            'ensoUsers' => fn($q) => $q->whereHas('activeRoleAssignation.role', fn($r) => $r->where('name', 'student')),
+            'collections.collectionGames',
+        ])->whereIn('id', $myGroupIds)->latest()->get();
 
         $students = $groups->pluck('ensoUsers')->flatten()->unique('id');
 
@@ -83,9 +85,28 @@ class DashboardController extends Controller
         ->take(15)
         ->all();
 
+        // ── Derivaciones de profesores pendientes ─────────────────────────────
+        $pendingReferrals = EnsoSopReferral::with(['teacher', 'student'])
+            ->where('status', 'pending')
+            ->orderByRaw("CASE WHEN urgency = 'high' THEN 0 ELSE 1 END")
+            ->orderBy('created_at')
+            ->limit(20)
+            ->get()
+            ->map(fn($r) => [
+                'id'          => (string) $r->id,
+                'teacherName' => $r->teacher?->fullName() ?? '—',
+                'studentName' => $r->student?->fullName() ?? '—',
+                'studentId'   => (string) $r->student_id,
+                'type'        => $r->type,
+                'urgency'     => $r->urgency,
+                'reason'      => $r->reason,
+                'createdAt'   => $r->created_at?->diffForHumans(),
+            ]);
+
         return Inertia::render('Sop/Dashboard', [
-            'activeCases'     => $activeCases,
-            'pendingStudents' => $pendingStudents,
+            'activeCases'      => $activeCases,
+            'pendingStudents'  => $pendingStudents,
+            'pendingReferrals' => $pendingReferrals,
         ]);
     }
 }

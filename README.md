@@ -272,63 +272,95 @@ Los SlideOvers (`StudentsSlideOver`, `GroupsSlideOver`, `UsersSlideOver`, `RoleS
 | Musical | Secuencia Melódica, Memoria Rítmica |
 | Voz | VoiceFlow (reconocimiento de voz multilingüe ES/CA/EN) |
 
-Los juegos son componentes React nativos. Al terminar, llaman `onGameComplete({ numErrors, duration })`. Si el slug no está registrado en `registry.tsx`, se carga el juego en modo `<iframe>`. → Ver [GAME_PLAY_FLOW.md](docs/internal/GAME_PLAY_FLOW.md)
+Los juegos son componentes React nativos. Al terminar, llaman `onGameComplete({ numErrors, duration })`. Si el slug no está registrado en `registry.tsx`, se carga el juego en modo `<iframe>`. → Ver [GAME_PLAY_FLOW.md](docs/technical/GAME_PLAY_FLOW.md)
 
 ### Informe de alumno (SOP Tracking)
 
-El SOP, Teacher y Admin pueden acceder a la ficha completa del alumno con:
-- Datos básicos (nombre, DNI, grupo, nivel de riesgo, estado de ánimo)
-- Historial de sesiones de juego (con validez configurable)
-- Seguimientos cualitativos (`enso_sop_tracking`) con adjuntos PDF
-- CRUD de notas de seguimiento con formulario dedicado
+SOP, Teacher y Admin acceden a la ficha completa del alumno con:
+- Datos básicos (nombre, grupo, nivel de riesgo, estado de ánimo)
+- Historial de sesiones de juego (con toggle de validez)
+- Seguimientos cualitativos (`enso_sop_tracking`) con adjuntos PDF y control de privacidad
+- Insights generados por ensō·Insight (IA)
 
 Rutas: `/sop/students/{id}/report`, `/teacher/students/{id}/report`, `/admin/users/{id}/report`.
 
-### Chat SOP–Alumno
+### Chat SOP–Alumno (multidireccional)
 
-Flujo de aprobación: alumno solicita → tutor legal aprueba → SOP y alumno chatean en tiempo real. Estados: `pending_tutor → approved → closed`. Todo vía WebSockets (Laravel Reverb). → Ver [TUTOR_FLOW.md](docs/internal/TUTOR_FLOW.md)
+Cualquier parte puede iniciar el flujo. Estados: `pending_tutor → approved → closed`.
+- **Alumno solicita** → tutor legal aprueba → SOP y alumno chatean
+- **SOP inicia** → directo (sin paso de tutor)
+- **Tutor solicita** → pasa a `pending_sop` → SOP confirma
 
-### Citas (Calendario SOP)
+Todo vía WebSockets (Laravel Reverb). → Ver [FLOWS.md](docs/functional/FLOWS.md)
 
-SOP crea citas con asistentes. Si el alumno tiene tutor legal → `status = pending_tutor` (requiere aprobación). Si no tiene tutor → `status = approved` directo. Notificaciones en tiempo real para aprobaciones y rechazos. → Ver [TUTOR_FLOW.md](docs/internal/TUTOR_FLOW.md)
+### Citas (Calendario SOP — multidireccional)
+
+Cuatro orígenes posibles con lógica automática de edad/tutor:
+- **SOP crea**: directo o `pending_tutor` si alumno menor con tutor
+- **Alumno adulto solicita**: `pending_sop` → SOP acepta/rechaza desde notificación
+- **Alumno menor solicita**: `pending_tutor` → tutor aprueba primero
+- **Tutor solicita**: `pending_sop` → SOP acepta/rechaza desde notificación
+
+→ Ver [FLOWS.md](docs/functional/FLOWS.md)
+
+### Derivaciones (Teacher → SOP)
+
+Los tutores docentes pueden derivar alumnos al equipo de orientación indicando tipo (chat/cita/general), urgencia y motivo. El SOP gestiona desde su dashboard o desde `/sop/cases/referrals`.
 
 ### Invitación y activación de usuarios locales
 
-Los usuarios `source = 'local'` (psicólogas externas, etc.) se crean desde `/admin/users/create`. El sistema genera un token de activación (TTL 48h) y lo envía via **n8n** al email del usuario. Al hacer clic, el usuario establece su contraseña y queda activo. → Ver [n8n_guide.md](docs/internal/n8n_guide.md)
+Los usuarios `source = 'local'` se crean desde `/admin/users/create`. El sistema genera un token (TTL 48h) y lo envía via **n8n** al email. → Ver [N8N.md](docs/technical/N8N.md)
 
-### Solicitudes al administrador (AdminRequests)
+### Notificaciones en tiempo real (6 canales, 8 eventos)
 
-Cualquier usuario autenticado puede enviar solicitudes al admin (tipo: `suggestion`, `create_user`, `modify_role`, `other`). El admin las gestiona desde su dashboard.
+Sistema completo de notificaciones WebSocket con feedback visual via toast (Sonner):
+- SOP recibe solicitudes de cita con botones Aceptar/Rechazar inline
+- Admin recibe nuevas solicitudes de administración
+- Teacher recibe notificación cuando se le asigna una colección
+- SOP/Teacher reciben confirmación cuando admin gestiona su solicitud
+
+→ Ver [EVENTS.md](docs/technical/EVENTS.md)
 
 ### IA integrada
 
-- **ensō·Insight**: analiza tendencias en resultados de juegos (job en cola). Detecta caída de atención, impulsividad, inestabilidad, diferencias entre dominios. Actualiza el nivel de riesgo del alumno (`low / medium / high`).
-- **ensō·Report**: genera resúmenes textuales para informes pedagógicos exportables a PDF. Se encola al solicitar un informe desde el panel SOP.
+- **ensō·Insight**: analiza tendencias en resultados de juegos (job asíncrono). Detecta caída de atención, impulsividad, inestabilidad. Actualiza nivel de riesgo (`low / medium / high`).
+- **ensō·Report**: genera resúmenes textuales para informes pedagógicos exportables a PDF.
 
 ---
 
 ## Documentación
 
-### Entregable
+### Técnica
+
+| Documento | Contenido |
+|---|---|
+| [docs/technical/ARCHITECTURE.md](docs/technical/ARCHITECTURE.md) | Arquitectura completa: stack, Inertia, WebSockets, RBAC, auth, juegos, flujos |
+| [docs/technical/DATABASE.md](docs/technical/DATABASE.md) | Schema completo de PostgreSQL: todas las tablas, relaciones y restricciones |
+| [docs/technical/ROUTING.md](docs/technical/ROUTING.md) | Todos los endpoints: Inertia + API JSON con controladores y middleware |
+| [docs/technical/EVENTS.md](docs/technical/EVENTS.md) | Sistema de eventos WebSocket: 6 canales, 8 eventos, payloads |
+| [docs/technical/ROLES_PERMISSIONS.md](docs/technical/ROLES_PERMISSIONS.md) | RBAC: roles, slugs, middleware, diferencias entre roles |
+| [docs/technical/GAME_PLAY_FLOW.md](docs/technical/GAME_PLAY_FLOW.md) | Flujo técnico del reproductor de juegos (Play.tsx + registry) |
+| [docs/technical/N8N.md](docs/technical/N8N.md) | Configuración de n8n y flujo de invitación de usuarios |
+
+### Funcional
+
+| Documento | Contenido |
+|---|---|
+| [docs/functional/FLOWS.md](docs/functional/FLOWS.md) | Todos los flujos de usuario: autenticación, chat, citas, colecciones, derivaciones, admin |
+| [docs/functional/SOP_GUIDE.md](docs/functional/SOP_GUIDE.md) | Guía de uso para el equipo de orientación (sin requisitos técnicos) |
+| [docs/functional/TUTOR_FLOW.md](docs/functional/TUTOR_FLOW.md) | Flujo del tutor legal: chat, citas, aprobaciones, WebSocket |
+| [docs/functional/CONTEXT.md](docs/functional/CONTEXT.md) | Contexto funcional y técnico del sistema |
+
+### Académica / Proyecto
 
 | Documento | Contenido |
 |---|---|
 | [docs/MEMORY.md](docs/MEMORY.md) | Guía de la memoria técnica: esquema, fuentes por sección, diagramas |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Arquitectura completa: stack, Inertia, WebSockets, RBAC, auth, juegos, UI, infraestructura |
-| [docs/ROLES.md](docs/ROLES.md) | RBAC: roles, slugs por rol, mapa de rutas, flujo de apoyo psicológico |
 | [docs/Organization.md](docs/Organization.md) | Metodología de organización: Linear, Notion, SDD con Claude |
 
-### Interna (desarrollo)
+### Histórico
 
-| Documento | Contenido |
-|---|---|
-| [docs/internal/ROUTING.md](docs/internal/ROUTING.md) | Todos los controladores: queries, validaciones y shapes de respuesta |
-| [docs/internal/Context.md](docs/internal/Context.md) | Contexto funcional completo: módulos, modelo de datos, integraciones |
-| [docs/internal/GAME_PLAY_FLOW.md](docs/internal/GAME_PLAY_FLOW.md) | Detalle técnico del reproductor de juegos (Play.tsx + registry) |
-| [docs/internal/TUTOR_FLOW.md](docs/internal/TUTOR_FLOW.md) | Flujo completo del tutor: chat, citas, WebSocket, restricciones |
-| [docs/internal/DB_GAPS.md](docs/internal/DB_GAPS.md) | Gaps de BD identificados durante el desarrollo (documento histórico) |
-| [docs/internal/FRONTEND_GAPS.md](docs/internal/FRONTEND_GAPS.md) | Estado de implementación del front-end (documento histórico) |
-| [docs/internal/n8n_guide.md](docs/internal/n8n_guide.md) | Configuración de n8n y flujo de invitación de usuarios |
+Los documentos de análisis preliminar y estado de implementación se han archivado en `docs/historic/` (DB_GAPS, FRONTEND_GAPS, análisis inicial, init.sql). Los materiales de presentación están en `docs/presentation/`.
 
 ---
 

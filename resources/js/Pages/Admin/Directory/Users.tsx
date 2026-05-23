@@ -16,6 +16,7 @@ import { Button } from "@/Components/ui/Button";
 import { AsyncOption } from "@/Components/shared/AsyncSelect";
 import { Head } from "@inertiajs/react";
 import { Card } from "@/Components/ui/Card";
+import { toast } from "@/lib/toast";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -97,15 +98,16 @@ export default function Users({
     const handleSaveUser = (data: UserSlideOverData) => {
         router.put(`/admin/users/${data.id}`, data as any, {
             preserveState: true,
-            onSuccess: () => setSlideOverOpen(false),
+            onSuccess: () => { setSlideOverOpen(false); toast.success('Usuario actualizado'); },
         });
     };
 
     const handleDeleteUser = (id: string) => {
-        if (!confirm("¿Seguro que quieres eliminar este usuario?")) return;
-        router.delete(`/admin/users/${id}`, {
-            preserveScroll: true,
-            onSuccess: () => setSlideOverOpen(false),
+        toast.confirmDelete('¿Eliminar este usuario?', () => {
+            router.delete(`/admin/users/${id}`, {
+                preserveScroll: true,
+                onSuccess: () => { setSlideOverOpen(false); toast.success('Usuario eliminado'); },
+            });
         });
     };
 
@@ -121,6 +123,7 @@ export default function Users({
             const body = await res.json().catch(() => ({}));
             throw new Error(body.message ?? 'Error al reenviar la invitación.');
         }
+        toast.success('Invitación reenviada');
     };
 
     const loadGroups = async (query: string): Promise<AsyncOption[]> => {

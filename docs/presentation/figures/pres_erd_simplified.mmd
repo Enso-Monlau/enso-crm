@@ -1,0 +1,154 @@
+%%{init: { "theme": "base" }}%%
+erDiagram
+
+    %% ── USUARIOS Y ROLES ─────────────────────────────────────────────────
+
+    enso_users {
+        bigserial id PK
+        enum source "local | ad"
+        text email
+        varchar name
+        date birthdate
+        enum status "pending | active | inactive"
+    }
+
+    enso_roles {
+        bigserial id PK
+        varchar name "admin|sop|teacher|student|tutor"
+    }
+
+    enso_slugs {
+        bigserial id PK
+        varchar name "permiso granular"
+    }
+
+    enso_users ||--o{ enso_roles_assignations : "tiene rol directo"
+    enso_roles ||--o{ enso_roles_assignations : ""
+    enso_roles ||--o{ enso_slugs_roles : "tiene permisos"
+    enso_slugs ||--o{ enso_slugs_roles : ""
+
+    enso_users ||--o{ enso_tutor_student : "es tutor de"
+    enso_users ||--o{ enso_tutor_student : "es alumno de"
+
+    %% ── GRUPOS ───────────────────────────────────────────────────────────
+
+    enso_groups {
+        bigserial id PK
+        varchar name
+    }
+
+    ad_groups {
+        bigserial id PK
+        varchar name "grupo Azure AD"
+    }
+
+    enso_groups ||--o{ enso_users_groups : "contiene usuarios"
+    enso_groups ||--o{ enso_groups_ad : "vinculado a grupos AD"
+    ad_groups   ||--o{ enso_groups_ad : ""
+
+    %% ── JUEGOS Y COLECCIONES ─────────────────────────────────────────────
+
+    enso_games {
+        bigserial id PK
+        varchar slug "clave en registry.tsx"
+        varchar name
+    }
+
+    enso_collections {
+        bigserial id PK
+        varchar name
+        timestamp due_date
+        json tags
+    }
+
+    enso_collections_games {
+        bigserial id PK
+        json risk_rules "umbrales de riesgo"
+        integer xp
+    }
+
+    enso_games_sessions {
+        bigserial id PK
+        json data "numErrors, duration, detail"
+        boolean is_valid
+        timestamp played_at
+    }
+
+    enso_collections ||--o{ enso_collections_games : "incluye"
+    enso_games       ||--o{ enso_collections_games : ""
+    enso_collections_games ||--o{ enso_games_sessions : "genera sesiones"
+    enso_users       ||--o{ enso_games_sessions : "alumno"
+
+    enso_game_metrics {
+        bigserial id PK
+        varchar cognitive_area
+        varchar metric_key
+        float metric_value
+    }
+    enso_games_sessions ||--o{ enso_game_metrics : "calcula métricas"
+
+    %% ── COMUNICACIÓN ─────────────────────────────────────────────────────
+
+    enso_support_requests {
+        bigserial id PK
+        enum requested_by "student | sop | tutor"
+        enum status "pending_tutor|approved|rejected|closed"
+    }
+
+    enso_chat_messages {
+        bigserial id PK
+        text content
+        timestamp sent_at
+    }
+
+    enso_appointments {
+        bigserial id PK
+        varchar title
+        enum status "pending_tutor|pending_sop|approved|rejected"
+        timestamp start_time
+        boolean is_online
+    }
+
+    enso_users ||--o{ enso_support_requests : "alumno"
+    enso_users ||--o{ enso_support_requests : "sop"
+    enso_support_requests ||--o{ enso_chat_messages : "mensajes"
+    enso_users ||--o{ enso_appointments : "alumno"
+    enso_users ||--o{ enso_appointments : "sop"
+
+    %% ── SEGUIMIENTO Y DERIVACIONES ───────────────────────────────────────
+
+    enso_sop_tracking {
+        bigserial id PK
+        text notes
+        boolean is_private
+        timestamp tracking_date
+    }
+
+    enso_sop_referrals {
+        bigserial id PK
+        enum type "chat | appointment | general"
+        enum urgency "normal | high"
+        text reason
+        enum status "pending | resolved | dismissed"
+    }
+
+    enso_admin_requests {
+        bigserial id PK
+        enum type "suggestion|create_user|modify_role|other"
+        varchar subject
+        enum status "pending | resolved | dismissed"
+    }
+
+    enso_insights {
+        bigserial id PK
+        varchar source "ai"
+        text content
+        float confidence
+    }
+
+    enso_users ||--o{ enso_sop_tracking : "alumno"
+    enso_users ||--o{ enso_sop_referrals : "teacher deriva"
+    enso_users ||--o{ enso_sop_referrals : "alumno derivado"
+    enso_users ||--o{ enso_admin_requests : "remitente"
+    enso_users ||--o{ enso_insights : "alumno"
+    enso_games_sessions ||--o{ enso_insights : "origen"

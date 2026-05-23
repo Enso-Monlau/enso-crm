@@ -6,6 +6,7 @@ import { TextInput } from '@/Components/ui/TextInput';
 import { SelectInput } from '@/Components/shared/SelectInput';
 import { Button } from '@/Components/ui/Button';
 import { Head } from '@inertiajs/react';
+import { toast } from '@/lib/toast';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -54,7 +55,8 @@ export default function UsersCreate({ availableRoles }: Props) {
         }, {
             onError: (backendErrors) => {
                 setErrors(backendErrors);
-            }
+                toast.error('Revisa los campos del formulario');
+            },
         });
     };
 

@@ -17,12 +17,15 @@ class EnsoSopTracking extends Model
 
     protected $fillable = [
         'student_id',
+        'author_id',
         'tracking_date',
         'notes',
+        'is_private',
     ];
 
     protected $casts = [
         'tracking_date' => 'datetime',
+        'is_private'    => 'boolean',
     ];
 
     public $timestamps = true;
@@ -30,6 +33,11 @@ class EnsoSopTracking extends Model
     public function ensoUser(): BelongsTo
     {
         return $this->belongsTo(EnsoUser::class, 'student_id');
+    }
+
+    public function author(): BelongsTo
+    {
+        return $this->belongsTo(EnsoUser::class, 'author_id');
     }
 
     public function files(): HasMany

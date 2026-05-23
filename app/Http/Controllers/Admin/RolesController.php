@@ -12,7 +12,7 @@ class RolesController extends Controller
 {
     public function index()
     {
-        $roles = EnsoRole::withCount('ensoUsers')->with('ensoSlugs')->get();
+        $roles = EnsoRole::withCount('ensoUsers')->with('ensoSlugs')->latest()->get();
         $slugs = EnsoSlug::orderBy('slug')->get();
 
         return Inertia::render('Admin/Directory/Roles', [

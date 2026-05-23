@@ -1,0 +1,77 @@
+%%{init: { "theme": "base", "themeVariables": { "primaryColor": "#5d44a6", "primaryTextColor": "#fff", "primaryBorderColor": "#4a3580", "lineColor": "#9ca3af", "secondaryColor": "#f2f0ff", "tertiaryColor": "#f3f4f6" } }}%%
+flowchart TB
+
+    subgraph CHAT["💬 Chat de orientación"]
+        direction TB
+
+        subgraph CHAT_ORIGINS["¿Quién inicia?"]
+            direction LR
+            CS["Alumno\nMySpace"]
+            CT["Tutor\nDashboard"]
+            CSO["SOP\nChat"]
+        end
+
+        CHAT_CHECK{"¿Alumno\nes menor?"}
+
+        PT_CHAT["status = pending_tutor\nTutor debe aprobar"]
+        PS_CHAT["status = pending_sop\nSOP confirma hueco"]
+        AP_CHAT["status = approved\nChat activo"]
+        REJ_CHAT["status = rejected"]
+        CLOSED["status = closed\nSOP o Alumno cierran"]
+
+        CS --> CHAT_CHECK
+        CT --> PS_CHAT
+        CSO --> AP_CHAT
+
+        CHAT_CHECK -->|"Sí + con tutor"| PT_CHAT
+        CHAT_CHECK -->|"No"| AP_CHAT
+
+        PT_CHAT -->|"Tutor aprueba"| AP_CHAT
+        PT_CHAT -->|"Tutor rechaza"| REJ_CHAT
+        PS_CHAT -->|"SOP confirma"| AP_CHAT
+        PS_CHAT -->|"SOP rechaza"| REJ_CHAT
+        AP_CHAT --> CLOSED
+    end
+
+    subgraph APPT["📅 Citas y calendario"]
+        direction TB
+
+        subgraph APPT_ORIGINS["¿Quién inicia?"]
+            direction LR
+            AS["Alumno\nDashboard"]
+            AT["Tutor\nDashboard"]
+            ASOP["SOP\nCalendario"]
+        end
+
+        APPT_CHECK{"¿Alumno\nes menor?"}
+
+        PT_APPT["status = pending_tutor\nTutor debe aprobar"]
+        PS_APPT["status = pending_sop\nNotificación → SOP"]
+        AP_APPT["status = approved\nCita confirmada"]
+        REJ_APPT["status = rejected"]
+
+        AS --> PS_APPT
+        AT --> PS_APPT
+        ASOP --> APPT_CHECK
+
+        APPT_CHECK -->|"Sí + con tutor"| PT_APPT
+        APPT_CHECK -->|"No"| AP_APPT
+
+        PT_APPT -->|"Tutor aprueba"| AP_APPT
+        PT_APPT -->|"Tutor rechaza"| REJ_APPT
+        PS_APPT -->|"SOP acepta\ndesde notificación"| AP_APPT
+        PS_APPT -->|"SOP rechaza"| REJ_APPT
+    end
+
+    subgraph REF["🔀 Derivaciones\nTeacher → SOP"]
+        direction LR
+        RT["Teacher\nMyStudents"]
+        RFORM["SlideOver:\ntipo · urgencia · motivo"]
+        RSOP["SOP Dashboard\nDesign: Derivaciones"]
+        RR["Resolved\no Dismissed"]
+
+        RT --> RFORM --> RSOP --> RR
+    end
+
+    CHAT ~~~ APPT
+    APPT ~~~ REF

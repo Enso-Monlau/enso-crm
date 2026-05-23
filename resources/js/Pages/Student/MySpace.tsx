@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Heart, Send, X, Clock, MessageCircleHeart, ShieldAlert, UserX, CalendarX } from 'lucide-react';
 import { router, Head } from '@inertiajs/react';
+import { toast } from '@/lib/toast';
 import GamifiedLayout from '@/Layouts/GamifiedLayout';
 import { Button } from '@/Components/ui/Button';
 import { Badge } from '@/Components/ui/Badge';
@@ -116,7 +117,7 @@ const RejectedScreen: React.FC = () => (
                 Tu tutor legal ha denegado esta solicitud. Si sigues necesitando ayuda, habla con alguien de confianza en persona o vuelve a intentarlo más tarde.
             </p>
         </div>
-        <Button onClick={() => router.post('/student/support-request', {}, { preserveState: false })} className="w-full sm:w-auto">
+        <Button onClick={() => router.post('/student/support-request', {}, { preserveState: false, onSuccess: () => toast.success('Solicitud enviada') })} className="w-full sm:w-auto">
             Volver a solicitar
         </Button>
     </div>
@@ -174,7 +175,10 @@ const ChatScreen: React.FC<{
     };
 
     const handleClose = () => {
-        router.post(`/student/support-request/${conversationId}/close`, {}, { preserveState: false });
+        router.post(`/student/support-request/${conversationId}/close`, {}, {
+            preserveState: false,
+            onSuccess: () => toast.info('Conversación cerrada'),
+        });
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -296,7 +300,10 @@ export default function StudentSpace({
     }, [status]);
 
     const handleRequest = () => {
-        router.post('/student/support-request', {}, { preserveState: false });
+        router.post('/student/support-request', {}, {
+            preserveState: false,
+            onSuccess: () => toast.success('Solicitud enviada'),
+        });
     };
 
     return (

@@ -8,6 +8,7 @@ import { AppointmentSlideOver, AppointmentSlideOverData } from '@/Components/mod
 import { AsyncOption } from '@/Components/shared/AsyncSelect';
 import { router, Head, usePage } from '@inertiajs/react';
 import { PageProps } from '@/types';
+import { toast } from '@/lib/toast';
 
 interface Props {
     days: DayData[];
@@ -104,20 +105,22 @@ export default function Calendar({ days, currentDateLabel, currentMonth, current
         if (data.id) {
             router.put(`/api/appointments/${data.id}`, data as any, {
                 preserveState: true,
-                onSuccess: () => setSlideOverOpen(false),
+                onSuccess: () => { setSlideOverOpen(false); toast.success('Cita actualizada'); },
             });
         } else {
             router.post('/api/appointments', data as any, {
                 preserveState: true,
-                onSuccess: () => setSlideOverOpen(false),
+                onSuccess: () => { setSlideOverOpen(false); toast.success('Cita creada'); },
             });
         }
     };
 
     const handleDeleteAppointment = (id: string) => {
-        router.delete(`/api/appointments/${id}`, {
-            preserveState: true,
-            onSuccess: () => setSlideOverOpen(false),
+        toast.confirmDelete('¿Eliminar esta cita?', () => {
+            router.delete(`/api/appointments/${id}`, {
+                preserveState: true,
+                onSuccess: () => { setSlideOverOpen(false); toast.success('Cita eliminada'); },
+            });
         });
     };
 

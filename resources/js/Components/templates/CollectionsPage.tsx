@@ -12,14 +12,11 @@ import { Head } from '@inertiajs/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
-type Stage = 'eso' | 'fp' | 'brand';
-
 interface Collection {
     id: string;
     name: string;
     description: string;
     tags: string[];
-    stages: Stage[];
     gamesCount: number;
 }
 
