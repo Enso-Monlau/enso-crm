@@ -4,21 +4,90 @@ def analyze_logical_sequences(detail) -> tuple[list[dict], str, float]:
     df = pd.DataFrame([t.dict() for t in detail.detailedResults])
 
     accuracy = float(detail.accuracy)
-    avg_rt = float(detail.averageResponseTime)
+    avg_rt = float(detail.averageResponseTime or 0)
     simple_errors = int(detail.simpleRuleErrors)
     double_errors = int(detail.doubleRuleErrors)
     avg_attempts = float(detail.averageAttemptsPerRound)
-    abandon_count = int(detail.abandonCount)
+    abandon = int(detail.abandonCount)
 
-    attempts_stats = (
-        df.groupby("attempts")["correct"]
-          .mean()
-          .mul(100)
-          .dropna()
-          .to_dict()
+    insight_parts = []
+
+    insight_parts.append(
+        f"En Logical Sequences, el alumno completó {detail.totalAnswers} ensayos de razonamiento lógico."
     )
 
-    metrics: list[dict] = [
+    if accuracy >= 80:
+        insight_parts.append(
+            f"Mostró un razonamiento lógico sólido, con una precisión del {accuracy:.1f}%."
+        )
+    elif accuracy >= 60:
+        insight_parts.append(
+            f"La precisión global fue moderada ({accuracy:.1f}%), indicando razonamiento funcional pero con inconsistencias."
+        )
+    else:
+        insight_parts.append(
+            f"La precisión global fue baja ({accuracy:.1f}%), sugiriendo dificultades en la identificación de patrones lógicos."
+        )
+
+    if simple_errors >= 10:
+        insight_parts.append(
+            f"Los errores en reglas simples fueron elevados ({simple_errors}), indicando dificultades en patrones básicos."
+        )
+    elif simple_errors >= 4:
+        insight_parts.append(
+            f"Los errores en reglas simples fueron moderados ({simple_errors})."
+        )
+    else:
+        insight_parts.append(
+            f"Los errores en reglas simples fueron bajos ({simple_errors})."
+        )
+
+    if double_errors >= 10:
+        insight_parts.append(
+            f"Los errores en reglas dobles fueron altos ({double_errors}), reflejando dificultades en integrar múltiples condiciones."
+        )
+    elif double_errors >= 4:
+        insight_parts.append(
+            f"Los errores en reglas dobles fueron moderados ({double_errors})."
+        )
+    else:
+        insight_parts.append(
+            f"Los errores en reglas dobles fueron bajos ({double_errors})."
+        )
+
+    if avg_attempts >= 3:
+        insight_parts.append(
+            f"El promedio de intentos por ronda fue alto ({avg_attempts:.1f}), indicando exploración o incertidumbre estratégica."
+        )
+    elif avg_attempts >= 1.5:
+        insight_parts.append(
+            f"El promedio de intentos por ronda fue moderado ({avg_attempts:.1f})."
+        )
+    else:
+        insight_parts.append(
+            f"El alumno resolvió la mayoría de rondas con pocos intentos ({avg_attempts:.1f})."
+        )
+
+    if abandon >= 5:
+        insight_parts.append(
+            f"Hubo un número elevado de abandonos ({abandon}), lo que sugiere frustración o bloqueo cognitivo."
+        )
+    elif abandon > 0:
+        insight_parts.append(
+            f"Se registraron algunos abandonos ({abandon}), consistentes con dificultad puntual."
+        )
+    else:
+        insight_parts.append(
+            "No hubo abandonos, indicando persistencia y regulación emocional adecuada."
+        )
+
+    insight_parts.append(
+        f"El tiempo de respuesta promedio fue de {avg_rt:.0f} ms."
+    )
+
+    insight_text = " ".join(insight_parts)
+
+    metrics = [
         {
             "cognitive_area": "logical_reasoning",
             "metric_key": "accuracy",
@@ -46,13 +115,7 @@ def analyze_logical_sequences(detail) -> tuple[list[dict], str, float]:
         {
             "cognitive_area": "executive_function",
             "metric_key": "abandon_count",
-            "metric_value": abandon_count,
-            "confidence": 0.85,
-        },
-        {
-            "cognitive_area": "logical_reasoning",
-            "metric_key": "accuracy_by_attempts",
-            "metric_value": attempts_stats,
+            "metric_value": abandon,
             "confidence": 0.85,
         },
         {
@@ -62,16 +125,5 @@ def analyze_logical_sequences(detail) -> tuple[list[dict], str, float]:
             "confidence": 0.85,
         },
     ]
-
-    insight_text = (
-        f"En Logical Sequences, el alumno obtuvo una precisión de {accuracy:.1f}%. "
-        f"Se registraron {simple_errors} errores en reglas simples y {double_errors} en reglas dobles, "
-        "indicadores clave de razonamiento lógico y flexibilidad cognitiva. "
-        f"El promedio de intentos por ronda fue de {avg_attempts:.1f}, "
-        f"con {abandon_count} rondas abandonadas. "
-        f"El tiempo de respuesta promedio fue de {avg_rt:.0f} ms. "
-        f"La precisión según número de intentos fue: {attempts_stats}. "
-        "Estos resultados aportan información sobre deducción de reglas, resolución de problemas y control ejecutivo."
-    )
 
     return metrics, insight_text, 0.9

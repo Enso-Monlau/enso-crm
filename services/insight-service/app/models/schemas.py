@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import List, Literal, Union, Optional, Any
+from typing import List, Literal, Union, Dict, Optional, Any
 
 # ---------- WordsBox ----------
 class WordsBoxTrial(BaseModel):
@@ -69,6 +69,22 @@ class LexicalDecisionDetail(BaseModel):
 
 
 # ---------- PhonologicAwarness ----------
+class FonologiaTrial(BaseModel):
+    ronda: int
+    tarea: Literal["rima", "silabas", "sustitucion", "similitud"]
+    correcto: bool
+    timeout: bool
+    tiempoUsado: float
+
+
+class FonologiaDetail(BaseModel):
+    gameType: Literal["fonologia"]
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float
+    averageResponseTime: float
+    byTask: Dict[str, Any]
+    detailedResults: List[FonologiaTrial]
 
 
 # ---------- GoNoGo ----------
@@ -320,12 +336,193 @@ class LogicalSequencesDetail(BaseModel):
     detailedResults: List[LogicalSequencesTrial]
 
 
+# ---------- TrailMaking ----------
+class TrailMakingTrial(BaseModel):
+    trialNumber: int
+    mode: Literal["basic", "advanced"]
+    correct: bool
+    responseTime: Optional[float] = None
+    errors: Optional[int] = 0
+    timestamp: Optional[int] = None
+
+
+class TrailMakingDetail(BaseModel):
+    gameType: Literal["trailmaking"]
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float
+    averageResponseTime: float
+    cognitiveSwitch: float
+    detailedResults: List[TrailMakingTrial]
+
+
+# ---------- HiddenRule ----------
+class HiddenRuleTrial(BaseModel):
+    trialNumber: int
+    stimulus: Any
+    response: str
+    correct: bool
+    responseTime: float
+    errorType: Optional[str] = None
+
+
+class RulePhase(BaseModel):
+    rule: str
+    startTrial: int
+    endTrial: int
+
+
+class HiddenRuleDetail(BaseModel):
+    gameType: Literal["hiddenrule"]
+    totalTrials: int
+    totalAnswers: int
+    correctTrials: int
+    correctAnswers: int
+    accuracy: float
+    averageResponseTime: float
+    perseverativeErrors: int
+    ruleChanges: int
+    rulePhases: List[RulePhase]
+    detailedResults: List[HiddenRuleTrial]
+
+
+# ---------- Ubongo ----------
+class UbongoRound(BaseModel):
+    round: int
+    solved: bool
+    timeUsed: float
+    rotations: int
+    attempts: int
+
+
+class UbongoDetail(BaseModel):
+    gameType: Literal["ubongo"]
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float
+    averageResponseTime: float
+    totalRotations: int
+    totalAttempts: int
+    detailedResults: List[UbongoRound]
+
+
+# ---------- ColorDiscrimination ----------
+class ColorDiscriminationTrial(BaseModel):
+    trialNumber: int
+    stimulus: Any
+    response: Optional[str]
+    correct: bool
+    responseTime: float
+    timestamp: Optional[int] = None
+
+
+class ColorDiscriminationDetail(BaseModel):
+    gameType: Literal["colorDiscrimination"]
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float
+    averageResponseTime: float
+    errorsByFamily: Dict[str, int]
+    detailedResults: List[ColorDiscriminationTrial]
+
+
+# ---------- EmbeddedFigures ----------
+class EmbeddedFiguresTrial(BaseModel):
+    sceneIndex: int
+    figureId: Optional[str] = None
+    detected: bool
+    responseTime: float
+    timestamp: Optional[int] = None
+
+
+class EmbeddedFiguresDetail(BaseModel):
+    gameType: Literal["embeddedFigures"]
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float
+    averageResponseTime: float
+    confusionsByShape: Dict[str, int]
+    detailedResults: List[EmbeddedFiguresTrial]
+
+
+# ---------- VisualSearch ----------
+class VisualSearchTrial(BaseModel):
+    id: str
+    found: bool
+    responseTime: float
+    omission: bool
+    distractorCount: int
+    timestamp: int
+
+
+class VisualSearchDetail(BaseModel):
+    gameType: Literal["visualsearch"]
+    gameId: str
+    totalTrials: int
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float
+    averageResponseTime: float
+    fatigueIndex: Optional[float] = None
+    detailedResults: List[VisualSearchTrial]
+
+
+# ---------- RhythmMemory ----------
+class RhythmMemoryTrial(BaseModel):
+    ronda: int
+    patronBPM: List[float]
+    golpesEsperados: int
+    golpesDados: int
+    desfases: List[float]
+    erroresRitmo: int
+    latenciaInicio: float
+    precision: float   # 0–100
+
+
+class RhythmMemoryDetail(BaseModel):
+    gameType: Literal["rhythmMemory"]
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float      # 0–100
+    averageResponseTime: float
+    detailedResults: List[RhythmMemoryTrial]
+
+
+# ---------- MelodicSequence ----------
+class MelodicSequenceTrial(BaseModel):
+    ronda: int
+    longitud: int
+    inverso: bool
+    apoyoVisual: bool
+    secuenciaOriginal: List[str]
+    secuenciaEsperada: List[str]
+    respuestaAlumno: List[str]
+    notasCorrectas: int
+    erroresOrden: int
+    correcto: bool
+    tiempoRespuesta: float
+
+
+class MelodicSequenceDetail(BaseModel):
+    gameType: Literal["melodicsequence"]
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float
+    averageResponseTime: float
+    mediaNotasCorrectas: float
+    directoAciertos: int
+    inversoAciertos: int
+    diferenciaDirectoInverso: float
+    detailedResults: List[MelodicSequenceTrial]
+
+
 # ---------- Unión de todos los juegos soportados ----------
 AnyGameDetailSchema = Union[
     WordsBoxDetail,
     KnownWordsDetail,
-    GoNoGoDetail,
     LexicalDecisionDetail,
+    FonologiaDetail,
+    GoNoGoDetail,
     SustainedAttentionDetail,
     StopSignalDetail,
     AuditoryAttentionDetail,
@@ -334,4 +531,12 @@ AnyGameDetailSchema = Union[
     VisualMemoryDetail,
     TowerOfHanoiDetail,
     LogicalSequencesDetail,
+    TrailMakingDetail,
+    UbongoDetail,
+    ColorDiscriminationDetail,
+    EmbeddedFiguresDetail,
+    VisualSearchDetail,
+    RhythmMemoryDetail,
+    MelodicSequenceDetail,
+    HiddenRuleDetail,
 ]

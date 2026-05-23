@@ -2,12 +2,7 @@ import pandas as pd
 import math
 from typing import List, Dict, Tuple, Any
 
-
 def safe_float(x):
-    """
-    Convierte valores NaN, None o infinitos en 0.0.
-    Garantiza que metric_value siempre sea JSON-safe.
-    """
     try:
         if x is None or math.isnan(x) or math.isinf(x):
             return 0.0
@@ -15,19 +10,15 @@ def safe_float(x):
     except:
         return 0.0
 
-
 def analyze_visual_memory(detail) -> Tuple[List[Dict[str, Any]], str, float]:
-    # Convertir detailedResults a DataFrame
     df = pd.DataFrame([t.dict() for t in detail.detailedResults])
 
-    # Valores principales (convertidos a tipos nativos)
     accuracy = safe_float(detail.accuracy)
     avg_rt = safe_float(detail.averageResponseTime)
     spatial_errors = int(detail.spatialErrors)
     max_capacity = int(detail.maxCapacity)
     stability = safe_float(detail.stabilityScore)
 
-    # Precisión por longitud de secuencia (convertida a floats nativos)
     seq_accuracy_raw = (
         df.groupby("symbolCount")["correct"]
           .mean()
@@ -35,10 +26,58 @@ def analyze_visual_memory(detail) -> Tuple[List[Dict[str, Any]], str, float]:
           .to_dict()
     )
 
-    # Normalizar dict → claves int, valores float
     seq_accuracy = {int(k): safe_float(v) for k, v in seq_accuracy_raw.items()}
 
-    # Métricas base
+    insight_parts = []
+
+    insight_parts.append(
+        f"En Visual Memory, el alumno completó {detail.totalRounds} rondas de memoria visual."
+    )
+
+    if accuracy >= 80:
+        insight_parts.append(
+            f"Mostró una memoria visual sólida, con una precisión del {accuracy:.1f}%."
+        )
+    elif accuracy >= 60:
+        insight_parts.append(
+            f"La precisión global fue moderada ({accuracy:.1f}%), indicando memoria funcional pero con fluctuaciones."
+        )
+    else:
+        insight_parts.append(
+            f"La precisión global fue baja ({accuracy:.1f}%), sugiriendo dificultades en la retención visual a corto plazo."
+        )
+
+    insight_parts.append(
+        f"La capacidad máxima alcanzada fue de {max_capacity} elementos."
+    )
+
+    if spatial_errors >= 10:
+        insight_parts.append(
+            f"Los errores espaciales fueron elevados ({spatial_errors}), indicando dificultades en la ubicación visual."
+        )
+    elif spatial_errors >= 4:
+        insight_parts.append(
+            f"Los errores espaciales fueron moderados ({spatial_errors})."
+        )
+    else:
+        insight_parts.append(
+            f"Los errores espaciales fueron bajos ({spatial_errors})."
+        )
+
+    insight_parts.append(
+        f"El tiempo de respuesta promedio fue de {avg_rt:.0f} ms."
+    )
+
+    insight_parts.append(
+        f"El índice de estabilidad fue de {stability:.1f}."
+    )
+
+    insight_parts.append(
+        f"La precisión por tamaño de secuencia fue: {seq_accuracy}."
+    )
+
+    insight_text = " ".join(insight_parts)
+
     metrics: List[Dict[str, Any]] = [
         {
             "cognitive_area": "visual_memory",
@@ -72,7 +111,6 @@ def analyze_visual_memory(detail) -> Tuple[List[Dict[str, Any]], str, float]:
         },
     ]
 
-    # Agregar precisión por longitud de secuencia como métricas individuales
     for length, acc in seq_accuracy.items():
         metrics.append({
             "cognitive_area": "visual_memory",
@@ -80,17 +118,5 @@ def analyze_visual_memory(detail) -> Tuple[List[Dict[str, Any]], str, float]:
             "metric_value": acc,
             "confidence": 0.85,
         })
-
-    # Insight textual
-    insight_text = (
-        f"En Visual Memory, el alumno obtuvo una precisión general de {accuracy:.1f}%. "
-        f"La capacidad máxima alcanzada fue de {max_capacity} elementos, "
-        f"indicador clave de memoria visual a corto plazo. "
-        f"Se registraron {spatial_errors} errores espaciales. "
-        f"El tiempo de respuesta promedio fue de {avg_rt:.0f} ms. "
-        f"El índice de estabilidad fue de {stability:.1f}. "
-        f"La precisión por tamaño de secuencia fue: {seq_accuracy}. "
-        "Estos resultados aportan información sobre memoria visual, precisión espacial y estabilidad atencional."
-    )
 
     return metrics, insight_text, 0.9

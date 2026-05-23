@@ -17,6 +17,7 @@ import {
     LockOpen,
     User,
 } from "lucide-react";
+import axios from 'axios';
 import MainLayout from "@/Layouts/MainLayout";
 import { Head } from "@inertiajs/react";
 import { PageHeader } from "@/Components/shared/PageHeader";
@@ -25,6 +26,7 @@ import { Button } from "@/Components/ui/Button";
 import { Card } from "@/Components/ui/Card";
 import { SlideOver } from "@/Components/ui/SlideOver";
 import { TextArea } from "@/Components/ui/TextArea";
+import { Badge } from "../ui/Badge";
 import { toast } from "@/lib/toast";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -51,6 +53,7 @@ export interface InsightEntry {
     content: string;
     date: string;
     type?: string;
+    outdated?: boolean;
 }
 
 export interface GameSession {
@@ -114,6 +117,8 @@ export default function StudentReportTemplate({
     const [pendingDeleteIds, setPendingDeleteIds] = useState<string[]>([]);
     const editFileRef = useRef<HTMLInputElement>(null);
     const [insightMessage, setInsightMessage] = useState<string | null>(null);
+    const [insightLoading, setInsightLoading] = useState(false);
+    const [unchanged, setUnchanged] = useState(false);
 
     const tabs = [
         { label: "Trackings", value: "trackings" },
@@ -183,28 +188,45 @@ export default function StudentReportTemplate({
     };
 
     const handleAnalyzeInsight = async () => {
+        setInsightLoading(true);
         setInsightMessage(null);
-        const csrfToken =
-            (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ?? '';
+
         try {
-            const res = await fetch(`/api/students/${student.id}/analyze-insight`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
-                },
-            });
-            const data = await res.json();
-            if (!res.ok) {
-                setInsightMessage(data.message ?? 'Error al generar el insight.');
+            const res = await axios.post(`/api/students/${student.id}/analyze-insight`);
+
+            if (res.data.unchanged) {
+                setInsightMessage("No ha habido cambios en las métricas.");
+                setInsightLoading(false);
                 return;
             }
-            setInsightMessage('Insight generado correctamente.');
-            router.reload({ only: ['insights'] });
-        } catch {
-            setInsightMessage('Error al generar el insight.');
+
+            if (res.data.updated) {
+                setInsightMessage("Insight global generado correctamente.");
+                router.reload({ only: ['insights'], preserveUrl: true });
+                return;
+            }
+
+            setInsightMessage(res.data.message ?? "Insight generado.");
+            router.reload({ only: ['insights'], preserveUrl: true });
+
+        } catch (error) {
+            if (axios.isAxiosError(error) && error.response?.data?.message) {
+                setInsightMessage(error.response.data.message);
+            } else {
+                setInsightMessage("Error al generar el insight.");
+            }
+        } finally {
+            setInsightLoading(false);
         }
     };
+
+    const hasCognitiveInsights = insights.some(
+        (i) => i.type === "cognitive"
+    );
+
+    const hasGlobalInsights = insights.some(
+        (i) => i.type === "global"
+    );
 
     return (
         <MainLayout>
@@ -385,16 +407,17 @@ export default function StudentReportTemplate({
                         {canEdit && (
                             <div className="flex items-center gap-3 px-6 py-4 border-b border-border-line bg-bg-app">
                                 <Button
-                                    variant="secondary"
+                                    onClick={handleAnalyzeInsight}
+                                    disabled={insightLoading || unchanged || !hasCognitiveInsights}
                                     icon={<BarChart2 size={16} />}
                                     iconPosition="left"
-                                    onClick={handleAnalyzeInsight}
                                 >
-                                    Analizar con Enso Insights
+                                    {insightLoading ? 'Analizando...' : 'Analizar con Ensō Insight'}
                                 </Button>
                                 <Button
                                     variant="secondary"
                                     icon={<FileText size={16} />}
+                                    disabled={!hasGlobalInsights}
                                     iconPosition="left"
                                     onClick={() => toast.success('Reporte generado correctamente')}
                                 >
@@ -434,6 +457,15 @@ export default function StudentReportTemplate({
                                                             {i.type === 'cognitive' ? 'Cognitivo' : 'Global'}
                                                         </span>
                                                     )}
+
+                                                    {i.outdated === true && (
+                                                        <Badge
+                                                            label="Desactualizado"
+                                                            variant="yellow"
+                                                            withDot={false}
+                                                        />
+                                                    )}
+
                                                     {!isOpen && (
                                                         <p className="flex-1 min-w-0 text-sm text-text-body font-sans truncate">
                                                             {i.content}
