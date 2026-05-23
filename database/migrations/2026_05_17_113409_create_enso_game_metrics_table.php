@@ -23,6 +23,7 @@ return new class extends Migration
             $table->float('confidence')->nullable();
 
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

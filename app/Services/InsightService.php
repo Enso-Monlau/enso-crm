@@ -36,18 +36,35 @@ class InsightService
     public function generateStudentInsight(int $studentId): array
     {
         $metrics = EnsoGameMetric::where('student_id', $studentId)
-            ->get(['cognitive_area', 'metric_key', 'metric_value', 'confidence'])
+            ->get(['cognitive_area', 'metric_key', 'metric_value', 'confidence', 'created_at'])
+            ->map(fn($m) => [
+                'cognitive_area' => $m->cognitive_area,
+                'metric_key'     => $m->metric_key,
+                'metric_value'   => $m->metric_value,
+                'confidence'     => $m->confidence,
+                'created_at'     => $m->created_at?->toIso8601String(),
+            ])
             ->toArray();
 
-        $payload = [
-            'studentId' => $studentId,
-            'metrics'   => $metrics,
-        ];
+        if (empty($metrics)) {
+            return [
+                'insight_text' => null,
+                'confidence'   => 0.0,
+                'metrics'      => [],
+            ];
+        }
 
-        $response = Http::timeout(10)->post(
-            "{$this->baseUrl}/api/v1/student-insight",
-            $payload
+        $response = Http::timeout(15)->post(
+            "{$this->baseUrl}/api/v1/analyze/global",
+            [
+                'studentId' => $studentId,
+                'metrics'   => $metrics,
+            ]
         );
+
+        if ($response->failed()) {
+            throw new \RuntimeException('El microservicio de insight no respondió correctamente.');
+        }
 
         return $response->json();
     }

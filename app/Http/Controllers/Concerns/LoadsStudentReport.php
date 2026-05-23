@@ -57,6 +57,7 @@ trait LoadsStudentReport
                 'content' => $i->content ?? '',
                 'date'    => $i->created_at?->toDateString() ?? '',
                 'type'    => $i->type ?? 'global',
+                'outdated'    => $i->is_outdated ?? false,
             ])
             ->toArray();
     }
