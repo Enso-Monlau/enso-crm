@@ -1,50 +1,89 @@
-%%{init: { "theme": "base", "themeVariables": { "primaryColor": "#5d44a6", "primaryTextColor": "#fff", "primaryBorderColor": "#4a3580", "lineColor": "#9ca3af", "secondaryColor": "#f2f0ff" } }}%%
+---
+config:
+  layout: fixed
+---
 flowchart LR
-
-    subgraph TRIGGERS["Acciones en servidor"]
-        direction TB
-        T1["Alumno / Tutor\nsolicita cita"]
-        T2["Tutor aprueba\no rechaza chat / cita"]
-        T3["Alumno envía\nmensaje en chat"]
-        T4["SOP asigna\ncolección a grupos"]
-        T5["SOP / Teacher envía\nsolicitud al admin"]
-        T6["Admin resuelve\no descarta solicitud"]
-    end
-
-    subgraph EVENTS["Eventos Laravel\nShouldBroadcastNow"]
-        direction TB
+ subgraph TRIGGERS["🖱️ Acciones en Servidor"]
+    direction TB
+        T1["👤 Alumno / Tutor<br>solicita cita"]
+        T2["👨‍👩‍👧 Tutor aprueba/rechaza<br>chat o cita"]
+        T3["💬 Alumno envía<br>mensaje en chat"]
+        T4["🧭 SOP asigna<br>colección a grupos"]
+        T5["🧑‍🏫 SOP / Teacher<br>envía solicitud a admin"]
+        T6["👑 Admin resuelve<br>o descarta solicitud"]
+  end
+ subgraph EVENTS["⚡ Eventos Laravel (ShouldBroadcastNow)"]
+    direction TB
         E1["AppointmentRequested"]
-        E2["AppointmentUpdated\nSupportRequestUpdated"]
-        E3["ChatMessageSent\nStudentSentMessage"]
+        E2["AppointmentUpdated<br>SupportRequestUpdated"]
+        E3["ChatMessageSent<br>StudentSentMessage"]
         E4["CollectionAssigned"]
         E5["AdminRequestReceived"]
         E6["AdminRequestUpdated"]
-    end
+  end
+ subgraph CHANNELS["📡 Canales WebSocket (Laravel Reverb)"]
+    direction TB
+        C1["sop.appointments<br>(SOP + Admin)"]
+        C2["notifications.user.{id}<br>(Usuario propietario)"]
+        C3["chat.{id}<br>(SOP + Alumno)"]
+        C4["sop.inbox<br>(SOP + Admin)"]
+        C5["admin.requests<br>(Admin)"]
+  end
+ subgraph RECEIVERS["🔔 Receptores en Cliente (React)"]
+    direction TB
+        R1["SOP:<br>Notif. con Aceptar/Rechazar"]
+        R2["SOP / Teacher / Tutor:<br>Notificación de estado"]
+        R3["Chat renderizado<br>en tiempo real"]
+        R4["Teacher:<br>Nueva colección asignada"]
+        R5["Admin:<br>Nueva solicitud pendiente"]
+        R6["SOP / Teacher:<br>Solicitud resuelta o descartada"]
+  end
+    T1 --> E1
+    E1 --> C1
+    C1 --> R1
+    T2 --> E2 & E2
+    E2 --> C2 & C4
+    C2 --> R2 & R2 & R4 & R6
+    C4 --> R2
+    T3 --> E3 & E3
+    E3 --> C3 & C2
+    C3 --> R3
+    T4 --> E4
+    E4 --> C2
+    T5 --> E5
+    E5 --> C5
+    C5 --> R5
+    T6 --> E6
+    E6 --> C2
 
-    subgraph CHANNELS["Canales WebSocket\n(Laravel Reverb)"]
-        direction TB
-        C1["sop.appointments\nSOP + Admin"]
-        C2["notifications.user.{id}\nUsuario propietario"]
-        C3["chat.{id}\nSOP + Alumno"]
-        C4["sop.inbox\nSOP + Admin"]
-        C5["admin.requests\nAdmin"]
-    end
-
-    subgraph RECEIVERS["Receptores en cliente\nHeader.tsx · Chat.tsx · MySpace.tsx"]
-        direction TB
-        R1["🔔 SOP: notif. con\nbotones Aceptar / Rechazar"]
-        R2["🔔 SOP / Teacher / Tutor:\nnotificación de estado"]
-        R3["💬 Chat en tiempo real"]
-        R4["🔔 Teacher:\nnueva colección asignada"]
-        R5["🔔 Admin:\nnueva solicitud pendiente"]
-        R6["🔔 SOP / Teacher:\nsolicitud resuelta o descartada"]
-    end
-
-    T1 --> E1 --> C1 --> R1
-    T2 --> E2 --> C2 --> R2
-    T2 --> E2 --> C4 --> R2
-    T3 --> E3 --> C3 --> R3
-    T3 --> E3 --> C2 --> R2
-    T4 --> E4 --> C2 --> R4
-    T5 --> E5 --> C5 --> R5
-    T6 --> E6 --> C2 --> R6
+     T1:::trigger
+     T2:::trigger
+     T3:::trigger
+     T4:::trigger
+     T5:::trigger
+     T6:::trigger
+     E1:::event
+     E2:::event
+     E3:::event
+     E4:::event
+     E5:::event
+     E6:::event
+     C1:::channel
+     C2:::channel
+     C3:::channel
+     C4:::channel
+     C5:::channel
+     R1:::receiver
+     R2:::receiver
+     R3:::receiver
+     R4:::receiver
+     R5:::receiver
+     R6:::receiver
+    classDef trigger fill:#f2f0ff,stroke:#5d44a6,color:#5d44a6,stroke-width:2px,rx:12,ry:12,font-weight:bold
+    classDef event fill:#fef3c7,stroke:#d97706,color:#d97706,stroke-width:2px,rx:12,ry:12,font-weight:bold
+    classDef channel fill:#e5f0fa,stroke:#00519f,color:#00519f,stroke-width:2px,rx:12,ry:12,font-weight:bold
+    classDef receiver fill:#dcfce7,stroke:#16a34a,color:#16a34a,stroke-width:2px,rx:12,ry:12,font-weight:bold
+    style TRIGGERS fill:#f8fafc,stroke:#e5e7eb,stroke-width:2px,color:#1f2937,rx:16,ry:16
+    style EVENTS fill:#f8fafc,stroke:#e5e7eb,stroke-width:2px,color:#1f2937,rx:16,ry:16
+    style CHANNELS fill:#f8fafc,stroke:#e5e7eb,stroke-width:2px,color:#1f2937,rx:16,ry:16
+    style RECEIVERS fill:#f8fafc,stroke:#e5e7eb,stroke-width:2px,color:#1f2937,rx:16,ry:16

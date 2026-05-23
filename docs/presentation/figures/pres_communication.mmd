@@ -1,23 +1,30 @@
-%%{init: { "theme": "base", "themeVariables": { "primaryColor": "#5d44a6", "primaryTextColor": "#fff", "primaryBorderColor": "#4a3580", "lineColor": "#9ca3af", "secondaryColor": "#f2f0ff", "tertiaryColor": "#f3f4f6" } }}%%
-flowchart TB
+flowchart TD
+    %% ─── ESTILOS ENSO (Soft UI) ───
+    classDef actor fill:#f2f0ff,stroke:#5d44a6,color:#5d44a6,stroke-width:2px,rx:24,ry:24,font-weight:bold
+    classDef condition fill:#f3f4f6,stroke:#9ca3af,color:#1f2937,stroke-width:2px,font-weight:bold
+    classDef pending fill:#fef3c7,stroke:#d97706,color:#d97706,stroke-width:2px,rx:12,ry:12,font-weight:bold
+    classDef approved fill:#dcfce7,stroke:#16a34a,color:#16a34a,stroke-width:2px,rx:12,ry:12,font-weight:bold
+    classDef rejected fill:#fee2e2,stroke:#dc2626,color:#dc2626,stroke-width:2px,rx:12,ry:12,font-weight:bold
+    classDef neutral fill:#f3f4f6,stroke:#9ca3af,color:#4b5563,stroke-width:2px,rx:12,ry:12,font-weight:bold
+    classDef step fill:#ffffff,stroke:#e5e7eb,color:#1f2937,stroke-width:2px,rx:12,ry:12
 
-    subgraph CHAT["💬 Chat de orientación"]
+    subgraph CHAT ["💬 Chat de orientación"]
         direction TB
 
-        subgraph CHAT_ORIGINS["¿Quién inicia?"]
+        subgraph CHAT_ORIGINS ["¿Quién inicia?"]
             direction LR
-            CS["Alumno\nMySpace"]
-            CT["Tutor\nDashboard"]
-            CSO["SOP\nChat"]
+            CS(["👤 Alumno<br/>MySpace"]):::actor
+            CT(["👨‍👩‍👧 Tutor<br/>Dashboard"]):::actor
+            CSO(["🧭 SOP<br/>Chat"]):::actor
         end
 
-        CHAT_CHECK{"¿Alumno\nes menor?"}
+        CHAT_CHECK{"¿Alumno<br/>es menor?"}:::condition
 
-        PT_CHAT["status = pending_tutor\nTutor debe aprobar"]
-        PS_CHAT["status = pending_sop\nSOP confirma hueco"]
-        AP_CHAT["status = approved\nChat activo"]
-        REJ_CHAT["status = rejected"]
-        CLOSED["status = closed\nSOP o Alumno cierran"]
+        PT_CHAT["⏳ status = pending_tutor<br/>Tutor debe aprobar"]:::pending
+        PS_CHAT["⏳ status = pending_sop<br/>SOP confirma hueco"]:::pending
+        AP_CHAT["✅ status = approved<br/>Chat activo"]:::approved
+        REJ_CHAT["❌ status = rejected"]:::rejected
+        CLOSED["🔒 status = closed<br/>SOP o Alumno cierran"]:::neutral
 
         CS --> CHAT_CHECK
         CT --> PS_CHAT
@@ -33,22 +40,22 @@ flowchart TB
         AP_CHAT --> CLOSED
     end
 
-    subgraph APPT["📅 Citas y calendario"]
+    subgraph APPT ["📅 Citas y calendario"]
         direction TB
 
-        subgraph APPT_ORIGINS["¿Quién inicia?"]
+        subgraph APPT_ORIGINS ["¿Quién inicia?"]
             direction LR
-            AS["Alumno\nDashboard"]
-            AT["Tutor\nDashboard"]
-            ASOP["SOP\nCalendario"]
+            AS(["👤 Alumno<br/>Dashboard"]):::actor
+            AT(["👨‍👩‍👧 Tutor<br/>Dashboard"]):::actor
+            ASOP(["🧭 SOP<br/>Calendario"]):::actor
         end
 
-        APPT_CHECK{"¿Alumno\nes menor?"}
+        APPT_CHECK{"¿Alumno<br/>es menor?"}:::condition
 
-        PT_APPT["status = pending_tutor\nTutor debe aprobar"]
-        PS_APPT["status = pending_sop\nNotificación → SOP"]
-        AP_APPT["status = approved\nCita confirmada"]
-        REJ_APPT["status = rejected"]
+        PT_APPT["⏳ status = pending_tutor<br/>Tutor debe aprobar"]:::pending
+        PS_APPT["⏳ status = pending_sop<br/>Notificación → SOP"]:::pending
+        AP_APPT["✅ status = approved<br/>Cita confirmada"]:::approved
+        REJ_APPT["❌ status = rejected"]:::rejected
 
         AS --> PS_APPT
         AT --> PS_APPT
@@ -59,19 +66,26 @@ flowchart TB
 
         PT_APPT -->|"Tutor aprueba"| AP_APPT
         PT_APPT -->|"Tutor rechaza"| REJ_APPT
-        PS_APPT -->|"SOP acepta\ndesde notificación"| AP_APPT
+        PS_APPT -->|"SOP acepta"| AP_APPT
         PS_APPT -->|"SOP rechaza"| REJ_APPT
     end
 
-    subgraph REF["🔀 Derivaciones\nTeacher → SOP"]
+    subgraph REF ["🔀 Derivaciones (Teacher → SOP)"]
         direction LR
-        RT["Teacher\nMyStudents"]
-        RFORM["SlideOver:\ntipo · urgencia · motivo"]
-        RSOP["SOP Dashboard\nDesign: Derivaciones"]
-        RR["Resolved\no Dismissed"]
+        RT(["🧑‍🏫 Teacher<br/>MyStudents"]):::actor
+        RFORM["📝 SlideOver<br/>tipo · urgencia · motivo"]:::step
+        RSOP["📥 SOP Dashboard<br/>Bandeja Derivaciones"]:::pending
+        RR["✅ Resolved<br/>o ❌ Dismissed"]:::neutral
 
         RT --> RFORM --> RSOP --> RR
     end
 
     CHAT ~~~ APPT
     APPT ~~~ REF
+
+    %% Estilos subgrafos
+    style CHAT fill:#f8fafc,stroke:#e5e7eb,stroke-width:2px,color:#1f2937,rx:16,ry:16
+    style APPT fill:#f8fafc,stroke:#e5e7eb,stroke-width:2px,color:#1f2937,rx:16,ry:16
+    style REF fill:#f8fafc,stroke:#e5e7eb,stroke-width:2px,color:#1f2937,rx:16,ry:16
+    style CHAT_ORIGINS fill:#ffffff,stroke:#e5e7eb,stroke-width:1px,color:#4b5563,rx:12,ry:12
+    style APPT_ORIGINS fill:#ffffff,stroke:#e5e7eb,stroke-width:1px,color:#4b5563,rx:12,ry:12
