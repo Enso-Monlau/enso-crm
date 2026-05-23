@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import List, Literal, Union, Optional, Any
+from typing import List, Literal, Union, Dict, Optional, Any
 
 # ---------- WordsBox ----------
 class WordsBoxTrial(BaseModel):
@@ -69,6 +69,22 @@ class LexicalDecisionDetail(BaseModel):
 
 
 # ---------- PhonologicAwarness ----------
+class FonologiaTrial(BaseModel):
+    ronda: int
+    tarea: Literal["rima", "silabas", "sustitucion", "similitud"]
+    correcto: bool
+    timeout: bool
+    tiempoUsado: float
+
+
+class FonologiaDetail(BaseModel):
+    gameType: Literal["fonologia"]
+    totalAnswers: int
+    correctAnswers: int
+    accuracy: float
+    averageResponseTime: float
+    byTask: Dict[str, Any]
+    detailedResults: List[FonologiaTrial]
 
 
 # ---------- GoNoGo ----------
