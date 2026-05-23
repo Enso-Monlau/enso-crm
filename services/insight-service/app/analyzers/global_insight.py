@@ -36,9 +36,6 @@ def analyze_global_insight(metrics: List[Dict[str, Any]]) -> Tuple[List[Dict], s
         group = group.sort_values("created_at")
         values = group["metric_value"].values
 
-        # -------------------------
-        # 1. Tendencia
-        # -------------------------
         if len(values) >= 2:
             x = np.arange(len(values))
             slope = np.polyfit(x, values, 1)[0]
@@ -51,7 +48,7 @@ def analyze_global_insight(metrics: List[Dict[str, Any]]) -> Tuple[List[Dict], s
                 trend_label = "estable"
         else:
             slope = 0.0
-            trend_label = None  # No mostrar si no hay datos
+            trend_label = None
 
         area_metrics.append({
             "cognitive_area": area,
@@ -60,9 +57,6 @@ def analyze_global_insight(metrics: List[Dict[str, Any]]) -> Tuple[List[Dict], s
             "confidence": 0.85,
         })
 
-        # -------------------------
-        # 2. Variabilidad
-        # -------------------------
         std = safe_float(group["metric_value"].std())
         mean = safe_float(group["metric_value"].mean())
         cv = safe_float(std / mean) if mean != 0 else 0.0
@@ -79,16 +73,9 @@ def analyze_global_insight(metrics: List[Dict[str, Any]]) -> Tuple[List[Dict], s
             "confidence": 0.85,
         })
 
-        # -------------------------
-        # 3. Filtrar áreas irrelevantes
-        # -------------------------
-        # Ocultar áreas sin tendencia y sin variabilidad relevante
         if trend_label is None and variability_label == "estabilidad":
             continue
 
-        # -------------------------
-        # 4. Construir frase final
-        # -------------------------
         if trend_label and variability_label:
             summary = (
                 f"En el área de {area}, el rendimiento muestra una tendencia {trend_label} "
@@ -101,17 +88,14 @@ def analyze_global_insight(metrics: List[Dict[str, Any]]) -> Tuple[List[Dict], s
 
         area_summaries.append(summary)
 
-    # -------------------------
-    # 5. Insight final
-    # -------------------------
     if not area_summaries:
         insight_text = (
-            "Resumen cognitivo global basado en el historial del alumno:\n\n"
+            "Resumen cognitivo global basado en el historial del alumno:\n"
             "No se detectaron tendencias significativas ni variabilidad relevante en las áreas evaluadas."
         )
     else:
         insight_text = (
-            "Resumen cognitivo global basado en el historial del alumno:\n\n"
+            "Resumen cognitivo global basado en el historial del alumno:\n"
             + "\n".join(area_summaries)
         )
 
