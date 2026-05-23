@@ -63,7 +63,12 @@ class InsightService
         );
 
         if ($response->failed()) {
-            throw new \RuntimeException('El microservicio de insight no respondió correctamente.');
+            return [
+                'updated'   => false,
+                'unchanged' => false,
+                'message'   => 'No se pudo generar el insight. El microservicio no respondió correctamente.',
+                'error'     => $response->json(),
+            ];
         }
 
         return $response->json();
