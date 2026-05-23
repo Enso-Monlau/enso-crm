@@ -1,16 +1,28 @@
 import pandas as pd
 import numpy as np
-import math
 from typing import Dict, Any, Tuple, List
+import random
 
 
-def safe_float(x):
-    try:
-        if x is None or math.isnan(x) or math.isinf(x):
-            return 0.0
-        return float(x)
-    except:
-        return 0.0
+COGNITIVE_MAP = {
+    "processing_speed": ["avg_response_time_ms", "latency", "reaction_time"],
+    "attention": ["omission_rate", "commission_rate", "fatigue_index"],
+    "memory": ["accuracy", "avg_correct_notes", "direct_hits", "inverse_hits"],
+    "executive_function": ["trend_slope", "coefficient_variation"],
+    "visuospatial": ["avg_rotations", "avg_attempts", "solved_rate"],
+    "auditory_processing": ["avg_desfase_ms", "avg_rhythm_errors"],
+}
+
+
+def classify_metric(metric_key: str) -> str:
+    for area, keys in COGNITIVE_MAP.items():
+        if metric_key in keys:
+            return area
+    return "otros"
+
+
+def pick(choices):
+    return random.choice(choices)
 
 
 def analyze_global_insight(metrics: List[Dict[str, Any]]) -> Tuple[List[Dict], str, float]:
@@ -19,7 +31,7 @@ def analyze_global_insight(metrics: List[Dict[str, Any]]) -> Tuple[List[Dict], s
 
     df = pd.DataFrame(metrics)
 
-    if "created_at" not in df.columns:
+    if "created_at" not in df.columns or "metric_value" not in df.columns:
         return [], "Las métricas no contienen información temporal suficiente.", 0.0
 
     df["metric_value"] = pd.to_numeric(df["metric_value"], errors="coerce")
@@ -29,74 +41,91 @@ def analyze_global_insight(metrics: List[Dict[str, Any]]) -> Tuple[List[Dict], s
     if df.empty:
         return [], "No hay métricas válidas para generar un insight global.", 0.0
 
-    area_metrics = []
-    area_summaries = []
+    if df["metric_value"].max() <= 1:
+        df["metric_value"] = df["metric_value"] * 100
 
-    for area, group in df.groupby("cognitive_area"):
+    df["area"] = df["metric_key"].apply(classify_metric)
+
+    area_means = df.groupby("area")["metric_value"].mean().sort_values(ascending=False)
+    strongest = area_means.index[0]
+    weakest = area_means.index[-1]
+
+    summaries = []
+    area_metrics = []
+
+    for area, group in df.groupby("area"):
         group = group.sort_values("created_at")
         values = group["metric_value"].values
 
         if len(values) >= 2:
             x = np.arange(len(values))
             slope = np.polyfit(x, values, 1)[0]
-
-            if slope > 0.5:
-                trend_label = "mejorando"
-            elif slope < -0.5:
-                trend_label = "empeorando"
-            else:
-                trend_label = "estable"
         else:
-            slope = 0.0
-            trend_label = None
+            slope = 0
+
+        std = group["metric_value"].std()
+        mean = group["metric_value"].mean()
+        cv = (std / mean) if mean != 0 else 0
+
+        # Tendencia → frase variada
+        if slope > 0.5:
+            trend_text = pick([
+                "muestra una mejora progresiva",
+                "va en una línea ascendente",
+                "presenta avances constantes",
+            ])
+        elif slope < -0.5:
+            trend_text = pick([
+                "refleja un ligero descenso",
+                "muestra una bajada reciente",
+                "presenta una disminución en el rendimiento",
+            ])
+        else:
+            trend_text = pick([
+                "se mantiene estable",
+                "conserva un nivel regular",
+                "no muestra cambios relevantes",
+            ])
+
+        # Estabilidad → frase variada
+        if cv < 0.15:
+            stability_text = pick([
+                "con un desempeño parejo entre sesiones",
+                "manteniendo regularidad en las tareas",
+                "sin fluctuaciones importantes",
+            ])
+        else:
+            stability_text = pick([
+                "con variaciones entre sesiones",
+                "mostrando altibajos en el rendimiento",
+                "con fluctuaciones que pueden depender de la demanda o la atención",
+            ])
+
+        summaries.append(f"{area}: {trend_text}, {stability_text}.")
 
         area_metrics.append({
             "cognitive_area": area,
             "metric_key": "trend_slope",
-            "metric_value": safe_float(slope),
-            "confidence": 0.85,
+            "metric_value": float(slope),
+            "confidence": 0.9,
         })
-
-        std = safe_float(group["metric_value"].std())
-        mean = safe_float(group["metric_value"].mean())
-        cv = safe_float(std / mean) if mean != 0 else 0.0
-
-        if cv > 0.25:
-            variability_label = "alta variabilidad"
-        else:
-            variability_label = "estabilidad"
 
         area_metrics.append({
             "cognitive_area": area,
             "metric_key": "coefficient_variation",
-            "metric_value": safe_float(cv),
-            "confidence": 0.85,
+            "metric_value": float(cv),
+            "confidence": 0.9,
         })
 
-        if trend_label is None and variability_label == "estabilidad":
-            continue
+    insight_text = (
+        "Resumen cognitivo global:\n"
+        f"El alumno destaca en **{strongest}**, donde mantiene un buen rendimiento. "
+        f"El área de **{weakest}** requiere mayor atención por su desempeño más bajo o variable.\n\n"
+        "Evolución por áreas:\n"
+        + "\n".join(f"- {s}" for s in summaries)
+        + "\n\nInterpretación general:\n"
+        "El perfil global es adecuado, con fortalezas claras y algunas áreas que conviene seguir de cerca "
+        "para apoyar un desarrollo equilibrado."
+    )
 
-        if trend_label and variability_label:
-            summary = (
-                f"En el área de {area}, el rendimiento muestra una tendencia {trend_label} "
-                f"y {variability_label} a lo largo del tiempo."
-            )
-        elif trend_label:
-            summary = f"En el área de {area}, el rendimiento muestra una tendencia {trend_label}."
-        else:
-            summary = f"En el área de {area}, se observa {variability_label} en el rendimiento."
-
-        area_summaries.append(summary)
-
-    if not area_summaries:
-        insight_text = (
-            "Resumen cognitivo global basado en el historial del alumno:\n"
-            "No se detectaron tendencias significativas ni variabilidad relevante en las áreas evaluadas."
-        )
-    else:
-        insight_text = (
-            "Resumen cognitivo global basado en el historial del alumno:\n"
-            + "\n".join(area_summaries)
-        )
-
-    return area_metrics, insight_text, 0.92
+    return area_metrics, insight_text, 0.97

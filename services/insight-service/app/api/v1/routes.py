@@ -13,6 +13,14 @@ from models.schemas import (
     VisualMemoryDetail,
     TowerOfHanoiDetail,
     LogicalSequencesDetail,
+    TrailMakingDetail,
+    UbongoDetail,
+    ColorDiscriminationDetail,
+    EmbeddedFiguresDetail,
+    VisualSearchDetail,
+    RhythmMemoryDetail,
+    MelodicSequenceDetail,
+    HiddenRuleDetail,
 )
 from services.insight_engine import analyze_game_session
 from analyzers.global_insight import analyze_global_insight
@@ -34,6 +42,14 @@ GAME_SCHEMA_MAP = {
     "visualmemory": VisualMemoryDetail,
     "tower-of-hanoi": TowerOfHanoiDetail,
     "logical_sequences": LogicalSequencesDetail,
+    "trailmaking": TrailMakingDetail,
+    "ubongo": UbongoDetail,
+    "colorDiscrimination": ColorDiscriminationDetail,
+    "embeddedFigures": EmbeddedFiguresDetail,
+    "visualsearch": VisualSearchDetail,
+    "rhythmMemory": RhythmMemoryDetail,
+    "melodicsequence": MelodicSequenceDetail,
+    "hiddenrule": HiddenRuleDetail,
 }
 
 
