@@ -28,6 +28,7 @@ import { SlideOver } from "@/Components/ui/SlideOver";
 import { TextArea } from "@/Components/ui/TextArea";
 import { Badge } from "../ui/Badge";
 import { toast } from "@/lib/toast";
+import { GenerateReportModal } from '@/Components/modules/GenerateReportModal';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -119,6 +120,7 @@ export default function StudentReportTemplate({
     const [insightMessage, setInsightMessage] = useState<string | null>(null);
     const [insightLoading, setInsightLoading] = useState(false);
     const [unchanged, setUnchanged] = useState(false);
+    const [reportModalOpen, setReportModalOpen] = useState(false);
 
     const tabs = [
         { label: "Trackings", value: "trackings" },
@@ -414,7 +416,7 @@ export default function StudentReportTemplate({
                                 >
                                     {insightLoading ? 'Analizando...' : 'Analizar con Ensō Insight'}
                                 </Button>
-                                <Button
+                                {/* <Button
                                     variant="secondary"
                                     icon={<FileText size={16} />}
                                     disabled={!hasGlobalInsights}
@@ -422,6 +424,15 @@ export default function StudentReportTemplate({
                                     onClick={() => toast.success('Reporte generado correctamente')}
                                 >
                                     Generar reporte
+                                </Button> */}
+                                <Button
+                                    variant="secondary"
+                                    icon={<FileText size={16} />}
+                                    disabled={!hasGlobalInsights}
+                                    iconPosition="left"
+                                    onClick={() => setReportModalOpen(true)}
+                                >
+                                    Generar informe
                                 </Button>
                             </div>
                         )}
@@ -677,11 +688,25 @@ export default function StudentReportTemplate({
                                     className="hidden"
                                     onChange={(e) => setEditFile(e.target.files?.[0] ?? null)}
                                 />
-            </label>
+                            </label>
                         )}
                     </div>
                 </div>
             </SlideOver>
+
+            <GenerateReportModal
+                studentId={student.id}
+                isOpen={reportModalOpen}
+                onClose={() => setReportModalOpen(false)}
+                onSuccess={(msg) => {
+                    setInsightMessage(msg);
+                    setReportModalOpen(false);
+                }}
+                onError={(msg) => {
+                    setInsightMessage(msg);
+                    setReportModalOpen(false);
+                }}
+            />
         </MainLayout>
     );
 }
