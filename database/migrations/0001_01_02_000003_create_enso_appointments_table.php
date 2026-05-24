@@ -14,10 +14,10 @@ return new class extends Migration
     {
         Schema::create('enso_appointments', function (Blueprint $table) {
             $table->id();
-            $table->string('title', 50);
+            $table->string('title', 255)->nullable();
             $table->text('observations')->nullable();
-            $table->timestamp('start_time', 0);
-            $table->timestamp('end_time', 0);
+            $table->timestamp('start_time', 0)->nullable();
+            $table->timestamp('end_time', 0)->nullable();
             $table->string('location')->nullable();
             $table->text('outlook_event_id')->nullable();
             $table->foreignId('student_id')->nullable()->constrained('enso_users', 'id', 'fk_enso_appt_student')->nullOnDelete();

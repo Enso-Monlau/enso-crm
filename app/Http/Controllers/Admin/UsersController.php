@@ -29,12 +29,20 @@ class UsersController extends Controller
             );
         }
 
-        if ($role = $request->role) {
+        if ($roles = $request->roles) {
+            $roleList = array_filter(explode(',', $roles));
+            $query->whereHas('activeRoleAssignation.role', fn ($q) => $q->whereIn('name', $roleList));
+        } elseif ($role = $request->role) {
             $query->whereHas('activeRoleAssignation.role', fn ($q) => $q->where('name', $role));
         }
 
-        if ($request->status === 'inactive') {
-            $query->withTrashed()->whereNotNull('deleted_at');
+        if ($statuses = $request->input('statuses')) {
+            $statusList = array_filter(explode(',', $statuses));
+            if (in_array('inactive', $statusList) && in_array('active', $statusList)) {
+                $query->withTrashed();
+            } elseif (in_array('inactive', $statusList)) {
+                $query->withTrashed()->whereNotNull('deleted_at');
+            }
         }
 
         $users = $query->latest()->paginate(10);
@@ -51,7 +59,7 @@ class UsersController extends Controller
                 'lastAccess' => null,
             ]),
             'pagination'     => $this->paginationMeta($users),
-            'filters'        => $request->only(['search', 'role', 'status']),
+            'filters'        => $request->only(['search', 'roles', 'statuses']),
             // value = slug para que coincida con lo que devuelve la API y el front compare correctamente
             'availableRoles'        => EnsoRole::orderBy('name')->get()->map(fn ($r) => ['value' => $r->name, 'label' => $r->name]),
             'availableRelationTypes' => DB::table('enso_relation_types')->orderBy('type')->get()->map(fn ($rt) => ['value' => (string) $rt->id, 'label' => $rt->type]),

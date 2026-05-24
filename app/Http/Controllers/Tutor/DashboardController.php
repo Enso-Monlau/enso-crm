@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Tutor;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoAppointment;
 use App\Models\EnsoGameSession;
+use App\Models\EnsoSopReferral;
 use App\Models\EnsoSupportRequest;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -25,13 +26,15 @@ class DashboardController extends Controller
 
         if ($students->isEmpty()) {
             return Inertia::render('Tutor/Dashboard', [
-                'students'        => [],
-                'selectedStudent' => null,
-                'mood'            => null,
-                'riskLevel'       => null,
-                'gameSessions'    => [],
-                'chatRequests'    => [],
-                'sessionRequests' => [],
+                'students'              => [],
+                'selectedStudent'       => null,
+                'mood'                  => null,
+                'riskLevel'             => null,
+                'hasPendingAppointment' => false,
+                'hasPendingChatRequest' => false,
+                'gameSessions'          => [],
+                'chatRequests'          => [],
+                'sessionRequests'       => [],
             ]);
         }
 
@@ -85,7 +88,6 @@ class DashboardController extends Controller
             'id'               => (string) $s->id,
             'name'             => $s->fullName(),
             'group'            => $s->ensoGroups->first()?->name ?? '—',
-            'stage'            => '—',
             'relationshipType' => $s->pivot->relationship_type_id ?? '',
         ]);
 
@@ -95,11 +97,17 @@ class DashboardController extends Controller
                 'id'               => (string) $student->id,
                 'name'             => $student->fullName(),
                 'group'            => $group?->name ?? '—',
-                'stage'            => '—',
                 'relationshipType' => $student->pivot->relationship_type_id ?? '',
             ],
-            'mood'            => $mood,
-            'riskLevel'       => $riskLevel,
+            'mood'                  => $mood,
+            'riskLevel'             => $riskLevel,
+            'hasPendingAppointment' => EnsoSopReferral::where('student_id', $student->id)
+                ->where('type', 'appointment')
+                ->where('status', 'pending')
+                ->exists(),
+            'hasPendingChatRequest' => EnsoSupportRequest::where('student_id', $student->id)
+                ->where('status', 'approved')
+                ->exists(),
             'gameSessions'    => $gameSessions,
             'chatRequests'    => $chatRequests,
             'sessionRequests' => $sessionRequests,

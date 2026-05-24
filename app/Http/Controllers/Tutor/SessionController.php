@@ -2,44 +2,33 @@
 
 namespace App\Http\Controllers\Tutor;
 
-use App\Events\AppointmentRequested;
 use App\Events\AppointmentUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoAppointment;
-use Carbon\Carbon;
+use App\Models\EnsoSopReferral;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class SessionController extends Controller
 {
-    /**
-     * El tutor solicita una cita para su alumno.
-     * Queda en pending_sop para que el SOP confirme el hueco en su agenda.
-     */
     public function store(Request $request)
     {
         $tutor = Auth::user();
         $data  = $request->validate([
-            'student_id'   => 'required|exists:enso_users,id',
-            'title'        => 'required|string|max:255',
-            'start_time'   => 'required|date',
-            'end_time'     => 'required|date|after:start_time',
-            'observations' => 'nullable|string|max:1000',
+            'student_id' => 'required|exists:enso_users,id',
+            'reason'     => 'required|string|max:500',
         ]);
 
         $this->authorizeForTutor($tutor, (int) $data['student_id']);
 
-        $appointment = EnsoAppointment::create([
-            'title'        => $data['title'],
-            'student_id'   => (int) $data['student_id'],
-            'sop_id'       => null,
-            'start_time'   => Carbon::parse($data['start_time']),
-            'end_time'     => Carbon::parse($data['end_time']),
-            'status'       => 'pending_sop',
-            'observations' => $data['observations'] ?? null,
+        EnsoSopReferral::create([
+            'teacher_id' => $tutor->id,
+            'student_id' => (int) $data['student_id'],
+            'type'       => 'appointment',
+            'urgency'    => 'normal',
+            'reason'     => $data['reason'],
+            'status'     => 'pending',
         ]);
-
-        broadcast(new AppointmentRequested($appointment->fresh(), 'tutor'));
 
         return back();
     }

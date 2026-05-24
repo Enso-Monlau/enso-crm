@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { router } from "@inertiajs/react";
-import { UserPlus, X } from "lucide-react";
+import { UserPlus } from "lucide-react";
 import MainLayout from "@/Layouts/MainLayout";
 import { PageHeader } from "@/Components/shared/PageHeader";
 import { TableToolbar } from "@/Components/shared/TableToolbar";
@@ -11,7 +11,7 @@ import {
 } from "@/Components/modules/UsersSlideOver";
 import { Pagination } from "@/Components/shared/Pagination";
 import { SearchBar } from "@/Components/shared/SearchBar";
-import { SelectInput } from "@/Components/shared/SelectInput";
+import { MultiSelectInput } from "@/Components/shared/MultiSelectInput";
 import { Button } from "@/Components/ui/Button";
 import { AsyncOption } from "@/Components/shared/AsyncSelect";
 import { Head } from "@inertiajs/react";
@@ -36,8 +36,8 @@ interface Props {
     pagination: PaginationMeta;
     filters: {
         search?: string;
-        role?: string;
-        status?: string;
+        roles?: string;
+        statuses?: string;
     };
     availableRoles: RoleOption[];
     availableRelationTypes: RoleOption[];
@@ -60,18 +60,21 @@ export default function Users({
         null,
     );
 
+    // roles filter: comma-separated string → array
+    const selectedRoles = filters.roles
+        ? filters.roles.split(',').filter(Boolean)
+        : [];
+
     const applyFilter = (params: Record<string, string>) => {
         router.get(
             "/admin/users",
             { ...filters, page: "1", ...params },
-            {
-                preserveState: true,
-                replace: true,
-            },
+            { preserveState: true, replace: true },
         );
     };
 
-    const hasFilters = !!(filters.search || filters.role || filters.status);
+    const selectedStatuses = filters.statuses ? filters.statuses.split(',').filter(Boolean) : [];
+    const hasFilters = !!(filters.search || filters.roles || filters.statuses);
 
     const clearFilters = () => {
         setSearch("");
@@ -84,6 +87,10 @@ export default function Users({
 
     const handleSearchSubmit = (e: React.KeyboardEvent) => {
         if (e.key === "Enter") applyFilter({ search });
+    };
+
+    const handleRolesChange = (values: string[]) => {
+        applyFilter({ roles: values.join(',') });
     };
 
     const handleEditUser = (id: string) => {
@@ -127,23 +134,17 @@ export default function Users({
     };
 
     const loadGroups = async (query: string): Promise<AsyncOption[]> => {
-        const res = await fetch(
-            `/api/groups/search?q=${encodeURIComponent(query)}`,
-        );
+        const res = await fetch(`/api/groups/search?q=${encodeURIComponent(query)}`);
         return res.json();
     };
 
     const loadTutors = async (query: string): Promise<AsyncOption[]> => {
-        const res = await fetch(
-            `/api/users/search?q=${encodeURIComponent(query)}&role=tutor`,
-        );
+        const res = await fetch(`/api/users/search?q=${encodeURIComponent(query)}&role=family`);
         return res.json();
     };
 
     const loadStudents = async (query: string): Promise<AsyncOption[]> => {
-        const res = await fetch(
-            `/api/users/search?q=${encodeURIComponent(query)}&role=student`,
-        );
+        const res = await fetch(`/api/users/search?q=${encodeURIComponent(query)}&role=student`);
         return res.json();
     };
 
@@ -168,45 +169,33 @@ export default function Users({
                     }
                     filters={
                         <>
-                            <SelectInput
+                            <MultiSelectInput
                                 placeholder="Rol"
-                                value={filters.role ?? ""}
-                                onChange={(e) =>
-                                    applyFilter({ role: e.target.value })
-                                }
+                                value={selectedRoles}
+                                onChange={handleRolesChange}
                                 options={[
-                                    { value: "admin", label: "Admin" },
-                                    { value: "sop", label: "SOP" },
+                                    { value: "admin",   label: "Admin"    },
+                                    { value: "sop",     label: "SOP"      },
                                     { value: "teacher", label: "Profesor" },
-                                    { value: "student", label: "Alumno" },
-                                    { value: "tutor", label: "Tutor" },
+                                    { value: "student", label: "Alumno"   },
+                                    { value: "family",  label: "Familia"  },
                                 ]}
-                                className="w-36"
+                                className="w-44"
                             />
-                            <SelectInput
+                            <MultiSelectInput
                                 placeholder="Estado"
-                                value={filters.status ?? ""}
-                                onChange={(e) =>
-                                    applyFilter({ status: e.target.value })
-                                }
+                                value={selectedStatuses}
+                                onChange={(v) => applyFilter({ statuses: v.join(',') })}
                                 options={[
-                                    { value: "active", label: "Activo" },
+                                    { value: "active",   label: "Activo"   },
                                     { value: "inactive", label: "Inactivo" },
                                 ]}
                                 className="w-36"
                             />
-                            {hasFilters && (
-                                <Button
-                                    variant="ghost"
-                                    icon={<X size={14} />}
-                                    iconPosition="left"
-                                    onClick={clearFilters}
-                                >
-                                    Limpiar
-                                </Button>
-                            )}
                         </>
                     }
+                    onClearFilters={clearFilters}
+                    hasActiveFilters={hasFilters}
                     actions={
                         <Button
                             icon={<UserPlus size={16} />}
@@ -223,22 +212,17 @@ export default function Users({
                         users={users}
                         role="admin"
                         onEdit={handleEditUser}
-                        onReport={(id) =>
-                            router.get(`/admin/users/${id}/report`)
-                        }
+                        onReport={(id) => router.get(`/admin/users/${id}/report`)}
                     />
                     <Pagination
                         currentPage={pagination.currentPage}
                         totalItems={pagination.totalItems}
                         pageSize={pagination.pageSize}
-                        onPageChange={(page) =>
-                            applyFilter({ page: String(page) })
-                        }
+                        onPageChange={(page) => applyFilter({ page: String(page) })}
                     />
                 </Card>
             </div>
 
-            {/* UserSlideOver */}
             {selectedUser && (
                 <UserSlideOver
                     isOpen={slideOverOpen}

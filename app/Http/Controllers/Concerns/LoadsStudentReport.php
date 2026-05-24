@@ -8,18 +8,75 @@ use App\Models\EnsoInsight;
 use App\Models\EnsoSopTracking;
 use App\Models\EnsoUser;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 trait LoadsStudentReport
 {
+    protected function reportAcademicTutors(string $studentId): array
+    {
+        $teachers = DB::table('enso_users_groups as ug')
+            ->join('enso_group_teachers as gt', 'ug.group_id', '=', 'gt.group_id')
+            ->join('enso_users as u', 'gt.teacher_id', '=', 'u.id')
+            ->join('enso_groups as g', 'ug.group_id', '=', 'g.id')
+            ->where('ug.user_id', $studentId)
+            ->select('u.id', 'u.name', 'u.last_name_1', 'u.email', 'g.name as group_name')
+            ->distinct()
+            ->orderBy('u.name')
+            ->get()
+            ->map(fn($r) => [
+                'id'    => (string) $r->id,
+                'name'  => trim("{$r->name} {$r->last_name_1}"),
+                'email' => $r->email ?? '',
+                'role'  => 'teacher',
+                'group' => $r->group_name,
+            ])
+            ->toArray();
+
+        $sop = DB::table('enso_roles_assignations as ra')
+            ->join('enso_roles as r', 'ra.role_id', '=', 'r.id')
+            ->join('enso_users as u', 'ra.enso_user_id', '=', 'u.id')
+            ->where('r.name', 'sop')
+            ->select('u.id', 'u.name', 'u.last_name_1', 'u.email')
+            ->orderBy('u.name')
+            ->get()
+            ->map(fn($r) => [
+                'id'    => (string) $r->id,
+                'name'  => trim("{$r->name} {$r->last_name_1}"),
+                'email' => $r->email ?? '',
+                'role'  => 'sop',
+                'group' => null,
+            ])
+            ->toArray();
+
+        return [...$teachers, ...$sop];
+    }
+
     protected function reportStudentData(string $studentId): array
     {
-        $student = EnsoUser::findOrFail($studentId);
+        $student = EnsoUser::with('studentMetric')->findOrFail($studentId);
+
+        $familyRelations = DB::table('enso_tutor_student')
+            ->join('enso_users as tu', 'enso_tutor_student.tutor_id', '=', 'tu.id')
+            ->join('enso_relation_types', 'enso_tutor_student.relationship_type_id', '=', 'enso_relation_types.id')
+            ->where('enso_tutor_student.student_id', $studentId)
+            ->select('tu.id', 'tu.name', 'tu.last_name_1', 'tu.email', 'enso_relation_types.type')
+            ->orderBy('tu.name')
+            ->get()
+            ->map(fn($r) => [
+                'id'               => (string) $r->id,
+                'name'             => trim("{$r->name} {$r->last_name_1}"),
+                'email'            => $r->email ?? '',
+                'relationshipType' => $r->type,
+            ])
+            ->toArray();
 
         return [
-            'id'    => (string) $student->id,
-            'name'  => $student->fullName(),
-            'email' => $student->email ?? '',
-            'group' => $student->primaryGroup()?->name ?? '—',
+            'id'              => (string) $student->id,
+            'name'            => $student->fullName(),
+            'email'           => $student->email ?? '',
+            'group'           => $student->primaryGroup()?->name ?? '—',
+            'risk'            => $student->studentMetric?->risk_level,
+            'familyRelations' => $familyRelations,
         ];
     }
 
@@ -89,6 +146,37 @@ trait LoadsStudentReport
                 'date'       => $s->played_at?->format('d/m/Y H:i') ?? '—',
                 'is_valid'   => (bool) $s->is_valid,
             ])
+            ->toArray();
+    }
+
+    protected function reportStudentGroups(string $studentId): array
+    {
+        return DB::table('enso_users_groups as ug')
+            ->join('enso_groups as g', 'ug.group_id', '=', 'g.id')
+            ->leftJoin('enso_roles_group_assignations as rga', 'rga.enso_group_id', '=', 'g.id')
+            ->leftJoin('enso_roles as r', 'rga.role_id', '=', 'r.id')
+            ->where('ug.user_id', $studentId)
+            ->whereNull('g.deleted_at')
+            ->select('g.id', 'g.name', 'g.year', 'r.name as role_name')
+            ->orderBy('g.name')
+            ->get()
+            ->map(function ($g) {
+                $teachers = DB::table('enso_group_teachers as gt')
+                    ->join('enso_users as u', 'gt.teacher_id', '=', 'u.id')
+                    ->where('gt.group_id', $g->id)
+                    ->select('u.name', 'u.last_name_1')
+                    ->get()
+                    ->map(fn($u) => trim("{$u->name} {$u->last_name_1}"))
+                    ->implode(', ');
+
+                return [
+                    'id'       => (string) $g->id,
+                    'name'     => $g->name,
+                    'year'     => $g->year,
+                    'roleName' => $g->role_name,
+                    'teachers' => $teachers ?: null,
+                ];
+            })
             ->toArray();
     }
 }

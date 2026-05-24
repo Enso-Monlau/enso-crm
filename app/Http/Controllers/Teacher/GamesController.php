@@ -15,8 +15,9 @@ class GamesController extends Controller
             'games' => EnsoGame::when($request->search, function ($query, $search) {
                 $query->where('name', 'like', "%{$search}%");
             })
-                ->when($request->category, function ($query, $category) {
-                    $query->where('category_id', $category);
+                ->when($request->categories, function ($query, $categories) {
+                    $ids = array_filter(explode(',', $categories));
+                    $query->whereIn('category_id', $ids);
                 })
                 ->with('category')
                 ->latest()
@@ -28,8 +29,8 @@ class GamesController extends Controller
             ])->prepend(['value' => '', 'label' => 'Todas las categorías']),
 
             'filters' => [
-                'search' => $request->search ?? '',
-                'category' => $request->category ?? ''
+                'search'     => $request->search ?? '',
+                'categories' => $request->categories ?? '',
             ],
         ]);
     }

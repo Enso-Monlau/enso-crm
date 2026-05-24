@@ -21,8 +21,13 @@ class CollectionsController extends Controller
             $query->where('name', 'ilike', "%{$search}%");
         }
 
-        if ($tag = $request->input('tag')) {
-            $query->whereJsonContains('tags', $tag);
+        if ($tags = $request->input('tags')) {
+            $tagList = array_filter(explode(',', $tags));
+            $query->where(function ($q) use ($tagList) {
+                foreach ($tagList as $tag) {
+                    $q->orWhereJsonContains('tags', $tag);
+                }
+            });
         }
 
         $collections = $query->latest()->get();
@@ -37,10 +42,9 @@ class CollectionsController extends Controller
                 'name'        => $c->name,
                 'description' => $c->description ?? '',
                 'tags'        => $c->tags ?? [],
-                'stages'      => [],
                 'gamesCount'  => 0,
             ]),
-            'filters'       => $request->only(['search', 'tag']),
+            'filters'       => $request->only(['search', 'tags']),
             'availableTags' => $availableTags,
         ]);
     }

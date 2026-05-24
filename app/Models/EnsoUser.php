@@ -138,7 +138,7 @@ class EnsoUser extends Authenticatable
             'sop'     => '/sop/dashboard',
             'teacher' => '/teacher/dashboard',
             'student' => '/student/dashboard',
-            'tutor'   => '/family/dashboard',
+            'family'  => '/family/dashboard',
             default   => '/login',
         };
     }

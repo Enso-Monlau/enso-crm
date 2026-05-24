@@ -17,7 +17,10 @@ class SupportRequestUpdated implements ShouldBroadcastNow
         public EnsoSupportRequest $supportRequest,
         public ?string $tutorName = null,
     ) {
-        $this->supportRequest->loadMissing(['student', 'messages' => fn($q) => $q->latest('sent_at')->limit(1)]);
+        $this->supportRequest->loadMissing([
+            'student.tutors',
+            'messages' => fn($q) => $q->latest('sent_at')->limit(1),
+        ]);
     }
 
     public function broadcastOn(): array
@@ -28,6 +31,10 @@ class SupportRequestUpdated implements ShouldBroadcastNow
 
         if ($this->supportRequest->student_id) {
             $channels[] = new PrivateChannel('notifications.user.' . $this->supportRequest->student_id);
+        }
+
+        foreach ($this->supportRequest->student?->tutors ?? [] as $tutor) {
+            $channels[] = new PrivateChannel('notifications.user.' . $tutor->id);
         }
 
         return $channels;

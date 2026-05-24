@@ -128,7 +128,7 @@ export const UserSlideOver: React.FC<UserSlideOverProps> = ({
         "";
 
     const isStudent = activeRoleSlug === "student";
-    const isTutor = activeRoleSlug === "tutor";
+    const isTutor = activeRoleSlug === "family";
 
     const tabs = [
         { label: "General", value: "general" },

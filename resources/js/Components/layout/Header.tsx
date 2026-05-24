@@ -72,7 +72,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
 
         // Handler: alumno envía un mensaje (solo tutor)
         let msgHandler: ((event: { studentName: string }) => void) | null = null;
-        if (userRole === 'tutor') {
+        if (userRole === 'family') {
             msgHandler = (event: { studentName: string }) => {
                 setRealtimeNotifs(prev => [...prev, {
                     id:      `rt-msg-${Date.now()}`,
@@ -217,19 +217,6 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     const allActionNotifications = [...actionNotifications, ...realtimeNotifs];
     const totalBellCount         = upcomingNotifications.length + allActionNotifications.length;
 
-    const getPageTitle = (currentUrl: string) => {
-        if (currentUrl.includes('/dashboard'))   return 'Dashboard';
-        if (currentUrl.includes('/users'))        return 'Directorio de Usuarios';
-        if (currentUrl.includes('/students'))     return 'Estudiantes';
-        if (currentUrl.includes('/calendar'))     return 'Calendario';
-        if (currentUrl.includes('/chat'))         return 'Chat de soporte';
-        if (currentUrl.includes('/exercises'))    return 'Ejercicios';
-        if (currentUrl.includes('/collections'))  return 'Colecciones';
-        if (currentUrl.includes('/games'))        return 'Catálogo de Juegos';
-        if (currentUrl.includes('/classes'))      return 'Mis Clases';
-        return 'Panel de Control';
-    };
-
     const LogoutDropdown = () => (
         <div className="absolute right-0 top-12 w-56 bg-bg-card rounded-lg border border-border-line shadow-lg z-50 overflow-hidden">
             <div className="px-4 py-3 border-b border-border-line">
@@ -371,11 +358,6 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                         <Menu className="w-5 h-5" />
                     </button>
 
-                    {(user?.role === 'sop' || user?.role === 'teacher') && (
-                        <span className="hidden md:block text-sm text-text-muted font-medium">
-                            {getPageTitle(url)}
-                        </span>
-                    )}
                 </div>
 
                 <div className="flex items-center gap-5">

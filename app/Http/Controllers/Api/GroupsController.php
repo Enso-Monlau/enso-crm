@@ -19,7 +19,6 @@ class GroupsController extends Controller
         return response()->json([
             'id'         => "enso-{$group->id}",
             'name'       => $group->name,
-            'stage'      => $group->stage ?? '',
             'year'       => $group->year  ?? '',
             'tutorIds'   => $group->teachers->pluck('id')->map(fn($id) => (string) $id)->values(),
             'tutors'     => $group->teachers->map(fn($u) => [

@@ -23,6 +23,12 @@ class ClassesController extends Controller
             $query->where('name', 'ilike', "%{$search}%");
         }
 
+        if ($climates = $request->input('climates')) {
+            $climateList = array_filter(explode(',', $climates));
+            $matchingIds = $this->groupIdsByClimate($climateList);
+            $query->whereIn('id', $matchingIds ?: [0]);
+        }
+
         $groups = $query->orderBy('name')->paginate(10);
 
         $groupIds = collect($groups->pluck('id'));
@@ -35,17 +41,42 @@ class ClassesController extends Controller
                 'name'          => $g->name,
                 'source'        => 'local',
                 'tutorName'     => $g->teachers->map->fullName()->implode(', ') ?: null,
-                'stage'         => null,
                 'year'          => null,
                 'studentsCount' => $g->enso_users_count,
                 'climate'       => $climate[$g->id] ?? null,
                 'risk'          => $risk[$g->id] ?? ['low' => 0, 'medium' => 0, 'high' => 0],
             ]),
-            'pagination'      => $this->paginationMeta($groups),
-            'filters'         => $request->only(['search']),
-            'availableRoles'  => [],
-            'availableTutors' => [],
+            'pagination' => $this->paginationMeta($groups),
+            'filters'    => $request->only(['search', 'climates']),
         ]);
+    }
+
+    private function groupIdsByClimate(array $climates): array
+    {
+        $total = DB::table('enso_student_moods')
+            ->join('enso_users_groups', 'enso_student_moods.student_id', '=', 'enso_users_groups.user_id')
+            ->whereDate('enso_student_moods.date', today())
+            ->groupBy('enso_users_groups.group_id')
+            ->select('enso_users_groups.group_id', DB::raw('COUNT(*) as cnt'))
+            ->pluck('cnt', 'group_id');
+
+        $positive = DB::table('enso_student_moods')
+            ->join('enso_users_groups', 'enso_student_moods.student_id', '=', 'enso_users_groups.user_id')
+            ->whereDate('enso_student_moods.date', today())
+            ->whereIn('enso_student_moods.mood', ['good', 'great'])
+            ->groupBy('enso_users_groups.group_id')
+            ->select('enso_users_groups.group_id', DB::raw('COUNT(*) as cnt'))
+            ->pluck('cnt', 'group_id');
+
+        $ids = [];
+        foreach ($total as $groupId => $t) {
+            $p = $positive[$groupId] ?? 0;
+            $groupClimate = $t > 0 ? ($p / $t >= 0.5 ? 'sunny' : 'cloudy') : null;
+            if ($groupClimate !== null && \in_array($groupClimate, $climates)) {
+                $ids[] = $groupId;
+            }
+        }
+        return $ids;
     }
 
     private function riskByGroup(\Illuminate\Support\Collection $groupIds): array

@@ -51,10 +51,10 @@ class EnsoDevDataSeeder extends Seeder
             ['email' => 'student9@enso.local',  'name' => 'Arnau',   'last_name_1' => 'Gómez',    'role' => 'student'],
             ['email' => 'student10@enso.local', 'name' => 'Marina',  'last_name_1' => 'Domínguez','role' => 'student'],
 
-            // Tutors legales
-            ['email' => 'tutor@enso.local',  'name' => 'Rosa',    'last_name_1' => 'Roca',   'role' => 'tutor'],
-            ['email' => 'tutor2@enso.local', 'name' => 'Jordi',   'last_name_1' => 'Vidal',  'role' => 'tutor'],
-            ['email' => 'tutor3@enso.local', 'name' => 'Anna',    'last_name_1' => 'Serra',  'role' => 'tutor'],
+            // Familiares (tutores legales)
+            ['email' => 'tutor@enso.local',  'name' => 'Rosa',    'last_name_1' => 'Roca',   'role' => 'family'],
+            ['email' => 'tutor2@enso.local', 'name' => 'Jordi',   'last_name_1' => 'Vidal',  'role' => 'family'],
+            ['email' => 'tutor3@enso.local', 'name' => 'Anna',    'last_name_1' => 'Serra',  'role' => 'family'],
         ];
 
         $users = [];

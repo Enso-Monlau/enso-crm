@@ -17,6 +17,7 @@ class EnsoGroup extends Model
     protected $fillable = [
         'name',
         'description',
+        'year',
     ];
 
     public $timestamps = true;

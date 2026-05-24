@@ -23,7 +23,7 @@ class UsersController extends Controller
         $roleSlug  = $user->activeRoleAssignation?->role?->name ?? '';
         $isLocal   = $user->source === 'local';
         $isStudent = $roleSlug === 'student';
-        $isTutor   = $roleSlug === 'tutor';
+        $isTutor   = $roleSlug === 'family';
 
         // Estado real del usuario (incluye pending)
         $status = $user->trashed() ? 'inactive' : $user->status;

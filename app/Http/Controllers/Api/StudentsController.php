@@ -97,7 +97,6 @@ class StudentsController extends Controller
                 'dni'       => $student->dni ?? '',
                 'birthdate' => $student->birthdate?->toDateString() ?? '',
                 'group'     => $student->primaryGroup()?->name ?? '—',
-                'stage'     => null,
                 'risk'      => null,
             ],
             'trackingEntries' => $trackingEntries,

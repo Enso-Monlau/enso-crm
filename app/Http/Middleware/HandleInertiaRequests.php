@@ -65,7 +65,7 @@ class HandleInertiaRequests extends Middleware
                 $user = $request->user();
                 $notifications = [];
 
-                if ($role === 'tutor') {
+                if ($role === 'family') {
                     $studentIds = $user->students()->pluck('enso_users.id');
 
                     $pendingChats = EnsoSupportRequest::whereIn('student_id', $studentIds)
@@ -137,7 +137,7 @@ class HandleInertiaRequests extends Middleware
             // Selector de hijo en header (tutor)
             'tutorStudents' => function () use ($request) {
                 if (! $request->user()) return [];
-                if ($request->user()->activeRole()?->name !== 'tutor') return [];
+                if ($request->user()->activeRole()?->name !== 'family') return [];
 
                 return $request->user()->students()
                     ->get()

@@ -14,7 +14,7 @@ class EnsoRolesSeeder extends Seeder
             ['id' => 2, 'name' => 'sop',     'description' => 'Equipo de orientación'],
             ['id' => 3, 'name' => 'teacher', 'description' => 'Docente'],
             ['id' => 4, 'name' => 'student', 'description' => 'Alumno'],
-            ['id' => 5, 'name' => 'tutor',   'description' => 'Tutor legal'],
+            ['id' => 5, 'name' => 'family',  'description' => 'Familiar / Tutor legal'],
         ];
 
         foreach ($roles as $role) {

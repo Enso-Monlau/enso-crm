@@ -23,10 +23,6 @@ class GroupsController extends Controller
             $query->where('name', 'ilike', "%{$search}%");
         }
 
-        if ($stage = $request->input('stage')) {
-            $query->where('stage', $stage);
-        }
-
         $groups = $query->orderBy('name')->paginate(10);
 
         return Inertia::render('Admin/Directory/Groups', [
@@ -35,7 +31,6 @@ class GroupsController extends Controller
                 'name'          => $g->name,
                 'source'        => 'local',
                 'tutorName'     => $g->teachers->map->fullName()->implode(', ') ?: null,
-                'stage'         => $g->stage ?? null,
                 'year'          => $g->year  ?? null,
                 'studentsCount' => $g->enso_users_count,
                 'roleName'      => $g->roleAssignation?->role?->name ?? null,
@@ -45,8 +40,8 @@ class GroupsController extends Controller
                 'totalItems'  => $groups->total(),
                 'pageSize'    => $groups->perPage(),
             ],
-            'filters'         => $request->only(['search', 'stage']),
-            'availableRoles'  => EnsoRole::orderBy('name')->get()->map(fn($r) => [
+            'filters'         => $request->only(['search']),
+            'availableRoles'  => EnsoRole::whereNotIn('name', ['sop', 'family'])->orderBy('name')->get()->map(fn($r) => [
                 'value' => (string) $r->id,
                 'label' => $r->name,
             ]),
@@ -59,7 +54,7 @@ class GroupsController extends Controller
         $studentRole = EnsoRole::where('name', 'student')->first();
 
         return Inertia::render('Admin/Directory/GroupsCreate', [
-            'availableRoles'  => EnsoRole::orderBy('name')->get()->map(fn($r) => [
+            'availableRoles'  => EnsoRole::whereNotIn('name', ['sop', 'family'])->orderBy('name')->get()->map(fn($r) => [
                 'value' => (string) $r->id,
                 'label' => $r->name,
             ]),
@@ -73,7 +68,6 @@ class GroupsController extends Controller
         $data = $request->validate([
             'name'        => 'required|string|max:100',
             'description' => 'nullable|string|max:255',
-            'stage'       => 'nullable|in:eso,fp,brand',
             'year'        => 'nullable|string|max:20',
             'tutorIds'    => 'nullable|array',
             'tutorIds.*'  => 'exists:enso_users,id',
@@ -84,7 +78,6 @@ class GroupsController extends Controller
             $group = EnsoGroup::create([
                 'name'        => $data['name'],
                 'description' => $data['description'] ?? null,
-                'stage'       => $data['stage']       ?? null,
                 'year'        => $data['year']         ?? null,
             ]);
 
@@ -109,7 +102,6 @@ class GroupsController extends Controller
 
         $data = $request->validate([
             'name'         => 'sometimes|string|max:100',
-            'stage'        => 'sometimes|nullable|in:eso,fp,brand',
             'year'         => 'sometimes|nullable|string|max:20',
             'tutorIds'       => 'sometimes|nullable|array',
             'tutorIds.*'     => 'exists:enso_users,id',
@@ -124,9 +116,8 @@ class GroupsController extends Controller
             $group = EnsoGroup::findOrFail($numericId);
 
             $updates = array_filter([
-                'name'  => $data['name']  ?? null,
-                'stage' => $data['stage'] ?? null,
-                'year'  => $data['year']  ?? null,
+                'name' => $data['name'] ?? null,
+                'year' => $data['year'] ?? null,
             ], fn($v) => $v !== null);
 
             if (!empty($updates)) {

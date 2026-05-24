@@ -80,7 +80,7 @@ export default function Profile({ profile, legacyData }: Props) {
     const role    = props.auth?.user?.role;
     const isLocal = profile.source === 'local';
 
-    const Layout = (role === 'student' || role === 'tutor') ? GamifiedLayout : MainLayout;
+    const Layout = (role === 'student' || role === 'family') ? GamifiedLayout : MainLayout;
 
     const { data, setData, put, processing, errors, wasSuccessful } = useForm({
         name:                  profile.name,

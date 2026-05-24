@@ -175,10 +175,14 @@ const ChatScreen: React.FC<{
     };
 
     const handleClose = () => {
-        router.post(`/student/support-request/${conversationId}/close`, {}, {
-            preserveState: false,
-            onSuccess: () => toast.info('Conversación cerrada'),
-        });
+        toast.confirm(
+            '¿Cerrar esta conversación?',
+            () => router.post(`/student/support-request/${conversationId}/close`, {}, {
+                preserveState: false,
+                onSuccess: () => toast.info('Conversación cerrada'),
+            }),
+            { description: 'Podrás abrir una nueva solicitud cuando lo necesites.' },
+        );
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -290,9 +294,19 @@ export default function StudentSpace({
     sopName,
 }: Props) {
 
-    // Polling para detectar cambios de estado (aprobación / rechazo del tutor)
+    // Echo: near-instant status updates from SOP (close, approve, etc.)
     useEffect(() => {
-        if (status === 'approved' || status === 'closed' || status === 'rejected') return;
+        if (!window.Echo || !currentUserId) return;
+        const channel = window.Echo.private(`notifications.user.${currentUserId}`);
+        channel.listen('.SupportRequestUpdated', () => {
+            router.reload({ only: ['status', 'conversationId', 'messages', 'sopName'] });
+        });
+        return () => window.Echo.leaveChannel(`private-notifications.user.${currentUserId}`);
+    }, [currentUserId]);
+
+    // Polling fallback for any non-terminal state (pending approval OR active chat)
+    useEffect(() => {
+        if (status === 'closed' || status === 'rejected' || status === 'none') return;
         const interval = setInterval(() => {
             router.reload({ only: ['status', 'conversationId', 'messages', 'sopName'] });
         }, 5000);

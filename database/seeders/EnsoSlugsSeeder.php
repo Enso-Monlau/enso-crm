@@ -20,7 +20,7 @@ class EnsoSlugsSeeder extends Seeder
      * sop     → Orientación/Psicología: seguimiento, ejercicios, colecciones, solicitudes
      * teacher → Docente: alumnos, colecciones (solo lectura), solicitudes
      * student → Alumno: plataforma de juego y solicitud de apoyo
-     * tutor   → Tutor legal: panel del hijo y aprobaciones
+     * family  → Familiar / Tutor legal: panel del hijo y aprobaciones
      * ────────────────────────────────────────────────────────────────────
      */
     private array $slugs = [
@@ -30,7 +30,7 @@ class EnsoSlugsSeeder extends Seeder
         ['slug' => 'dashboard.sop',     'description' => 'Dashboard de orientación (SOP)',   'roles' => ['sop']],
         ['slug' => 'dashboard.teacher', 'description' => 'Dashboard docente',                'roles' => ['teacher']],
         ['slug' => 'dashboard.student', 'description' => 'Dashboard del alumno (juego)',     'roles' => ['student']],
-        ['slug' => 'dashboard.tutor',   'description' => 'Dashboard del tutor legal',        'roles' => ['tutor']],
+        ['slug' => 'dashboard.tutor',   'description' => 'Dashboard del tutor legal',        'roles' => ['family']],
 
         // ── Gestión de usuarios (admin) ────────────────────────────────────────
         ['slug' => 'users.manage',       'description' => 'Crear, editar y eliminar usuarios',  'roles' => ['admin']],
@@ -77,9 +77,9 @@ class EnsoSlugsSeeder extends Seeder
         ['slug' => 'mood.set',        'description' => 'Registrar estado de ánimo diario',   'roles' => ['student']],
         ['slug' => 'support.request', 'description' => 'Solicitar apoyo psicológico',        'roles' => ['student']],
 
-        // ── Tutor legal ───────────────────────────────────────────────────────
-        ['slug' => 'children.view',   'description' => 'Ver actividad e historial del hijo',          'roles' => ['tutor']],
-        ['slug' => 'support.approve', 'description' => 'Aprobar solicitudes de apoyo del hijo',       'roles' => ['tutor']],
+        // ── Familiar (Tutor legal) ────────────────────────────────────────────
+        ['slug' => 'children.view',   'description' => 'Ver actividad e historial del hijo',          'roles' => ['family']],
+        ['slug' => 'support.approve', 'description' => 'Aprobar solicitudes de apoyo del hijo',       'roles' => ['family']],
 
     ];
 

@@ -5,7 +5,7 @@ import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { TableToolbar } from '@/Components/shared/TableToolbar';
 import { SearchBar } from '@/Components/shared/SearchBar';
-import { SelectInput } from '@/Components/shared/SelectInput';
+import { MultiSelectInput } from '@/Components/shared/MultiSelectInput';
 import { Button } from '@/Components/ui/Button';
 import { CollectionCard } from '@/Components/shared/CollectionCard';
 import { Head } from '@inertiajs/react';
@@ -22,7 +22,7 @@ interface Collection {
 
 export interface CollectionsPageProps {
     collections: Collection[];
-    filters: { search?: string; tag?: string };
+    filters: { search?: string; tags?: string };
     availableTags?: string[];
     baseUrl: string;
     canCreate?: boolean;
@@ -40,6 +40,15 @@ export default function CollectionsPage({ collections, filters, availableTags = 
             replace: true,
         });
     };
+
+    const hasFilters = !!(filters.search || filters.tags);
+
+    const clearFilters = () => {
+        setSearch('');
+        router.get(`${baseUrl}/collections`, {}, { preserveState: false, replace: true });
+    };
+
+    const selectedTags = filters.tags ? filters.tags.split(',').filter(Boolean) : [];
 
     return (
         <MainLayout>
@@ -66,15 +75,17 @@ export default function CollectionsPage({ collections, filters, availableTags = 
                     }
                     filters={
                         availableTags.length > 0 ? (
-                            <SelectInput
-                                value={filters.tag ?? ''}
+                            <MultiSelectInput
+                                value={selectedTags}
                                 placeholder="Todas las etiquetas"
                                 options={availableTags.map(t => ({ value: t, label: `#${t}` }))}
-                                onChange={(e) => applyFilter({ tag: e.target.value })}
-                                className="w-44"
+                                onChange={(v) => applyFilter({ tags: v.join(',') })}
+                                className="w-48"
                             />
                         ) : undefined
                     }
+                    onClearFilters={clearFilters}
+                    hasActiveFilters={hasFilters}
                     actions={
                         canCreate ? (
                             <Button

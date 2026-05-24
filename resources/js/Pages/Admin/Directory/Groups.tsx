@@ -1,23 +1,14 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { router, Head } from "@inertiajs/react";
 import { Plus } from "lucide-react";
 import MainLayout from "@/Layouts/MainLayout";
 import { PageHeader } from "@/Components/shared/PageHeader";
 import { TableToolbar } from "@/Components/shared/TableToolbar";
 import { GroupsTable, GroupData } from "@/Components/modules/GroupsTable";
-import {
-    GroupSlideOver,
-    GroupSlideOverData,
-} from "@/Components/modules/GroupsSlideOver";
-import {
-    StudentSlideOver,
-    StudentSlideOverData,
-    TrackingEntry,
-    StudentFile,
-    FamilyRelation,
-} from "@/Components/modules/StudentsSlideOver";
+import { GroupSlideOver, GroupSlideOverData } from "@/Components/modules/GroupsSlideOver";
 import { Pagination } from "@/Components/shared/Pagination";
 import { SearchBar } from "@/Components/shared/SearchBar";
+import { MultiSelectInput } from "@/Components/shared/MultiSelectInput";
 import { Button } from "@/Components/ui/Button";
 import { AsyncOption } from "@/Components/shared/AsyncSelect";
 import { Card } from "@/Components/ui/Card";
@@ -43,19 +34,12 @@ interface TutorOption {
 interface Props {
     groups: GroupData[];
     pagination: PaginationMeta;
-    filters: { search?: string; stage?: string };
+    filters: { search?: string };
     availableRoles: RoleOption[];
     availableTutors: TutorOption[];
 }
 
 // ─── Página ───────────────────────────────────────────────────────────────────
-
-interface StudentDetail {
-    student: StudentSlideOverData;
-    trackingEntries: TrackingEntry[];
-    files: StudentFile[];
-    familyRelations: FamilyRelation[];
-}
 
 export default function Groups({
     groups,
@@ -64,35 +48,20 @@ export default function Groups({
     availableRoles,
     availableTutors,
 }: Props) {
-    const [search, setSearch] = useState(filters.search ?? "");
+    const [search, setSearch]           = useState(filters.search ?? "");
     const [slideOverOpen, setSlideOverOpen] = useState(false);
-    const [selectedGroup, setSelectedGroup] =
-        useState<GroupSlideOverData | null>(null);
-    const [studentOpen, setStudentOpen] = useState(false);
-    const [studentDetail, setStudentDetail] = useState<StudentDetail | null>(
-        null,
-    );
+    const [selectedGroup, setSelectedGroup] = useState<GroupSlideOverData | null>(null);
 
-    // Solo grupos de Enso (source = 'local'). Los de AD son de solo lectura y se gestionan aparte.
     const ensoGroups = groups.filter((g) => g.source !== "ad");
 
     const applyFilter = (params: Record<string, string>) => {
-        router.get(
-            "/admin/groups",
-            { ...filters, page: "1", ...params },
-            {
-                preserveState: true,
-                replace: true,
-            },
-        );
+        router.get("/admin/groups", { ...filters, page: "1", ...params }, { preserveState: true, replace: true });
     };
 
-    const studentRoleId =
-        availableRoles.find((r) => r.label.toLowerCase() === "student")
-            ?.value ?? "";
+    const hasFilters     = !!filters.search;
+    const clearFilters   = () => { setSearch(''); router.get('/admin/groups', {}, { preserveState: false, replace: true }); };
 
     const handleEditGroup = (id: string) => {
-        // Extrae el ID numérico real ("enso-42" → "42")
         const numericId = id.startsWith("enso-") ? id.slice(5) : id;
         fetch(`/api/groups/${numericId}`)
             .then((res) => res.json())
@@ -111,23 +80,14 @@ export default function Groups({
         });
     };
 
-    const handleViewMember = (userId: string) => {
-        fetch(`/api/students/${userId}`)
-            .then((r) => r.json())
-            .then((data: StudentDetail) => {
-                setStudentDetail(data);
-                setStudentOpen(true);
-            });
-    };
-
     const handleSaveGroup = (data: GroupSlideOverData) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const payload: any = {
-            name: data.name,
-            roleId: data.roleId || null,
-            tutorIds: data.tutorIds,
+            name:       data.name,
+            roleId:     data.roleId || null,
+            tutorIds:   data.tutorIds,
             adGroupIds: data.adGroupIds,
-            members: data.members,
+            members:    data.members,
         };
         router.put(`/admin/groups/${data.id}`, payload, {
             preserveState: true,
@@ -135,19 +95,10 @@ export default function Groups({
         });
     };
 
-    const loadUsers = async (query: string): Promise<AsyncOption[]> => {
-        const res = await fetch(
-            `/api/users/search?q=${encodeURIComponent(query)}`,
-        );
-        return res.json();
-    };
-
-    const loadAdGroups = async (query: string): Promise<AsyncOption[]> => {
-        const res = await fetch(
-            `/api/ad-groups/search?q=${encodeURIComponent(query)}`,
-        );
-        return res.json();
-    };
+    const loadUsers    = async (query: string): Promise<AsyncOption[]> =>
+        (await fetch(`/api/users/search?q=${encodeURIComponent(query)}&role=student`)).json();
+    const loadAdGroups = async (query: string): Promise<AsyncOption[]> =>
+        (await fetch(`/api/ad-groups/search?q=${encodeURIComponent(query)}`)).json();
 
     return (
         <MainLayout>
@@ -164,18 +115,15 @@ export default function Groups({
                         <SearchBar
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            onKeyDown={(e) => {
-                                if (e.key === "Enter") applyFilter({ search });
-                            }}
+                            onKeyDown={(e) => { if (e.key === "Enter") applyFilter({ search }); }}
                             placeholder="Buscar grupo..."
                         />
                     }
+
+                    onClearFilters={clearFilters}
+                    hasActiveFilters={hasFilters}
                     actions={
-                        <Button
-                            icon={<Plus size={16} />}
-                            iconPosition="left"
-                            onClick={() => router.get("/admin/groups/create")}
-                        >
+                        <Button icon={<Plus size={16} />} iconPosition="left" onClick={() => router.get("/admin/groups/create")}>
                             Nuevo grupo
                         </Button>
                     }
@@ -191,9 +139,7 @@ export default function Groups({
                         currentPage={pagination.currentPage}
                         totalItems={pagination.totalItems}
                         pageSize={pagination.pageSize}
-                        onPageChange={(page) =>
-                            applyFilter({ page: String(page) })
-                        }
+                        onPageChange={(page) => applyFilter({ page: String(page) })}
                     />
                 </Card>
             </div>
@@ -209,19 +155,7 @@ export default function Groups({
                     loadAdGroups={loadAdGroups}
                     onSave={handleSaveGroup}
                     onDelete={handleDeleteGroup}
-                    onViewMember={handleViewMember}
                     canManageCollections={false}
-                />
-            )}
-
-            {studentDetail && (
-                <StudentSlideOver
-                    isOpen={studentOpen}
-                    onClose={() => setStudentOpen(false)}
-                    student={studentDetail.student}
-                    trackingEntries={studentDetail.trackingEntries}
-                    files={studentDetail.files}
-                    familyRelations={studentDetail.familyRelations}
                 />
             )}
         </MainLayout>

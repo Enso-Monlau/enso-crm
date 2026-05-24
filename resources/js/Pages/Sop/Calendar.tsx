@@ -29,13 +29,9 @@ export default function Calendar({ days, currentDateLabel, currentMonth, current
         if (!window.Echo || !userId) return;
 
         const channel = window.Echo.private(`notifications.user.${userId}`);
-
-        const handler = () => {
-            router.reload({ only: ['days'] });
-        };
+        const handler = () => router.reload({ only: ['days'] });
 
         channel.listen('.AppointmentUpdated', handler);
-
         return () => {
             channel.stopListening('.AppointmentUpdated', handler);
         };
@@ -87,15 +83,15 @@ export default function Calendar({ days, currentDateLabel, currentMonth, current
         setSelectedAppointment({
             id:              String(event.id),
             title:           event.label,
-            startDate:       event.startDate      ?? '',
-            startTime:       event.startTime      ?? '',
-            endDate:         event.endDate        ?? '',
-            endTime:         event.endTime        ?? '',
-            attendees:       event.attendees      ?? [],
-            isOnline:        event.isOnline       ?? false,
-            location:        event.location       ?? '',
-            meetingLink:     event.meetingLink    ?? '',
-            status:          event.status         as AppointmentSlideOverData['status'],
+            startDate:       event.startDate     ?? '',
+            startTime:       event.startTime     ?? '',
+            endDate:         event.endDate       ?? '',
+            endTime:         event.endTime       ?? '',
+            attendees:       event.attendees     ?? [],
+            isOnline:        event.isOnline      ?? false,
+            location:        event.location      ?? '',
+            meetingLink:     event.meetingLink   ?? '',
+            status:          event.status        as AppointmentSlideOverData['status'],
             rejectedByTutor: event.rejectedByTutor,
         });
         setSlideOverOpen(true);
@@ -133,25 +129,27 @@ export default function Calendar({ days, currentDateLabel, currentMonth, current
         <MainLayout>
             <Head title="Calendario" />
 
-            <PageHeader
-                title="Calendario"
-                description="Gestión de sesiones y citas del equipo SOP"
-            />
-
-            <div className="flex flex-col gap-4">
-                <CalendarToolbar
-                    currentDateLabel={currentDateLabel}
-                    onTodayClick={handleTodayClick}
-                    onPrevClick={handlePrevClick}
-                    onNextClick={handleNextClick}
-                    onAddEventClick={handleAddEvent}
+            <div className="max-w-7xl mx-auto pb-10 flex flex-col gap-6">
+                <PageHeader
+                    title="Calendario"
+                    description="Gestión de sesiones, citas y seguimiento del equipo SOP"
                 />
 
-                <CalendarMonthGrid
-                    days={days}
-                    onDayClick={handleDayClick}
-                    onEventClick={handleEventClick}
-                />
+                <div className="flex flex-col gap-4">
+                    <CalendarToolbar
+                        currentDateLabel={currentDateLabel}
+                        onTodayClick={handleTodayClick}
+                        onPrevClick={handlePrevClick}
+                        onNextClick={handleNextClick}
+                        onAddEventClick={handleAddEvent}
+                    />
+
+                    <CalendarMonthGrid
+                        days={days}
+                        onDayClick={handleDayClick}
+                        onEventClick={handleEventClick}
+                    />
+                </div>
             </div>
 
             <AppointmentSlideOver
