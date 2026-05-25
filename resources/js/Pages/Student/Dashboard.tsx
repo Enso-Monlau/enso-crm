@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { toast } from '@/lib/toast';
-import { Package, Trophy, CalendarClock, Plus, X } from 'lucide-react';
+import { Trophy, CalendarClock, Clock } from 'lucide-react';
 import GamifiedLayout from '@/Layouts/GamifiedLayout';
 import { MoodSelector, MoodValue } from '@/Components/shared/MoodSelector';
 import { RecentActivityList, ActivityEntry } from '@/Components/shared/RecentActivityList';
 import { GameCard } from '@/Components/shared/GameCard';
 import { Play, PlayableGame, GameResult } from '@/Components/modules/Play';
+import { SlideOver } from '@/Components/ui/SlideOver';
+import { TextArea } from '@/Components/ui/TextArea';
+import { Button } from '@/Components/ui/Button';
 import { Head } from '@inertiajs/react';
 import type { GameParams } from '@/Components/games/registry';
 import { getGameIcon } from '@/Components/shared/gameIconMap';
@@ -25,7 +28,6 @@ interface PendingGame {
     params?: GameParams;
 }
 
-
 interface UpcomingSession {
     id: string;
     title: string;
@@ -40,6 +42,7 @@ interface Props {
     activities: ActivityEntry[];
     totalXp: number;
     upcomingSessions: UpcomingSession[];
+    hasPendingAppointment: boolean;
 }
 
 // ─── Página principal ─────────────────────────────────────────────────────────
@@ -51,18 +54,26 @@ export default function StudentDashboard({
     activities,
     totalXp,
     upcomingSessions,
+    hasPendingAppointment,
 }: Props) {
-    const [activeGame, setActiveGame]   = useState<PlayableGame | null>(null);
-    const [showApptForm, setShowApptForm] = useState(false);
-    const [apptForm, setApptForm]         = useState({ title: '', start_time: '', end_time: '' });
+    const [activeGame, setActiveGame]     = useState<PlayableGame | null>(null);
+    const [apptSlideOpen, setApptSlideOpen] = useState(false);
+    const [apptReason, setApptReason]       = useState('');
+
+    useEffect(() => {
+        const interval = setInterval(() => {
+            router.reload({ only: ['hasPendingAppointment', 'upcomingSessions'] });
+        }, 5000);
+        return () => clearInterval(interval);
+    }, []);
 
     const handleRequestAppointment = () => {
-        if (!apptForm.title || !apptForm.start_time || !apptForm.end_time) return;
-        router.post('/student/appointment-request', apptForm, {
+        if (!apptReason.trim()) return;
+        router.post('/student/appointment-request', { reason: apptReason }, {
             onSuccess: () => {
-                setShowApptForm(false);
-                setApptForm({ title: '', start_time: '', end_time: '' });
-                toast.success('Solicitud de cita enviada');
+                setApptSlideOpen(false);
+                setApptReason('');
+                toast.success('Solicitud de cita enviada al equipo de orientación');
             },
         });
     };
@@ -87,7 +98,7 @@ export default function StudentDashboard({
     const handleGameResult = (gameId: string, result: GameResult) => {
         router.post(
             `/student/game/${gameId}/result`,
-            { numErrors: result.numErrors, duration: result.duration, detail: result.detail ?? [], } as any,
+            { numErrors: result.numErrors, duration: result.duration, detail: result.detail ?? [] } as any,
             {
                 preserveState: true,
                 forceFormData: false,
@@ -106,13 +117,13 @@ export default function StudentDashboard({
                 <div className="flex items-start justify-between gap-4">
                     <div>
                         <h1 className="text-2xl font-bold text-text-main font-sans">
-                            Hola, {studentName} 
+                            Hola, {studentName}
                         </h1>
                     </div>
-                        <div className="flex items-center gap-1.5 bg-brand-surface text-brand-primary px-4 py-2 rounded-full font-bold font-sans text-sm shrink-0 shadow-sm">
-                            <Trophy size={16} />
-                            {totalXp > 0 ? totalXp : 0} XP
-                        </div>
+                    <div className="flex items-center gap-1.5 bg-brand-surface text-brand-primary px-4 py-2 rounded-full font-bold font-sans text-sm shrink-0 shadow-sm">
+                        <Trophy size={16} />
+                        {totalXp > 0 ? totalXp : 0} XP
+                    </div>
                 </div>
 
                 {/* Selector de ánimo */}
@@ -128,59 +139,22 @@ export default function StudentDashboard({
                             <CalendarClock size={16} className="text-brand-primary" />
                             Próximas citas
                         </h2>
-                        <button
-                            type="button"
-                            onClick={() => setShowApptForm(v => !v)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold font-sans bg-brand-surface text-brand-primary hover:bg-brand-primary hover:text-white transition-colors"
-                        >
-                            {showApptForm ? <X size={13} /> : <Plus size={13} />}
-                            Solicitar cita
-                        </button>
-                    </div>
 
-                    {/* Formulario inline de solicitud */}
-                    {showApptForm && (
-                        <div className="flex flex-col gap-3 p-4 bg-bg-card rounded-xl outline-1 -outline-offset-1 outline-border-line">
-                            <div className="flex flex-col gap-1.5">
-                                <label className="text-xs font-bold text-text-muted uppercase tracking-wider font-sans">Motivo</label>
-                                <input
-                                    type="text"
-                                    placeholder="Ej: Seguimiento trimestral"
-                                    value={apptForm.title}
-                                    onChange={e => setApptForm(f => ({ ...f, title: e.target.value }))}
-                                    className="text-sm bg-bg-app rounded-lg px-3 py-2 outline-1 -outline-offset-1 outline-border-line text-text-main font-sans focus:outline-brand-primary w-full"
-                                />
+                        {hasPendingAppointment ? (
+                            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold font-sans bg-bg-card text-text-muted outline-1 -outline-offset-1 outline-border-line cursor-default">
+                                <Clock size={12} />
+                                Cita solicitada
                             </div>
-                            <div className="grid grid-cols-2 gap-2">
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-xs font-bold text-text-muted uppercase tracking-wider font-sans">Inicio</label>
-                                    <input
-                                        type="datetime-local"
-                                        value={apptForm.start_time}
-                                        onChange={e => setApptForm(f => ({ ...f, start_time: e.target.value }))}
-                                        className="text-sm bg-bg-app rounded-lg px-3 py-2 outline-1 -outline-offset-1 outline-border-line text-text-main font-sans focus:outline-brand-primary w-full"
-                                    />
-                                </div>
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-xs font-bold text-text-muted uppercase tracking-wider font-sans">Fin</label>
-                                    <input
-                                        type="datetime-local"
-                                        value={apptForm.end_time}
-                                        onChange={e => setApptForm(f => ({ ...f, end_time: e.target.value }))}
-                                        className="text-sm bg-bg-app rounded-lg px-3 py-2 outline-1 -outline-offset-1 outline-border-line text-text-main font-sans focus:outline-brand-primary w-full"
-                                    />
-                                </div>
-                            </div>
+                        ) : (
                             <button
                                 type="button"
-                                disabled={!apptForm.title || !apptForm.start_time || !apptForm.end_time}
-                                onClick={handleRequestAppointment}
-                                className="w-full py-2 rounded-xl text-sm font-semibold font-sans bg-brand-primary text-white hover:bg-brand-primary/90 disabled:opacity-40 transition-colors"
+                                onClick={() => setApptSlideOpen(true)}
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold font-sans bg-brand-surface text-brand-primary hover:bg-brand-primary hover:text-white transition-colors"
                             >
-                                Enviar solicitud
+                                Solicitar cita
                             </button>
-                        </div>
-                    )}
+                        )}
+                    </div>
 
                     {upcomingSessions.length > 0 && (
                         <div className="flex flex-col gap-2">
@@ -208,7 +182,7 @@ export default function StudentDashboard({
                             <h2 className="text-base font-semibold text-text-main font-sans">
                                 Actividades pendientes
                             </h2>
-                            <span className="text-xs font-semibold bg-brand-surface px-3 py-1 rounded-full font-sans" >
+                            <span className="text-xs font-semibold bg-brand-surface px-3 py-1 rounded-full font-sans">
                                 {pendingGames.length} juego{pendingGames.length !== 1 ? 's' : ''}
                             </span>
                         </div>
@@ -232,9 +206,7 @@ export default function StudentDashboard({
                 )}
 
                 {/* Actividad reciente */}
-                <RecentActivityList
-                    entries={activities}
-                />
+                <RecentActivityList entries={activities} />
 
             </div>
 
@@ -246,6 +218,41 @@ export default function StudentDashboard({
                     onResult={handleGameResult}
                 />
             )}
+
+            {/* SlideOver solicitud de cita */}
+            <SlideOver
+                isOpen={apptSlideOpen}
+                onClose={() => { setApptSlideOpen(false); setApptReason(''); }}
+                title="Solicitar cita con Orientación"
+                width="md"
+                footer={
+                    <div className="flex justify-end gap-2 w-full">
+                        <Button variant="ghost" onClick={() => { setApptSlideOpen(false); setApptReason(''); }}>
+                            Cancelar
+                        </Button>
+                        <Button
+                            disabled={!apptReason.trim()}
+                            onClick={handleRequestAppointment}
+                        >
+                            Enviar solicitud
+                        </Button>
+                    </div>
+                }
+            >
+                <div className="flex flex-col gap-5 p-1">
+                    <p className="text-sm text-text-muted font-sans leading-relaxed">
+                        Indica el motivo de la cita. El equipo de Orientación recibirá tu solicitud y te confirmará la fecha y hora.
+                    </p>
+                    <TextArea
+                        label="Motivo de la cita"
+                        rows={5}
+                        placeholder="Ej: Me gustaría hablar sobre mi progreso académico..."
+                        value={apptReason}
+                        onChange={(e) => setApptReason(e.target.value)}
+                        maxLength={500}
+                    />
+                </div>
+            </SlideOver>
         </GamifiedLayout>
     );
 }

@@ -15,6 +15,9 @@ return new class extends Migration
             $table->id();
             $table->string('name', 100);
             $table->string('description')->nullable();
+            $table->string('year', 20)->nullable();
+            $table->boolean('is_system')->default(false);
+            $table->string('type', 20)->nullable();
             $table->timestamps(0);
             $table->softDeletes('deleted_at', 0);
         });

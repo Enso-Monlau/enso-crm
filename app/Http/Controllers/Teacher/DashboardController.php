@@ -15,7 +15,9 @@ class DashboardController extends Controller
         $teacher = Auth::user();
 
         $groups = $teacher->managedGroups()->with([
-            'ensoUsers' => fn($q) => $q->whereHas('activeRoleAssignation.role', fn($r) => $r->where('name', 'student')),
+            'ensoUsers' => fn($q) => $q
+                ->whereHas('ensoGroups.roleAssignation.role', fn($r) => $r->where('name', 'student'))
+                ->with('studentMetric'),
             'collections.collectionGames',
         ])->latest('enso_groups.created_at')->get();
 
@@ -54,7 +56,7 @@ class DashboardController extends Controller
             return [
                 'id'            => (string) $student->id,
                 'name'          => $student->fullName(),
-                'group'         => $studentGroups->first()->name ?? '—',
+                'risk'          => $student->studentMetric?->risk_level,
                 'pending'       => $pending,
                 'total'         => $totalGames,
                 'completionPct' => $completionPct,

@@ -64,6 +64,13 @@ export default function Files({ files, pagination, filters }: Props) {
         if (e.key === 'Enter') applyFilter({ search });
     };
 
+    const hasFilters = !!(filters.search || filters.type || filters.tableName);
+
+    const clearFilters = () => {
+        setSearch('');
+        router.get('/admin/files', {}, { preserveState: false, replace: true });
+    };
+
     return (
         <MainLayout>
             <Head title="Files" />
@@ -109,6 +116,8 @@ export default function Files({ files, pagination, filters }: Props) {
                             />
                         </>
                     }
+                    onClearFilters={clearFilters}
+                    hasActiveFilters={hasFilters}
                     actions={
                         <Button
                             icon={<Upload size={16} />}

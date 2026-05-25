@@ -13,7 +13,7 @@ interface Stats {
     students: number;
     teachers: number;
     sops: number;
-    tutors: number;
+    family: number;
 }
 
 interface Props {
@@ -56,8 +56,8 @@ export default function AdminDashboard({ stats, pendingAdminRequests }: Props) {
                             theme="warning"
                         />
                         <KpiCard
-                            title="Tutores legales"
-                            value={stats.tutors}
+                            title="Familiares legales"
+                            value={stats.family}
                             icon={<UserCheck size={20} />}
                             theme="brand"
                         />

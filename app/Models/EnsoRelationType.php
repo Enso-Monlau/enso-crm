@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Models\EnsoFamilyStudent;
 
 class EnsoRelationType extends Model
 {
@@ -14,6 +15,6 @@ class EnsoRelationType extends Model
 
     public function relations()
     {
-        return $this->hasMany(EnsoTutorStudent::class, 'relationship_type_id');
+        return $this->hasMany(EnsoFamilyStudent::class, 'relationship_type_id');
     }
 }

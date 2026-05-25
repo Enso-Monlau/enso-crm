@@ -2,11 +2,23 @@ import React from 'react';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { Link } from '@inertiajs/react';
 import { Table, TableHeader, TableHead, TableBody, TableRow, TableCell } from '../ui/Table';
+import { Badge } from '../ui/Badge';
+
+type RiskLevel = 'low' | 'medium' | 'high' | null;
+
+const riskBadge = (risk: RiskLevel) => {
+    switch (risk) {
+        case 'high':   return <Badge label="Alto"  variant="red"    withDot={false} />;
+        case 'medium': return <Badge label="Medio" variant="yellow" withDot={false} />;
+        case 'low':    return <Badge label="Bajo"  variant="green"  withDot={false} />;
+        default:       return <Badge label="N/D"   variant="gray"   withDot={false} />;
+    }
+};
 
 export interface PendingStudent {
     id: string;
     name: string;
-    group: string;
+    risk: RiskLevel;
     pending: number;
     total: number;
     completionPct: number;
@@ -27,11 +39,6 @@ export const PendingCollectionsPanel: React.FC<PendingCollectionsPanelProps> = (
     return (
         <div className={`w-full bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-2xl overflow-hidden shadow-sm flex flex-col ${className}`}>
 
-            <div className="px-6 py-5 border-b border-border-line bg-bg-card">
-                <p className="text-sm text-text-muted font-sans mt-0.5">
-                    Alumnos con juegos sin completar en las colecciones asignadas.
-                </p>
-            </div>
 
             {students.length === 0 ? (
                 <div className="flex flex-col items-center justify-center px-6 py-12 gap-3 bg-bg-app flex-1">
@@ -52,7 +59,7 @@ export const PendingCollectionsPanel: React.FC<PendingCollectionsPanelProps> = (
                             <TableHeader>
                                 <tr>
                                     <TableHead className="w-2/5 px-6">Alumno</TableHead>
-                                    <TableHead className="w-1/5">Grupo</TableHead>
+                                    <TableHead className="w-1/5">Riesgo</TableHead>
                                     <TableHead className="w-1/4">Progreso</TableHead>
                                     <TableHead className="w-[10%] px-6" />
                                 </tr>
@@ -66,7 +73,7 @@ export const PendingCollectionsPanel: React.FC<PendingCollectionsPanelProps> = (
                                             </span>
                                         </TableCell>
                                         <TableCell>
-                                            <span className="text-text-muted text-sm font-sans">{student.group}</span>
+                                            {riskBadge(student.risk)}
                                         </TableCell>
                                         <TableCell>
                                             <div className="flex flex-col gap-1.5 min-w-[120px]">

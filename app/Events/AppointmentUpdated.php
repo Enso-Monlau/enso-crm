@@ -16,9 +16,9 @@ class AppointmentUpdated implements ShouldBroadcastNow
 
     public function __construct(
         public EnsoAppointment $appointment,
-        public string $tutorName,
+        public string $familyName,
     ) {
-        $this->appointment->loadMissing(['student', 'sop']);
+        $this->appointment->loadMissing(['student.guardians', 'sop']);
     }
 
     public function broadcastOn(): array
@@ -27,6 +27,13 @@ class AppointmentUpdated implements ShouldBroadcastNow
 
         if ($this->appointment->sop_id) {
             $channels[] = new PrivateChannel('notifications.user.' . $this->appointment->sop_id);
+        }
+
+        // Notify guardians when the appointment is waiting for their approval
+        if ($this->appointment->status === 'pending_family') {
+            foreach ($this->appointment->student?->guardians ?? [] as $guardian) {
+                $channels[] = new PrivateChannel('notifications.user.' . $guardian->id);
+            }
         }
 
         return $channels;
@@ -45,7 +52,7 @@ class AppointmentUpdated implements ShouldBroadcastNow
             'id'        => (string) $a->id,
             'title'     => $a->title,
             'status'    => $a->status,
-            'tutorName' => $this->tutorName,
+            'familyName' => $this->familyName,
             'dateLabel' => Carbon::parse($a->start_time)->isoFormat('D MMM, HH:mm'),
         ];
     }

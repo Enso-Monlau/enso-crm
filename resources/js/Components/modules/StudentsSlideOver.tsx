@@ -39,10 +39,8 @@ export interface StudentSlideOverData {
     id: string;
     name: string;
     email: string;
-    dni: string;
     birthdate: string;
     group: string;
-    stage: string;
     risk: 'low' | 'medium' | 'high' | null;
 }
 
@@ -62,7 +60,6 @@ interface StudentSlideOverProps {
     familyRelations: FamilyRelation[];
     canAddTracking?: boolean;
     showTrackingTab?: boolean;
-    showFilesTab?: boolean;
     canManageCollections?: boolean;
     onAddTracking?: (notes: string) => void;
     onDeleteFile?: (fileId: string) => void;
@@ -166,7 +163,7 @@ function CollectionSearch({ onPick, excludeIds = [] }: { onPick: (c: CollectionE
 
 export const StudentSlideOver: React.FC<StudentSlideOverProps> = ({
     isOpen, onClose, student, trackingEntries, files, familyRelations,
-    canAddTracking = false, showTrackingTab = true, showFilesTab = true,
+    canAddTracking = false, showTrackingTab = true,
     canManageCollections = false, onAddTracking, onDeleteFile, onSaveCollections,
 }) => {
     const [activeTab, setActiveTab]             = useState<StudentTab>('info');
@@ -226,7 +223,6 @@ export const StudentSlideOver: React.FC<StudentSlideOverProps> = ({
     const tabs = [
         { label: 'Info',          value: 'info'        },
         ...(showTrackingTab ? [{ label: 'Seguimiento', value: 'tracking'     }] : []),
-        ...(showFilesTab    ? [{ label: 'Archivos',    value: 'files'        }] : []),
         { label: 'Familia',       value: 'family'      },
         { label: 'Colecciones',   value: 'collections' },
     ];
@@ -257,25 +253,15 @@ export const StudentSlideOver: React.FC<StudentSlideOverProps> = ({
             {/* ── Info ── */}
             {activeTab === 'info' && (
                 <div className="flex flex-col gap-3">
-                    <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line">
+                    <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg border border-border-line">
                         <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">Grupo</span>
                         <span className="text-sm font-semibold text-text-main font-sans">{student.group || '—'}</span>
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
-                        <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line">
-                            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">DNI</span>
-                            <span className="text-sm font-semibold text-text-main font-sans">{student.dni || '—'}</span>
-                        </div>
-                        <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line">
-                            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">Fecha de nacimiento</span>
-                            <span className="text-sm font-semibold text-text-main font-sans">{student.birthdate || '—'}</span>
-                        </div>
+                    <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg border border-border-line">
+                        <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">Fecha de nacimiento</span>
+                        <span className="text-sm font-semibold text-text-main font-sans">{student.birthdate || '—'}</span>
                     </div>
-                    <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line">
-                        <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">Etapa</span>
-                        <span className="text-sm font-semibold text-text-main font-sans">{student.stage || '—'}</span>
-                    </div>
-                    <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line">
+                    <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg border border-border-line">
                         <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">Nivel de riesgo</span>
                         <Badge label={risk.label} variant={risk.variant} withDot />
                     </div>
@@ -326,32 +312,7 @@ export const StudentSlideOver: React.FC<StudentSlideOverProps> = ({
                 </div>
             )}
 
-            {/* ── Archivos ── */}
-            {activeTab === 'files' && (
-                <div className="flex flex-col gap-3">
-                    {files.length > 0 ? (
-                        files.map(file => (
-                            <div key={file.id} className="flex items-center justify-between px-4 py-3 bg-bg-card rounded-lg border border-border-line">
-                                <div className="flex items-center gap-3 min-w-0">
-                                    <span className="text-xl shrink-0">{fileIcon[file.type] ?? '📎'}</span>
-                                    <div className="flex flex-col min-w-0">
-                                        <span className="text-sm font-medium text-text-main truncate">{file.name}</span>
-                                        <span className="text-xs text-text-muted">{file.size} · {file.uploadedAt}{file.isAutoGenerated && <span className="ml-1.5 text-brand-primary">· Auto</span>}</span>
-                                    </div>
-                                </div>
-                                <div className="flex items-center gap-1 shrink-0">
-                                    <Button variant="icon-only" icon={<Download size={15} />} aria-label="Descargar" onClick={() => window.open(file.url, '_blank')} />
-                                    {!file.isAutoGenerated && onDeleteFile && (
-                                        <Button variant="danger-icon" icon={<Trash2 size={15} />} aria-label="Eliminar" onClick={() => onDeleteFile(file.id)} />
-                                    )}
-                                </div>
-                            </div>
-                        ))
-                    ) : (
-                        <div className="py-12 flex flex-col items-center justify-center text-text-muted"><p className="text-sm italic">Sin archivos adjuntos</p></div>
-                    )}
-                </div>
-            )}
+           
 
             {/* ── Familia ── */}
             {activeTab === 'family' && (

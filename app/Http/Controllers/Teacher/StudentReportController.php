@@ -26,9 +26,13 @@ class StudentReportController extends Controller
             'trackings'          => $this->reportTrackings($studentId),
             'gameSessions'       => $this->reportGameSessions($studentId),
             'insights'           => $this->reportInsights($studentId),
-            'canEdit'            => false,
-            'canManageTrackings' => true,
-            'backUrl'            => '/teacher/students',
+            'canEdit'              => false,
+            'canManageTrackings'   => true,
+            'canManageCollections' => false,
+            'canReferral'          => true,
+            'academicTeachers'     => $this->reportAcademicTeachers($studentId),
+            'studentGroups'        => $this->reportStudentGroups($studentId),
+            'backUrl'              => '/teacher/students',
         ]);
     }
 

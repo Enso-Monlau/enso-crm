@@ -390,20 +390,20 @@ class EnsoRichDataSeeder extends Seeder
 
         // ── 3b. Estados adicionales de solicitudes de apoyo ──────────────────
         //
-        // pending_tutor → aparece en: SOP dashboard, SOP chat lista, Tutor chatRequests
+        // pending_family → aparece en: SOP dashboard, SOP chat lista, Familiar chatRequests
         // closed        → aparece en: SOP chat lista + historial de mensajes
         // rejected      → en BD para completitud; no visible en vistas SOP
 
-        // ── pending_tutor (sin mensajes aún) ─────────────────────────────────
+        // ── pending_family (sin mensajes aún) ─────────────────────────────────
         $pendingCases = [
-            // Pau Serra (student3) – tutor: Anna Serra (tutor3) – iniciado por alumno
+            // Pau Serra (student3) – familiar: Anna Serra (tutor3) – iniciado por alumno
             [
                 'student'      => $s[3],
                 'sop'          => null,
                 'requested_by' => 'student',
                 'created_days' => 4,
             ],
-            // Clàudia Torres (student4) – tutor: Anna Serra (tutor3) – iniciado por SOP
+            // Clàudia Torres (student4) – familiar: Anna Serra (tutor3) – iniciado por SOP
             [
                 'student'      => $s[4],
                 'sop'          => $sopId,
@@ -423,7 +423,7 @@ class EnsoRichDataSeeder extends Seeder
                     'student_id'   => $pc['student'],
                     'sop_id'       => $pc['sop'],
                     'requested_by' => $pc['requested_by'],
-                    'status'       => 'pending_tutor',
+                    'status'       => 'pending_family',
                     'created_at'   => now()->subDays($pc['created_days']),
                     'updated_at'   => now()->subDays($pc['created_days']),
                 ]);
@@ -433,7 +433,7 @@ class EnsoRichDataSeeder extends Seeder
         // ── closed (históricas con mensajes) ─────────────────────────────────
         $closedConvs = [
             [
-                // Pau Serra: resolta fa 70 dies (anterior a la pending_tutor actual)
+                // Pau Serra: resolta fa 70 dies (anterior a la pending_family actual)
                 'student'      => $s[3],
                 'sop'          => $sopId,
                 'requested_by' => 'student',
@@ -501,7 +501,7 @@ class EnsoRichDataSeeder extends Seeder
             }
         }
 
-        // ── rejected (histórico para Clàudia, anterior a la pending_tutor actual) ──
+        // ── rejected (histórico para Clàudia, anterior a la pending_family actual) ──
         if ($s[4]) {
             $rejectedExists = DB::table('enso_support_requests')
                 ->where('student_id', $s[4])
@@ -519,8 +519,8 @@ class EnsoRichDataSeeder extends Seeder
             }
         }
 
-        // ── Cita pending_tutor para el Tutor Dashboard (sessionRequests) ──────
-        // Tutor3 (Anna Serra) gestiona a Pau + Clàudia → verá este pending en su panel
+        // ── Cita pending_family para el Familiar Dashboard (sessionRequests) ──────
+        // Familiar3 (Anna Serra) gestiona a Pau + Clàudia → verá este pending en su panel
         DB::table('enso_appointments')->updateOrInsert(
             ['title' => 'Valoració inicial Pau Serra'],
             [
@@ -530,7 +530,7 @@ class EnsoRichDataSeeder extends Seeder
                 'location'     => 'onsite',
                 'student_id'   => $s[3],
                 'sop_id'       => $sopId,
-                'status'       => 'pending_tutor',
+                'status'       => 'pending_family',
                 'created_at'   => now(),
                 'updated_at'   => now(),
             ]
@@ -578,7 +578,7 @@ class EnsoRichDataSeeder extends Seeder
             if (!$studentId) continue;
             DB::table('enso_sop_tracking')->updateOrInsert(
                 ['student_id' => $studentId, 'tracking_date' => $date],
-                ['notes' => $notes, 'created_at' => now(), 'updated_at' => now()]
+                ['notes' => $notes, 'author_id' => $sopId, 'created_at' => now(), 'updated_at' => now()]
             );
         }
 
@@ -622,7 +622,7 @@ class EnsoRichDataSeeder extends Seeder
                 'location'    => 'onsite',
                 'student_id'  => $s[7],
                 'sop_id'      => $sopId,
-                'status'      => 'pending_tutor',
+                'status'      => 'pending_family',
             ],
             [
                 'title'       => 'Tancament seguiment Marc López',
@@ -649,11 +649,11 @@ class EnsoRichDataSeeder extends Seeder
             }
 
             if ($appt['student_id']) {
-                $tutorId = DB::table('enso_tutor_student')
+                $familyId = DB::table('enso_family_student')
                     ->where('student_id', $appt['student_id'])
-                    ->value('tutor_id');
-                if ($tutorId) {
-                    DB::table('enso_appt_user')->updateOrInsert(['appt_id' => $apptRow->id, 'user_id' => $tutorId]);
+                    ->value('family_id');
+                if ($familyId) {
+                    DB::table('enso_appt_user')->updateOrInsert(['appt_id' => $apptRow->id, 'user_id' => $familyId]);
                 }
             }
         }
@@ -665,7 +665,7 @@ class EnsoRichDataSeeder extends Seeder
                 'sender'     => 'teacher@enso.local',
                 'type'       => 'create_user',
                 'subject'    => 'Alta alumno nuevo: Pau Fernández Soler',
-                'body'       => "Bon dia. Necessito donar d'alta un nou alumne al sistema.\n\nNom: Pau Fernández Soler\nCorreu: pau.fernandez@alumnat.cat\nGrup: 1r ESO A\nTutor legal: Rosa Fernández (rosa.fernandez@gmail.com)\n\nGràcies.",
+                'body'       => "Bon dia. Necessito donar d'alta un nou alumne al sistema.\n\nNom: Pau Fernández Soler\nCorreu: pau.fernandez@alumnat.cat\nGrup: 1r ESO A\nFamiliar legal: Rosa Fernández (rosa.fernandez@gmail.com)\n\nGràcies.",
                 'status'     => 'pending',
                 'created_at' => now()->subDays(2),
             ],
@@ -754,13 +754,80 @@ class EnsoRichDataSeeder extends Seeder
             );
         }
 
+        // ── 7. Derivaciones SOP adicionales (enso_sop_referrals) ─────────────
+        $teacherId  = $uid('teacher@enso.local');
+        $teacher3Id = $uid('teacher3@enso.local');
+        $sop2Id     = $uid('sop2@enso.local');
+
+        $richReferrals = [
+            [
+                'teacher_id' => $teacherId,
+                'student_id' => $s[1],
+                'type'       => 'chat',
+                'urgency'    => 'normal',
+                'reason'     => 'Àlex ha mostrat signes d\'aïllament social a l\'aula durant les últimes dues setmanes. Es recomana iniciar contacte des d\'orientació.',
+                'status'     => 'resolved',
+                'days_ago'   => 30,
+            ],
+            [
+                'teacher_id' => $teacher3Id,
+                'student_id' => $s[6],
+                'type'       => 'general',
+                'urgency'    => 'normal',
+                'reason'     => 'Oriol presenta dificultats per mantenir l\'atenció durant les classes. Els resultats de jocs també mostren una baixada en les puntuacions d\'atenció sostenida.',
+                'status'     => 'pending',
+                'days_ago'   => 3,
+            ],
+            [
+                'teacher_id' => $teacherId,
+                'student_id' => $s[8],
+                'type'       => 'appointment',
+                'urgency'    => 'high',
+                'reason'     => 'Júlia ha tingut diverses crisis d\'ansietat a classe. La família ha estat notificada. Es sol·licita cita urgent amb orientació per coordinar una resposta conjunta.',
+                'status'     => 'pending',
+                'days_ago'   => 1,
+            ],
+            [
+                'teacher_id' => $sop2Id,
+                'student_id' => $s[9],
+                'type'       => 'general',
+                'urgency'    => 'normal',
+                'reason'     => 'Arnau té dificultats d\'integració al grup nou. Ha canviat de centre aquest curs i la transició és complicada. Es recomana seguiment.',
+                'status'     => 'dismissed',
+                'days_ago'   => 20,
+            ],
+        ];
+
+        $referralCount = 0;
+        foreach ($richReferrals as $ref) {
+            if (!$ref['teacher_id'] || !$ref['student_id']) continue;
+            $exists = DB::table('enso_sop_referrals')
+                ->where('teacher_id', $ref['teacher_id'])
+                ->where('student_id', $ref['student_id'])
+                ->exists();
+            if (!$exists) {
+                DB::table('enso_sop_referrals')->insert([
+                    'teacher_id' => $ref['teacher_id'],
+                    'student_id' => $ref['student_id'],
+                    'type'       => $ref['type'],
+                    'urgency'    => $ref['urgency'],
+                    'reason'     => $ref['reason'],
+                    'status'     => $ref['status'],
+                    'created_at' => now()->subDays($ref['days_ago']),
+                    'updated_at' => now()->subDays($ref['days_ago']),
+                ]);
+                $referralCount++;
+            }
+        }
+
         $this->command->info('✔ EnsoRichDataSeeder completado:');
         $this->command->info("  · 3 colecciones nuevas con 3-5 juegos cada una");
         $this->command->info("  · {$sessionCount} sesiones de juego para 8 estudiantes");
         $this->command->info("  · {$chatCount} mensajes de chat en 4+2 conversaciones");
-        $this->command->info("  · 11 entradas adicionales de SOP Tracking");
-        $this->command->info("  · 7 citas (approved + pending_tutor + rejected)");
-        $this->command->info("  · Solicitudes en todos los estados: approved, pending_tutor, closed, rejected");
+        $this->command->info("  · 11 entradas adicionales de SOP Tracking (con author_id)");
+        $this->command->info("  · 7 citas (approved + pending_family + rejected)");
+        $this->command->info("  · Solicitudes en todos los estados: approved, pending_family, closed, rejected");
+        $this->command->info("  · {$referralCount} derivaciones SOP (enso_sop_referrals)");
     }
 
     // ── Generadores de datos de sesión ────────────────────────────────────────

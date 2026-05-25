@@ -1,4 +1,4 @@
-export type Role = 'admin' | 'sop' | 'teacher' | 'student' | 'tutor';
+export type Role = 'admin' | 'sop' | 'teacher' | 'student' | 'family';
 
 export interface User {
     id: number;
@@ -23,7 +23,7 @@ export interface ActionNotification {
     appointmentId?: string;
 }
 
-export interface TutorStudent {
+export interface FamilyStudent {
     id: string;
     name: string;
 }
@@ -34,6 +34,6 @@ export interface PageProps extends Record<string, unknown> {
     };
     upcomingNotifications?: UpcomingNotification[];
     actionNotifications?: ActionNotification[];
-    tutorStudents?: TutorStudent[];
-    tutorSelectedStudentId?: string | null;
+    familyStudents?: FamilyStudent[];
+    familySelectedStudentId?: string | null;
 }

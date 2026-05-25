@@ -1,4 +1,4 @@
-# BACKEND_PROPS.md — ensō CRM
+﻿# BACKEND_PROPS.md — ensō CRM
 
 Referencia para el back-end: qué props necesita cada página, qué endpoints async existen, y qué campos faltan en la BD.
 
@@ -65,7 +65,7 @@ interface FileData {
 
 ---
 
-### 1.3 `enso_groups` — Cómo derivar `stage`, `year`, `tutor`
+### 1.3 `enso_groups` — Cómo derivar `stage`, `year`, `teacher`
 
 La tabla `enso_groups` solo tiene `id, name, description, timestamps`. Los campos que el front-end espera en `GroupData` y `GroupSlideOverData` no existen como columnas directas.
 
@@ -75,11 +75,11 @@ La tabla `enso_groups` solo tiene `id, name, description, timestamps`. Los campo
 ALTER TABLE "enso_groups"
 ADD COLUMN "stage" varchar(10);        -- 'eso', 'fp'
 ADD COLUMN "academic_year" varchar(10); -- '2025-2026'
-ADD COLUMN "tutor_id" bigint;
+ADD COLUMN "teacher_id" bigint;
 
 ALTER TABLE "enso_groups"
-ADD CONSTRAINT "fk_enso_groups_tutor"
-FOREIGN KEY ("tutor_id") REFERENCES "enso_users" ("id")
+ADD CONSTRAINT "fk_enso_groups_teacher"
+FOREIGN KEY ("teacher_id") REFERENCES "enso_users" ("id")
 DEFERRABLE INITIALLY IMMEDIATE;
 ```
 
@@ -87,18 +87,18 @@ DEFERRABLE INITIALLY IMMEDIATE;
 
 ```sql
 -- stage: derivar del course vinculado via enso_collections_courses / users_courses
--- tutor: derivar del users_courses con role_id = profesor/tutor
+-- teacher: derivar del users_courses con role_id = profesor/docente
 -- year: derivar de users_courses.academic_course
 ```
 
-**Recomendación:** Opción A. La relación grupo → etapa/año/tutor es propia de ensō y no debería depender de joins complejos a la BD externa. Son campos que ensō necesita gestionar.
+**Recomendación:** Opción A. La relación grupo → etapa/año/docente es propia de ensō y no debería depender de joins complejos a la BD externa. Son campos que ensō necesita gestionar.
 
 **Tipo front-end:**
 ```typescript
 interface GroupData {
     id: string;
     name: string;              // enso_groups.name
-    tutor?: string;            // JOIN enso_users ON tutor_id → name (solo admin)
+    teacher?: string;          // JOIN enso_users ON teacher_id → name (solo admin)
     stage?: 'eso' | 'fp';     // enso_groups.stage
     occupancy?: number;        // COUNT de enso_users_groups donde group_id = id
     year?: string;             // enso_groups.academic_year
@@ -111,7 +111,7 @@ interface GroupData {
 
 **Nota sobre `climate` y `risk`:** Estos son campos calculados. El controller debe:
 - `risk`: contar alumnos del grupo por nivel de riesgo (esto supone que el alumno tiene un campo de riesgo — actualmente NO existe en la BD, ver sección 1.4)
-- `climate`: puede ser un campo manual del tutor o calculado. Definir con el equipo.
+- `climate`: puede ser un campo manual del docente o calculado. Definir con el equipo.
 
 ---
 
@@ -208,11 +208,11 @@ LIMIT 1;
 | Dashboard | `Alumn/Dashboard` | `studentName: string, todayMood: MoodValue \| null, pendingGames: PendingGame[], weekActivity: ActivityEntry[], monthActivity: ActivityEntry[]` |
 | Mi Espacio | `Alumn/MySpace` | `status: SpaceStatus, conversationId: string \| null, messages: ChatMessage[], currentUserId: string, sopName: string` |
 
-### 2.5 Tutor Legal
+### 2.5 Familiar Legal
 
 | Página | Componente Inertia | Props |
 |---|---|---|
-| Dashboard | `Tutor/Dashboard` | `student: StudentSummary, chatRequests: ChatRequest[], activeChatExists: boolean` |
+| Dashboard | `Family/Dashboard` | `student: StudentSummary, chatRequests: ChatRequest[], activeChatExists: boolean` |
 
 ### 2.6 Shared
 
@@ -256,7 +256,7 @@ interface AsyncOption {
     meta?: Record<string, unknown>;
 }
 
-type SpaceStatus = 'none' | 'pending_tutor' | 'pending_sop' | 'approved' | 'closed';
+type SpaceStatus = 'none' | 'pending_family' | 'pending_sop' | 'approved' | 'closed';
 ```
 
 ---

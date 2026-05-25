@@ -21,7 +21,7 @@ class ChatController extends Controller
 
         // latestMessage usa latestOfMany → eager load correcto, devuelve el ÚLTIMO mensaje
         $conversations = EnsoSupportRequest::with(['student', 'latestMessage'])
-            ->whereIn('status', ['pending_tutor', 'approved', 'closed'])
+            ->whereIn('status', ['pending_family', 'approved', 'closed'])
             ->orderByDesc('updated_at')
             ->get()
             ->map(fn($r) => [
@@ -88,12 +88,12 @@ class ChatController extends Controller
 
         $student = EnsoUser::with('user.userData')->findOrFail($data['student_id']);
 
-        $isMinor  = $student->isMinor();
-        $hasTutor = $student->tutors()->exists();
+        $isMinor   = $student->isMinor();
+        $hasFamily = $student->guardians()->exists();
 
         abort_if($isMinor === null, 422, 'La fecha de nacimiento del alumno no está registrada.');
-        if ($isMinor === true && !$hasTutor) {
-            abort(422, 'El alumno es menor de edad y no tiene tutor legal asignado.');
+        if ($isMinor === true && !$hasFamily) {
+            abort(422, 'El alumno es menor de edad y no tiene familiar legal asignado.');
         }
 
         $existing = EnsoSupportRequest::where('student_id', $student->id)
@@ -105,7 +105,7 @@ class ChatController extends Controller
             'student_id'   => $student->id,
             'sop_id'       => $sop->id,
             'requested_by' => 'sop',
-            'status'       => $hasTutor ? 'pending_tutor' : 'approved',
+            'status'       => $hasFamily ? 'pending_family' : 'approved',
         ]);
 
         broadcast(new SupportRequestUpdated($supportRequest->fresh()));

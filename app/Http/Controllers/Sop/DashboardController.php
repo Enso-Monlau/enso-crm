@@ -16,7 +16,7 @@ class DashboardController extends Controller
     {
         // ── Chats pendientes (máx. 5) ─────────────────────────────────────────
         $activeCases = EnsoSupportRequest::with(['student', 'latestMessage'])
-            ->whereIn('status', ['pending_tutor', 'approved'])
+            ->whereIn('status', ['pending_family', 'approved'])
             ->orderByDesc('updated_at')
             ->limit(5)
             ->get()
@@ -36,7 +36,9 @@ class DashboardController extends Controller
         $myGroupIds = $this->myManagedGroupIds();
 
         $groups = EnsoGroup::with([
-            'ensoUsers' => fn($q) => $q->whereHas('activeRoleAssignation.role', fn($r) => $r->where('name', 'student')),
+            'ensoUsers' => fn($q) => $q
+                ->whereHas('ensoGroups.roleAssignation.role', fn($r) => $r->where('name', 'student'))
+                ->with('studentMetric'),
             'collections.collectionGames',
         ])->whereIn('id', $myGroupIds)->latest()->get();
 
@@ -72,7 +74,7 @@ class DashboardController extends Controller
             return [
                 'id'            => (string) $student->id,
                 'name'          => $student->fullName(),
-                'group'         => $studentGroups->first()->name ?? '—',
+                'risk'          => $student->studentMetric?->risk_level,
                 'pending'       => $pending,
                 'total'         => $totalGames,
                 'completionPct' => $completionPct,
@@ -94,7 +96,8 @@ class DashboardController extends Controller
             ->get()
             ->map(fn($r) => [
                 'id'          => (string) $r->id,
-                'teacherName' => $r->teacher?->fullName() ?? '—',
+                'senderName'  => $r->teacher?->fullName() ?? '—',
+                'senderRole'  => $r->sender_role ?? 'teacher',
                 'studentName' => $r->student?->fullName() ?? '—',
                 'studentId'   => (string) $r->student_id,
                 'type'        => $r->type,

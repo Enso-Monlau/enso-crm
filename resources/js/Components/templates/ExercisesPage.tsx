@@ -4,7 +4,7 @@ import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { TableToolbar } from '@/Components/shared/TableToolbar';
 import { SearchBar } from '@/Components/shared/SearchBar';
-import { SelectInput } from '@/Components/shared/SelectInput';
+import { MultiSelectInput } from '@/Components/shared/MultiSelectInput';
 import { GameCard } from '@/Components/shared/GameCard';
 import { Play, PlayableGame } from '@/Components/modules/Play';
 import { GameSlideOver, GameSlideOverData } from '@/Components/modules/GameSlideOver';
@@ -29,7 +29,7 @@ export interface Game {
 export interface ExercisesPageProps {
     games: Game[];
     categories: { value: string; label: string }[];
-    filters: { search?: string; category?: string };
+    filters: { search?: string; categories?: string };
     baseUrl: string;
     canEdit?: boolean;
 }
@@ -48,6 +48,15 @@ export default function ExercisesPage({ games, categories, filters, baseUrl, can
             replace: true,
         });
     };
+
+    const hasFilters = !!(filters.search || filters.categories);
+
+    const clearFilters = () => {
+        setSearch('');
+        router.get(`${baseUrl}/exercises`, {}, { preserveState: false, replace: true });
+    };
+
+    const selectedCategories = filters.categories ? filters.categories.split(',').filter(Boolean) : [];
 
     const handlePlay = (game: Game) => {
         setActiveGame({
@@ -106,13 +115,16 @@ export default function ExercisesPage({ games, categories, filters, baseUrl, can
                         />
                     }
                     filters={
-                        <SelectInput
-                            value={filters.category ?? ''}
+                        <MultiSelectInput
+                            value={selectedCategories}
                             placeholder="Todas las categorías"
-                            options={categories}
-                            onChange={(e) => applyFilter({ category: e.target.value })}
+                            options={categories.filter(c => c.value !== '')}
+                            onChange={(v) => applyFilter({ categories: v.join(',') })}
+                            className="w-52"
                         />
                     }
+                    onClearFilters={clearFilters}
+                    hasActiveFilters={hasFilters}
                 />
 
                 {games.length > 0 ? (

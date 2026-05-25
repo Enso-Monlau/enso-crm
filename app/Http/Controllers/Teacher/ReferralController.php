@@ -30,12 +30,13 @@ class ReferralController extends Controller
         abort_unless($studentInGroup, 403, 'No tienes permiso para derivar a este alumno.');
 
         EnsoSopReferral::create([
-            'teacher_id' => $teacher->id,
-            'student_id' => (int) $data['student_id'],
-            'type'       => $data['type'],
-            'urgency'    => $data['urgency'],
-            'reason'     => $data['reason'],
-            'status'     => 'pending',
+            'teacher_id'  => $teacher->id,
+            'student_id'  => (int) $data['student_id'],
+            'type'        => $data['type'],
+            'urgency'     => $data['urgency'],
+            'reason'      => $data['reason'],
+            'status'      => 'pending',
+            'sender_role' => 'teacher',
         ]);
 
         return back()->with('success', 'Derivación enviada al equipo de Orientación.');

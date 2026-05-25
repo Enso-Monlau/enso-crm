@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\EnsoGroup;
-use App\Models\EnsoRoleAssignation;
 use App\Models\EnsoSopTracking;
 use App\Models\EnsoUser;
 use Illuminate\Database\Seeder;
@@ -20,9 +19,11 @@ class EnsoDevDataSeeder extends Seeder
 {
     public function run(): void
     {
-        // ── 1. Roles ──────────────────────────────────────────────────────────
-        $roles = DB::table('enso_roles')->pluck('id', 'name');
-        // $roles['admin'] => 1, ['sop'] => 2, ['teacher'] => 3, etc.
+        // ── 1. Grupos de sistema indexados por rol ────────────────────────────
+        $systemGroups = EnsoGroup::system()
+            ->with('roleAssignation.role')
+            ->get()
+            ->keyBy(fn ($g) => $g->roleAssignation?->role?->name);
 
         // ── 2. Tipos de relación familiar ─────────────────────────────────────
         $parentTypeId = DB::table('enso_relation_types')
@@ -51,10 +52,10 @@ class EnsoDevDataSeeder extends Seeder
             ['email' => 'student9@enso.local',  'name' => 'Arnau',   'last_name_1' => 'Gómez',    'role' => 'student'],
             ['email' => 'student10@enso.local', 'name' => 'Marina',  'last_name_1' => 'Domínguez','role' => 'student'],
 
-            // Tutors legales
-            ['email' => 'tutor@enso.local',  'name' => 'Rosa',    'last_name_1' => 'Roca',   'role' => 'tutor'],
-            ['email' => 'tutor2@enso.local', 'name' => 'Jordi',   'last_name_1' => 'Vidal',  'role' => 'tutor'],
-            ['email' => 'tutor3@enso.local', 'name' => 'Anna',    'last_name_1' => 'Serra',  'role' => 'tutor'],
+            // Familiares legales
+            ['email' => 'tutor@enso.local',  'name' => 'Rosa',    'last_name_1' => 'Roca',   'role' => 'family'],
+            ['email' => 'tutor2@enso.local', 'name' => 'Jordi',   'last_name_1' => 'Vidal',  'role' => 'family'],
+            ['email' => 'tutor3@enso.local', 'name' => 'Anna',    'last_name_1' => 'Serra',  'role' => 'family'],
         ];
 
         $users = [];
@@ -78,13 +79,13 @@ class EnsoDevDataSeeder extends Seeder
                 ]);
             }
 
-            // Asignar rol si no tiene ninguno
-            $roleId = $roles[$data['role']] ?? null;
-            if ($roleId && !EnsoRoleAssignation::where('enso_user_id', $user->id)->exists()) {
-                EnsoRoleAssignation::create([
-                    'role_id'      => $roleId,
-                    'enso_user_id' => $user->id,
-                ]);
+            // Añadir al grupo de sistema correspondiente si aún no está
+            $sysGroup = $systemGroups[$data['role']] ?? null;
+            if ($sysGroup) {
+                DB::table('enso_users_groups')->updateOrInsert(
+                    ['user_id' => $user->id, 'group_id' => $sysGroup->id],
+                    ['created_at' => now(), 'updated_at' => now()]
+                );
             }
 
             $users[$data['email']] = $user;
@@ -153,22 +154,22 @@ class EnsoDevDataSeeder extends Seeder
             }
         }
 
-        // ── 5. Relaciones tutor–alumno ─────────────────────────────────────────
+        // ── 5. Relaciones familiar–alumno ──────────────────────────────────────
         if ($parentTypeId) {
-            $tutorStudentRelations = [
-                ['tutor' => 'tutor@enso.local',  'student' => 'student@enso.local'],
-                ['tutor' => 'tutor2@enso.local', 'student' => 'student2@enso.local'],
-                ['tutor' => 'tutor3@enso.local', 'student' => 'student3@enso.local'],
-                ['tutor' => 'tutor3@enso.local', 'student' => 'student4@enso.local'],
-                ['tutor' => 'tutor@enso.local',  'student' => 'student5@enso.local'],
+            $familyStudentRelations = [
+                ['family' => 'tutor@enso.local',  'student' => 'student@enso.local'],
+                ['family' => 'tutor2@enso.local', 'student' => 'student2@enso.local'],
+                ['family' => 'tutor3@enso.local', 'student' => 'student3@enso.local'],
+                ['family' => 'tutor3@enso.local', 'student' => 'student4@enso.local'],
+                ['family' => 'tutor@enso.local',  'student' => 'student5@enso.local'],
             ];
 
-            foreach ($tutorStudentRelations as $rel) {
-                $tutor   = $users[$rel['tutor']]   ?? null;
+            foreach ($familyStudentRelations as $rel) {
+                $family  = $users[$rel['family']]  ?? null;
                 $student = $users[$rel['student']] ?? null;
-                if ($tutor && $student) {
-                    DB::table('enso_tutor_student')->updateOrInsert(
-                        ['tutor_id' => $tutor->id, 'student_id' => $student->id],
+                if ($family && $student) {
+                    DB::table('enso_family_student')->updateOrInsert(
+                        ['family_id' => $family->id, 'student_id' => $student->id],
                         [
                             'relationship_type_id' => $parentTypeId,
                             'created_at'           => now(),
@@ -191,6 +192,8 @@ class EnsoDevDataSeeder extends Seeder
             ['student' => 'student8@enso.local', 'date' => '2025-03-10', 'notes' => 'Primera presa de contacte. Alumna nova al grup de seguiment. Perfil inicial: bona memòria de treball, dèficit en funcions executives.'],
         ];
 
+        $sopUser = $users['sop@enso.local'] ?? null;
+
         foreach ($trackingEntries as $entry) {
             $student = $users[$entry['student']] ?? null;
             if (!$student) continue;
@@ -200,7 +203,10 @@ class EnsoDevDataSeeder extends Seeder
                     'student_id'    => $student->id,
                     'tracking_date' => $entry['date'],
                 ],
-                ['notes' => $entry['notes']]
+                [
+                    'notes'     => $entry['notes'],
+                    'author_id' => $sopUser?->id,
+                ]
             );
         }
 
@@ -264,13 +270,56 @@ class EnsoDevDataSeeder extends Seeder
             );
         }
 
+        // ── 10. Derivaciones SOP (enso_sop_referrals) ────────────────────────
+        $teacher1 = $users['teacher@enso.local']  ?? null;
+        $teacher2 = $users['teacher2@enso.local'] ?? null;
+        $student3 = $users['student3@enso.local'] ?? null;
+        $student5 = $users['student5@enso.local'] ?? null;
+
+        $referrals = [
+            [
+                'teacher'  => $teacher1,
+                'student'  => $student3,
+                'type'     => 'general',
+                'urgency'  => 'normal',
+                'reason'   => 'L\'alumne ha tingut diverses discussions amb companys de classe. Es recomana seguiment psicològic per treballar la gestió emocional.',
+                'status'   => 'pending',
+                'days_ago' => 5,
+            ],
+            [
+                'teacher'  => $teacher2,
+                'student'  => $student5,
+                'type'     => 'appointment',
+                'urgency'  => 'high',
+                'reason'   => 'Baixada sobtada del rendiment acadèmic les últimes setmanes. La família ha expressat preocupació. Cal entrevista urgent.',
+                'status'   => 'resolved',
+                'days_ago' => 12,
+            ],
+        ];
+
+        foreach ($referrals as $ref) {
+            if (!$ref['teacher'] || !$ref['student']) continue;
+            DB::table('enso_sop_referrals')->updateOrInsert(
+                ['teacher_id' => $ref['teacher']->id, 'student_id' => $ref['student']->id],
+                [
+                    'type'       => $ref['type'],
+                    'urgency'    => $ref['urgency'],
+                    'reason'     => $ref['reason'],
+                    'status'     => $ref['status'],
+                    'created_at' => now()->subDays($ref['days_ago']),
+                    'updated_at' => now()->subDays($ref['days_ago']),
+                ]
+            );
+        }
+
         $this->command->info('✔ EnsoDevDataSeeder completado:');
-        $this->command->info("  · " . \count($usersData)       . " usuarios (SOPs, teachers, students, tutors)");
+        $this->command->info("  · " . \count($usersData)       . " usuarios (SOPs, teachers, students, familiares)");
         $this->command->info("  · " . \count($groupsData)       . " grupos con teachers y alumnos asignados");
-        $this->command->info("  · 5 relaciones tutor–alumno");
+        $this->command->info("  · 5 relaciones familiar–alumno");
         $this->command->info("  · " . \count($trackingEntries)  . " entradas de SOP Tracking");
         $this->command->info("  · " . \count($collectionGroupMap) . " colecciones asignadas a grupos");
         $this->command->info("  · " . \count($moodSchedule)     . " alumnos con moods de los últimos 7 días");
+        $this->command->info("  · " . \count($referrals)         . " derivaciones SOP (enso_sop_referrals)");
         $this->command->info('  · Contraseña de todos los usuarios: password');
     }
 }

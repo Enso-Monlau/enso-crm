@@ -20,14 +20,14 @@ class SupportRequestController extends Controller
         $student = EnsoUser::with('user.userData')->findOrFail(Auth::id());
 
         $isMinor  = $student->isMinor();
-        $hasTutor = $student->tutors()->exists();
+        $hasFamily = $student->guardians()->exists();
 
         if ($isMinor === null) {
             abort(422, 'Tu fecha de nacimiento no está registrada. Actualízala en tu perfil antes de solicitar ayuda.');
         }
 
-        if ($isMinor === true && !$hasTutor) {
-            abort(422, 'Los alumnos menores de edad necesitan un tutor legal asignado para solicitar ayuda.');
+        if ($isMinor === true && !$hasFamily) {
+            abort(422, 'Los alumnos menores de edad necesitan un familiar legal asignado para solicitar ayuda.');
         }
 
         $alreadyExists = EnsoSupportRequest::where('student_id', $student->id)
@@ -36,12 +36,11 @@ class SupportRequestController extends Controller
 
         abort_if($alreadyExists, 422, 'Ya tienes una solicitud activa.');
 
-        // Adulto sin tutor: aprobación automática. Con tutor: espera confirmación del tutor.
         $supportRequest = EnsoSupportRequest::create([
             'student_id'   => $student->id,
             'sop_id'       => null,
             'requested_by' => 'student',
-            'status'       => $hasTutor ? 'pending_tutor' : 'approved',
+            'status'       => $hasFamily ? 'pending_family' : 'approved',
         ]);
 
         broadcast(new SupportRequestUpdated($supportRequest->fresh()));
@@ -85,10 +84,9 @@ class SupportRequestController extends Controller
 
         broadcast(new ChatMessageSent($message))->toOthers();
 
-        // Notificar al tutor legal del alumno
-        $tutor = $student->tutors()->first();
-        if ($tutor) {
-            broadcast(new StudentSentMessage($student, $tutor));
+        $guardian = $student->guardians()->first();
+        if ($guardian) {
+            broadcast(new StudentSentMessage($student, $guardian));
         }
 
         return response()->json([

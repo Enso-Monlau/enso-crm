@@ -17,21 +17,21 @@ export const Badge: React.FC<BadgeProps> = ({
 }) => {
   
   const styles: Record<BadgeVariant, string> = {
-    green: "bg-state-success-subtle text-state-success",  
-    yellow: "bg-state-warning-subtle text-state-warning",
-    red: "bg-state-error-subtle text-state-error",      
-    gray: "bg-state-info-subtle text-state-info",        
-    brand: "bg-brand-surface text-brand-primary",
-    blue: "bg-blue-200/50 text-blue-600"          
+    green:  "bg-state-success-subtle text-state-success outline-state-success/30",  
+    yellow: "bg-state-warning-subtle text-state-warning outline-state-warning/30",
+    red:    "bg-state-error-subtle text-state-error outline-state-error/30",      
+    gray:   "bg-state-info-subtle text-state-info outline-state-info/30",        
+    brand:  "bg-brand-surface text-brand-primary outline-brand-primary/30",
+    blue:   "bg-blue-50 text-blue-600 outline-blue-600/30"
   };
 
   return (
     <div 
       className={`
         inline-flex justify-center items-center gap-1.5 
-        h-5 px-2.5 py-0.5 
-        rounded-full overflow-hidden
-        text-xs font-medium font-sans whitespace-nowrap
+        px-2 py-1 min-h-[22px]
+        rounded-md outline-1 -outline-offset-1
+        text-xs font-semibold font-sans whitespace-nowrap
         transition-colors duration-200
         ${styles[variant]}
         ${className} 
@@ -39,11 +39,13 @@ export const Badge: React.FC<BadgeProps> = ({
       {...props} 
     >
       {withDot && (
-        <div className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
+        <svg viewBox="0 0 6 6" aria-hidden="true" className="h-1.5 w-1.5 fill-current shrink-0">
+            <circle cx="3" cy="3" r="3" />
+        </svg>
       )}
       
       {label && (
-        <span className="text-center leading-none">{label}</span>
+        <span className="text-center leading-none mt-[1px]">{label}</span>
       )}
     </div>
   );

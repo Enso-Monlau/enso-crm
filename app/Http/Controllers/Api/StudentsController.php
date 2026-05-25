@@ -5,9 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoFile;
 use App\Models\EnsoGameMetric;
+use App\Models\EnsoGroup;
 use App\Models\EnsoInsight;
+use App\Models\EnsoRole;
+use App\Models\EnsoRoleGroupAssignation;
 use App\Models\EnsoSopTracking;
 use App\Models\EnsoUser;
+use App\Services\InsightService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -22,16 +27,23 @@ class StudentsController extends Controller
      */
     public function searchForChat(Request $request)
     {
-        $q = $request->input('q', '');
+        $search = $request->input('q', '');
 
         $activeStudentIds = \App\Models\EnsoSupportRequest::whereNotIn('status', ['rejected', 'closed'])
             ->pluck('student_id');
 
-        $students = EnsoUser::whereHas('ensoRoleAssignations.role', fn($qr) => $qr->where('name', 'student'))
+        $studentRole    = EnsoRole::where('name', 'student')->first();
+        $studentGroupId = $studentRole
+            ? EnsoRoleGroupAssignation::where('role_id', $studentRole->id)->value('enso_group_id')
+            : null;
+
+        $students = EnsoUser::when($studentGroupId, fn($q) =>
+                $q->whereHas('ensoGroups', fn($gq) => $gq->where('enso_groups.id', $studentGroupId))
+            )
             ->whereNotIn('id', $activeStudentIds)
-            ->where(fn($qr) => $qr
-                ->whereRaw("CONCAT(COALESCE(name,''), ' ', COALESCE(last_name_1,'')) ILIKE ?", ["%{$q}%"])
-                ->orWhere('email', 'ilike', "%{$q}%")
+            ->where(fn($q) => $q
+                ->whereRaw("CONCAT(COALESCE(name,''), ' ', COALESCE(last_name_1,'')) ILIKE ?", ["%{$search}%"])
+                ->orWhere('email', 'ilike', "%{$search}%")
             )
             ->orderByRaw("COALESCE(last_name_1,'') ASC")
             ->limit(10)
@@ -47,7 +59,7 @@ class StudentsController extends Controller
 
     public function show(string $id)
     {
-        $student = EnsoUser::findOrFail($id);
+        $student = EnsoUser::with('studentMetric')->findOrFail($id);
 
         $trackingEntries = EnsoSopTracking::where('student_id', $id)
             ->whereNull('deleted_at')
@@ -75,10 +87,10 @@ class StudentsController extends Controller
                 'url'             => Storage::url($f->path),
             ]);
 
-        $familyRelations = DB::table('enso_tutor_student')
-            ->join('enso_users as tu', 'enso_tutor_student.tutor_id', '=', 'tu.id')
-            ->join('enso_relation_types', 'enso_tutor_student.relationship_type_id', '=', 'enso_relation_types.id')
-            ->where('enso_tutor_student.student_id', $id)
+        $familyRelations = DB::table('enso_family_student')
+            ->join('enso_users as tu', 'enso_family_student.family_id', '=', 'tu.id')
+            ->join('enso_relation_types', 'enso_family_student.relationship_type_id', '=', 'enso_relation_types.id')
+            ->where('enso_family_student.student_id', $id)
             ->select('tu.id', 'tu.name', 'tu.last_name_1', 'tu.email', 'enso_relation_types.type')
             ->orderBy('tu.name')
             ->get()
@@ -94,11 +106,8 @@ class StudentsController extends Controller
                 'id'        => (string) $student->id,
                 'name'      => $student->fullName(),
                 'email'     => $student->email ?? '',
-                'dni'       => $student->dni ?? '',
                 'birthdate' => $student->birthdate?->toDateString() ?? '',
-                'group'     => $student->primaryGroup()?->name ?? '—',
-                'stage'     => null,
-                'risk'      => null,
+                'risk'      => $student->studentMetric?->risk_level,
             ],
             'trackingEntries' => $trackingEntries,
             'files'           => $files,
@@ -186,53 +195,73 @@ class StudentsController extends Controller
         return round($bytes / 1048576, 1) . ' MB';
     }
 
-    public function analyzeInsight(string $id)
+    public function analyzeInsight(int $id): JsonResponse
     {
+        $student = EnsoUser::findOrFail($id);
+
+        // Obtener métricas actuales (solo válidas)
         $metrics = EnsoGameMetric::where('student_id', $id)
+            ->whereNull('deleted_at')
             ->orderBy('created_at')
-            ->get()
-            ->map(function ($m) {
-                return [
-                    'cognitive_area' => $m->cognitive_area,
-                    'metric_key'     => $m->metric_key,
-                    'metric_value'   => $m->metric_value,
-                    'created_at'     => $m->created_at->toISOString(),
-                ];
-            })
-            ->toArray();
+            ->get();
 
-        if (empty($metrics)) {
+        if ($metrics->isEmpty()) {
             return response()->json([
-                'message' => 'No hay métricas suficientes para generar un insight.',
-            ], 400);
+                'message' => 'No hay suficientes métricas para generar un análisis global.',
+            ], 422);
         }
 
-        $response = Http::timeout(10)->post(
-            config('services.insight.url') . '/api/v1/analyze/global',
-            ['metrics' => $metrics]
-        );
+        // Obtener sesiones actuales
+        $currentSessionIds = $metrics->pluck('session_id')->unique()->values();
 
-        if (!$response->ok()) {
+        // Obtener último insight global
+        $lastInsight = EnsoInsight::where('student_id', $id)
+            ->where('type', 'global')
+            ->latest()
+            ->first();
+
+        // Si existe un insight previo, comparar sesiones
+        if ($lastInsight && $lastInsight->session_ids === $currentSessionIds->toArray()) {
             return response()->json([
-                'message' => 'Error al comunicarse con ENSO Insight.',
-                'error'   => $response->body(),
-            ], 500);
+                'message' => 'No ha habido cambios en las métricas.',
+                'unchanged' => true,
+            ], 200);
         }
 
-        $data = $response->json();
+        // Preparar payload para el microservicio
+        $payload = $metrics->map(fn($m) => [
+            'cognitive_area' => $m->cognitive_area,
+            'metric_key'     => $m->metric_key,
+            'metric_value'   => $m->metric_value,
+            'created_at'     => $m->created_at->toISOString(),
+        ]);
 
+        // Llamar al microservicio
+        $response = app(InsightService::class)
+            ->generateStudentInsight($student->id);
+
+        if (empty($response['insight_text'])) {
+            return response()->json([
+                'message' => 'No hay suficientes métricas para generar un análisis global.',
+            ], 422);
+        }
+
+        // Crear insight global nuevo
         $insight = EnsoInsight::create([
-            'student_id' => $id,
+            'student_id' => $student->id,
             'session_id' => null,
             'source'     => 'ai',
             'type'       => 'global',
-            'content'    => $data['insight_text'],
-            'confidence' => $data['confidence'] ?? null,
+            'content'    => $response['insight_text'],
+            'confidence' => $response['confidence'] ?? null,
+            'session_ids'=> $currentSessionIds,
+            'is_outdated'=> false,
         ]);
 
         return response()->json([
-            'message' => 'Insight generado correctamente.',
+            'message' => 'Insight global generado correctamente.',
             'insight' => $insight,
+            'updated' => true,
         ]);
     }
 }

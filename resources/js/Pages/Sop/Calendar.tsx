@@ -24,18 +24,14 @@ export default function Calendar({ days, currentDateLabel, currentMonth, current
     const [slideOverOpen, setSlideOverOpen] = useState(false);
     const [selectedAppointment, setSelectedAppointment] = useState<AppointmentSlideOverData | undefined>(undefined);
 
-    // Refresca los días cuando el tutor aprueba o rechaza una sesión
+    // Refresca los días cuando el familiar aprueba o rechaza una sesión
     useEffect(() => {
         if (!window.Echo || !userId) return;
 
         const channel = window.Echo.private(`notifications.user.${userId}`);
-
-        const handler = () => {
-            router.reload({ only: ['days'] });
-        };
+        const handler = () => router.reload({ only: ['days'] });
 
         channel.listen('.AppointmentUpdated', handler);
-
         return () => {
             channel.stopListening('.AppointmentUpdated', handler);
         };
@@ -87,40 +83,46 @@ export default function Calendar({ days, currentDateLabel, currentMonth, current
         setSelectedAppointment({
             id:              String(event.id),
             title:           event.label,
-            startDate:       event.startDate      ?? '',
-            startTime:       event.startTime      ?? '',
-            endDate:         event.endDate        ?? '',
-            endTime:         event.endTime        ?? '',
-            attendees:       event.attendees      ?? [],
-            isOnline:        event.isOnline       ?? false,
-            location:        event.location       ?? '',
-            meetingLink:     event.meetingLink    ?? '',
-            status:          event.status         as AppointmentSlideOverData['status'],
-            rejectedByTutor: event.rejectedByTutor,
+            startDate:       event.startDate     ?? '',
+            startTime:       event.startTime     ?? '',
+            endDate:         event.endDate       ?? '',
+            endTime:         event.endTime       ?? '',
+            attendees:       event.attendees     ?? [],
+            isOnline:        event.isOnline      ?? false,
+            location:        event.location      ?? '',
+            meetingLink:     event.meetingLink   ?? '',
+            status:          event.status        as AppointmentSlideOverData['status'],
+            rejectedByFamily: event.rejectedByFamily,
         });
         setSlideOverOpen(true);
     };
 
-    const handleSaveAppointment = (data: AppointmentSlideOverData) => {
-        if (data.id) {
-            router.put(`/api/appointments/${data.id}`, data as any, {
-                preserveState: true,
-                onSuccess: () => { setSlideOverOpen(false); toast.success('Cita actualizada'); },
-            });
-        } else {
-            router.post('/api/appointments', data as any, {
-                preserveState: true,
-                onSuccess: () => { setSlideOverOpen(false); toast.success('Cita creada'); },
-            });
+    const handleSaveAppointment = async (data: AppointmentSlideOverData) => {
+        try {
+            if (data.id) {
+                await window.axios.put(`/api/appointments/${data.id}`, data);
+                toast.success('Cita actualizada');
+            } else {
+                await window.axios.post('/api/appointments', data);
+                toast.success('Cita creada');
+            }
+            setSlideOverOpen(false);
+            router.reload({ only: ['days'] });
+        } catch (e: any) {
+            toast.error(e?.response?.data?.message ?? 'No se pudo guardar la cita');
         }
     };
 
     const handleDeleteAppointment = (id: string) => {
-        toast.confirmDelete('¿Eliminar esta cita?', () => {
-            router.delete(`/api/appointments/${id}`, {
-                preserveState: true,
-                onSuccess: () => { setSlideOverOpen(false); toast.success('Cita eliminada'); },
-            });
+        toast.confirmDelete('¿Eliminar esta cita?', async () => {
+            try {
+                await window.axios.delete(`/api/appointments/${id}`);
+                setSlideOverOpen(false);
+                toast.success('Cita eliminada');
+                router.reload({ only: ['days'] });
+            } catch (e: any) {
+                toast.error(e?.response?.data?.message ?? 'No se pudo eliminar la cita');
+            }
         });
     };
 
@@ -133,25 +135,27 @@ export default function Calendar({ days, currentDateLabel, currentMonth, current
         <MainLayout>
             <Head title="Calendario" />
 
-            <PageHeader
-                title="Calendario"
-                description="Gestión de sesiones y citas del equipo SOP"
-            />
-
-            <div className="flex flex-col gap-4">
-                <CalendarToolbar
-                    currentDateLabel={currentDateLabel}
-                    onTodayClick={handleTodayClick}
-                    onPrevClick={handlePrevClick}
-                    onNextClick={handleNextClick}
-                    onAddEventClick={handleAddEvent}
+            <div className="max-w-7xl mx-auto pb-10 flex flex-col">
+                <PageHeader
+                    title="Calendario"
+                    description="Gestión de sesiones, citas y seguimiento del equipo SOP"
                 />
 
-                <CalendarMonthGrid
-                    days={days}
-                    onDayClick={handleDayClick}
-                    onEventClick={handleEventClick}
-                />
+                <div className="flex flex-col gap-4">
+                    <CalendarToolbar
+                        currentDateLabel={currentDateLabel}
+                        onTodayClick={handleTodayClick}
+                        onPrevClick={handlePrevClick}
+                        onNextClick={handleNextClick}
+                        onAddEventClick={handleAddEvent}
+                    />
+
+                    <CalendarMonthGrid
+                        days={days}
+                        onDayClick={handleDayClick}
+                        onEventClick={handleEventClick}
+                    />
+                </div>
             </div>
 
             <AppointmentSlideOver
