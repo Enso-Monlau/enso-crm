@@ -48,6 +48,12 @@ flowchart TD
             N8N_SVC["🤖 n8nio/n8n:latest<br/>Automatización SMTP"]:::service
             VOL_N8N[("💾 n8n_data<br/>Volumen Persistente")]:::volume
         end
+
+        subgraph INSIGHT ["insight-service"]
+            direction LR
+            INSIGHT_P(["🔌 8001 : 8000"]):::port
+            INSIGHT_SVC["🐍 Python<br/>Ensō·Insight (Pandas + Scikit-learn)"]:::service
+        end
     end
 
     %% ── Tráfico HTTP entrante ──────────────────────────────────────────────────
@@ -64,6 +70,10 @@ flowchart TD
     APP_SVC -->|"Eloquent ORM (5432)"| PG_P
     APP_SVC -->|"Broadcast dispatch"| RVB_SVC
     APP_SVC -->|"HTTP POST (Webhook)"| N8N_P
+
+    %% ── queue → insight-service (AnalyzeGameSession job) ────────────────────
+    QUEUE_SVC -->|"HTTP POST (8001)"| INSIGHT_P
+    INSIGHT_P --> INSIGHT_SVC
 
     %% ── queue → postgres ──────────────────────────────────────────────────────
     QUEUE_SVC -->|"Jobs: Eloquent"| PG_P
@@ -86,3 +96,4 @@ flowchart TD
     style RVB fill:#f3f4f6,stroke:#e5e7eb,stroke-width:1px,color:#1f2937,rx:12,ry:12
     style PG fill:#f3f4f6,stroke:#e5e7eb,stroke-width:1px,color:#1f2937,rx:12,ry:12
     style N8N fill:#f3f4f6,stroke:#e5e7eb,stroke-width:1px,color:#1f2937,rx:12,ry:12
+    style INSIGHT fill:#f3f4f6,stroke:#e5e7eb,stroke-width:1px,color:#1f2937,rx:12,ry:12

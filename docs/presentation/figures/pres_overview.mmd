@@ -25,6 +25,7 @@ flowchart LR
         REQ["📥 Peticiones Admin"]:::module
         REF["🔀 Derivaciones"]:::module
         REP["📋 Informe de alumno"]:::module
+        GREP["📊 Informe de grupo"]:::module
         COL["📚 Colecciones"]:::module
         GAM["🎮 22 Juegos cognitivos"]:::module
         CHAT["💬 Chat de orientación"]:::module
@@ -35,7 +36,7 @@ flowchart LR
         direction TB
         INE["⚡ Inertia.js<br/>SPA monolítica"]:::infra
         WS["📡 Laravel Reverb<br/>WebSockets"]:::infra
-        AI["🧠 ensō·Insight<br/>API Anthropic"]:::infra
+        AI["🧠 ensō·Insight (Python)<br/>+ ensō·Report (OpenAI)"]:::infra
     end
 
     %% ─── CONEXIONES PRINCIPALES (Flujo de Izquierda a Derecha) ───
@@ -62,14 +63,22 @@ flowchart LR
     STU -->|"Solicita"| CHAT
     STU -->|"Solicita"| CAL
 
-    %% Tutor (Emparejado abajo del todo)
+    %% Teacher: también observa informe de grupo/clase
+    TCH -->|"Ve"| GREP
+
+    %% SOP: gestiona informe de grupo
+    SOP -->|"Ve"| GREP
+
+    %% Family (Familiar legal)
     TUT -->|"Autoriza"| CHAT
     TUT -->|"Autoriza"| CAL
+    TUT -->|"Ve sesiones"| GAM
 
     %% ─── RELACIONES INTERNAS ───
     COL -.->|"Agrupa"| GAM
     GAM -.->|"Envía métricas"| AI
     AI -.->|"Calcula riesgo"| REP
+    GREP -.->|"Agrega"| REP
 
     %% Separadores invisibles para posicionar la infraestructura
     MODULES ~~~ INE

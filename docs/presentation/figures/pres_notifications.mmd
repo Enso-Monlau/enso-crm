@@ -5,8 +5,8 @@ config:
 flowchart LR
  subgraph TRIGGERS["🖱️ Acciones en Servidor"]
     direction TB
-        T1["👤 Alumno / Tutor<br>solicita cita"]
-        T2["👨‍👩‍👧 Tutor aprueba/rechaza<br>chat o cita"]
+        T1["👤 Alumno (menor)<br>solicita cita con SOP"]
+        T2["👨‍👩‍👧 Familia aprueba/rechaza<br>chat, cita o derivación"]
         T3["💬 Alumno envía<br>mensaje en chat"]
         T4["🧭 SOP asigna<br>colección a grupos"]
         T5["🧑‍🏫 SOP / Teacher<br>envía solicitud a admin"]
@@ -14,16 +14,17 @@ flowchart LR
   end
  subgraph EVENTS["⚡ Eventos Laravel (ShouldBroadcastNow)"]
     direction TB
-        E1["AppointmentRequested"]
+        E1["AppointmentReferralUpdated"]
         E2["AppointmentUpdated<br>SupportRequestUpdated"]
-        E3["ChatMessageSent<br>StudentSentMessage"]
+        E3["ChatMessageSent"]
+        E3B["StudentSentMessage"]
         E4["CollectionAssigned"]
         E5["AdminRequestReceived"]
         E6["AdminRequestUpdated"]
   end
  subgraph CHANNELS["📡 Canales WebSocket (Laravel Reverb)"]
     direction TB
-        C1["sop.appointments<br>(SOP + Admin)"]
+        C1["notifications.user.{guardianId}<br>(Familiar del alumno)"]
         C2["notifications.user.{id}<br>(Usuario propietario)"]
         C3["chat.{id}<br>(SOP + Alumno)"]
         C4["sop.inbox<br>(SOP + Admin)"]
@@ -31,9 +32,10 @@ flowchart LR
   end
  subgraph RECEIVERS["🔔 Receptores en Cliente (React)"]
     direction TB
-        R1["SOP:<br>Notif. con Aceptar/Rechazar"]
-        R2["SOP / Teacher / Tutor:<br>Notificación de estado"]
+        R1["Familia:<br>solicitud de cita pendiente"]
+        R2["SOP / Familia:<br>Notificación de estado"]
         R3["Chat renderizado<br>en tiempo real"]
+        R3B["Familia:<br>Alumno ha enviado mensaje"]
         R4["Teacher:<br>Nueva colección asignada"]
         R5["Admin:<br>Nueva solicitud pendiente"]
         R6["SOP / Teacher:<br>Solicitud resuelta o descartada"]
@@ -41,15 +43,21 @@ flowchart LR
     T1 --> E1
     E1 --> C1
     C1 --> R1
-    T2 --> E2 & E2
-    E2 --> C2 & C4
-    C2 --> R2 & R2 & R4 & R6
+    T2 --> E2
+    E2 --> C2
+    E2 --> C4
     C4 --> R2
-    T3 --> E3 & E3
-    E3 --> C3 & C2
+    C2 --> R2
+    C2 --> R6
+    T3 --> E3
+    T3 --> E3B
+    E3 --> C3
+    E3B --> C1
     C3 --> R3
+    C1 --> R3B
     T4 --> E4
     E4 --> C2
+    C2 --> R4
     T5 --> E5
     E5 --> C5
     C5 --> R5
@@ -65,6 +73,7 @@ flowchart LR
      E1:::event
      E2:::event
      E3:::event
+     E3B:::event
      E4:::event
      E5:::event
      E6:::event
@@ -76,6 +85,7 @@ flowchart LR
      R1:::receiver
      R2:::receiver
      R3:::receiver
+     R3B:::receiver
      R4:::receiver
      R5:::receiver
      R6:::receiver

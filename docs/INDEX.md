@@ -41,6 +41,7 @@ Documentación de negocio y flujos de usuario.
 | [presentation/guion_diapositivas.md](presentation/guion_diapositivas.md) | Contenido visual slide a slide: figuras, capturas, layouts, textos en pantalla |
 | [presentation/20min_presentation_questions.md](presentation/20min_presentation_questions.md) | Preguntas posibles del tribunal con respuestas preparadas |
 | [presentation/sop_presentation.md](presentation/sop_presentation.md) | Guión de demo para la presentación al equipo SOP |
+| [presentation/guion_demo.md](presentation/guion_demo.md) | Lista de 12 vídeos a grabar para demo y backup, con prioridad para la presentación técnica |
 | [presentation/figures/](presentation/figures/) | Figuras Mermaid para la presentación (8 diagramas) |
 
 ## Histórico

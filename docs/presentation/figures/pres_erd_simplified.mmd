@@ -14,7 +14,7 @@ erDiagram
 
     enso_roles {
         bigserial id PK
-        varchar name "admin|sop|teacher|student|tutor"
+        varchar name "admin|sop|teacher|student|family"
     }
 
     enso_slugs {
@@ -27,8 +27,17 @@ erDiagram
     enso_roles ||--o{ enso_slugs_roles : "tiene permisos"
     enso_slugs ||--o{ enso_slugs_roles : ""
 
-    enso_users ||--o{ enso_tutor_student : "es tutor de"
-    enso_users ||--o{ enso_tutor_student : "es alumno de"
+    enso_users ||--o{ enso_family_student : "es familiar de"
+    enso_users ||--o{ enso_family_student : "es alumno de"
+
+    enso_reports {
+        bigserial id PK
+        enum mode "snapshot | comparative"
+        enum audience "sop | teacher | family"
+        text content "texto generado por OpenAI"
+        text pdf_path
+    }
+    enso_users ||--o{ enso_reports : "alumno"
 
     %% ── GRUPOS ───────────────────────────────────────────────────────────
 
@@ -91,8 +100,8 @@ erDiagram
 
     enso_support_requests {
         bigserial id PK
-        enum requested_by "student | sop | tutor"
-        enum status "pending_tutor|approved|rejected|closed"
+        enum requested_by "student | sop | family"
+        enum status "pending_family|approved|rejected|closed"
     }
 
     enso_chat_messages {
@@ -104,7 +113,7 @@ erDiagram
     enso_appointments {
         bigserial id PK
         varchar title
-        enum status "pending_tutor|pending_sop|approved|rejected"
+        enum status "pending_family|pending_sop|approved|rejected"
         timestamp start_time
         boolean is_online
     }

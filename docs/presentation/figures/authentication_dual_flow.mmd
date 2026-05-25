@@ -9,15 +9,17 @@ flowchart TD
     subgraph AD ["① Usuarios Monlau — Azure AD (OAuth 2.0)"]
         direction TB
         A1(["👤 Pulsa «Entrar con Microsoft»"]):::actor
-        A2["Socialite::driver('microsoft')<br/>redirect OAuth con scopes:<br/>openid · profile · email · User.Read"]:::step
+        A2["Socialite::driver('microsoft')<br/>redirect OAuth con scopes:<br/>openid · profile · email · User.Read · Group.Read.All"]:::step
         A3[/"🌐 Microsoft<br/>Autenticación + Consentimiento"/]:::ext
         A4["MicrosoftAuthController<br/>Recibe: email, nombre, azure_id, token"]:::step
         A5[("🔍 Busca external_user_id<br/>en tabla emails (Monlau)")]:::db
         A6[("💾 updateOrCreate enso_users<br/>source='ad' · status='active'")]:::db
         A7[/"🌐 Graph API<br/>GET /me/memberOf"/]:::ext
         A8[("💾 Upsert ad_groups<br/>adGroups()->sync(ids)")]:::db
-        A9[("💾 syncWithoutDetaching enso_groups")]:::db
-        A10["activeRole() → dashboardPath()"]:::step
+        A9[("💾 Sync enso_users_groups<br/>add nuevas · elimina obsoletas (source='ad')")]:::db
+        A9B{"¿Sin rol via grupo<br/>sistema o AD?"}:::step
+        A9C[("💾 syncWithoutDetaching<br/>grupo sistema 'Alumnos'")]:::db
+        A10["Auth::login → dashboardPath()"]:::step
         A11(["✨ Redirige a Dashboard"]):::ok
     end
 
@@ -35,7 +37,10 @@ flowchart TD
         B10(["✨ Redirige a Login"]):::ok
     end
 
-    A1 --> A2 --> A3 --> A4 --> A5 --> A6 --> A7 --> A8 --> A9 --> A10 --> A11
+    A1 --> A2 --> A3 --> A4 --> A5 --> A6 --> A7 --> A8 --> A9 --> A9B
+    A9B -->|"Sí"| A9C --> A10
+    A9B -->|"No"| A10
+    A10 --> A11
     B1 --> B2 --> B3 --> B4 --> B5 --> B6 --> B7 --> B8 --> B9 --> B10
 
     %% ─── ESTILOS DE SUBGRÁFICOS ───

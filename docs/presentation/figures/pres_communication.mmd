@@ -14,29 +14,26 @@ flowchart TD
         subgraph CHAT_ORIGINS ["¿Quién inicia?"]
             direction LR
             CS(["👤 Alumno<br/>MySpace"]):::actor
-            CT(["👨‍👩‍👧 Tutor<br/>Dashboard"]):::actor
+            CT(["👨‍👩‍👧 Familia<br/>Dashboard"]):::actor
             CSO(["🧭 SOP<br/>Chat"]):::actor
         end
 
-        CHAT_CHECK{"¿Alumno<br/>es menor?"}:::condition
+        CHAT_CHECK{"¿Tiene familia<br/>registrada?"}:::condition
 
-        PT_CHAT["⏳ status = pending_tutor<br/>Tutor debe aprobar"]:::pending
-        PS_CHAT["⏳ status = pending_sop<br/>SOP confirma hueco"]:::pending
+        PT_CHAT["⏳ status = pending_family<br/>Familia debe aprobar"]:::pending
         AP_CHAT["✅ status = approved<br/>Chat activo"]:::approved
         REJ_CHAT["❌ status = rejected"]:::rejected
         CLOSED["🔒 status = closed<br/>SOP o Alumno cierran"]:::neutral
 
         CS --> CHAT_CHECK
-        CT --> PS_CHAT
-        CSO --> AP_CHAT
+        CT --> AP_CHAT
+        CSO --> CHAT_CHECK
 
-        CHAT_CHECK -->|"Sí + con tutor"| PT_CHAT
+        CHAT_CHECK -->|"Sí"| PT_CHAT
         CHAT_CHECK -->|"No"| AP_CHAT
 
-        PT_CHAT -->|"Tutor aprueba"| AP_CHAT
-        PT_CHAT -->|"Tutor rechaza"| REJ_CHAT
-        PS_CHAT -->|"SOP confirma"| AP_CHAT
-        PS_CHAT -->|"SOP rechaza"| REJ_CHAT
+        PT_CHAT -->|"Familia aprueba"| AP_CHAT
+        PT_CHAT -->|"Familia rechaza"| REJ_CHAT
         AP_CHAT --> CLOSED
     end
 
@@ -46,28 +43,28 @@ flowchart TD
         subgraph APPT_ORIGINS ["¿Quién inicia?"]
             direction LR
             AS(["👤 Alumno<br/>Dashboard"]):::actor
-            AT(["👨‍👩‍👧 Tutor<br/>Dashboard"]):::actor
+            AT(["👨‍👩‍👧 Familia<br/>Dashboard"]):::actor
             ASOP(["🧭 SOP<br/>Calendario"]):::actor
         end
 
-        APPT_CHECK{"¿Alumno<br/>es menor?"}:::condition
+        APPT_CHECK{"¿Tiene familia<br/>registrada?"}:::condition
 
-        PT_APPT["⏳ status = pending_tutor<br/>Tutor debe aprobar"]:::pending
-        PS_APPT["⏳ status = pending_sop<br/>Notificación → SOP"]:::pending
+        PT_APPT["⏳ status = pending_family<br/>Familia debe aprobar"]:::pending
+        PS_APPT["⏳ status = pending_sop<br/>SOP agenda la cita"]:::pending
         AP_APPT["✅ status = approved<br/>Cita confirmada"]:::approved
-        REJ_APPT["❌ status = rejected"]:::rejected
+        REJ_APPT["❌ status = rejected / dismissed"]:::rejected
 
         AS --> PS_APPT
         AT --> PS_APPT
         ASOP --> APPT_CHECK
 
-        APPT_CHECK -->|"Sí + con tutor"| PT_APPT
+        APPT_CHECK -->|"Sí"| PT_APPT
         APPT_CHECK -->|"No"| AP_APPT
 
-        PT_APPT -->|"Tutor aprueba"| AP_APPT
-        PT_APPT -->|"Tutor rechaza"| REJ_APPT
-        PS_APPT -->|"SOP acepta"| AP_APPT
-        PS_APPT -->|"SOP rechaza"| REJ_APPT
+        PT_APPT -->|"Familia aprueba"| AP_APPT
+        PT_APPT -->|"Familia rechaza"| REJ_APPT
+        PS_APPT -->|"SOP agenda cita"| AP_APPT
+        PS_APPT -->|"SOP descarta"| REJ_APPT
     end
 
     subgraph REF ["🔀 Derivaciones (Teacher → SOP)"]
