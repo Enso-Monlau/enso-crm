@@ -30,6 +30,7 @@ use App\Http\Controllers\Admin\RolesController;
 use App\Http\Controllers\Admin\UsersController as UsersController;
 use App\Http\Controllers\Api\GroupsController as ApiGroupsController;
 use App\Http\Controllers\Api\GamesController as ApiGamesController;
+use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\RolesController as ApiRolesController;
 use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\StudentsController as ApiStudentsController;
@@ -301,6 +302,9 @@ Route::prefix('/api')->name('api.')->middleware(['auth'])->group(function () {
     Route::get('/students/{id}/collections',       [ApiStudentsController::class, 'collections'])->name('students.collections');
     Route::put('/students/{id}/collections',       [ApiStudentsController::class, 'updateCollections'])->name('students.collections.update');
     Route::post('/students/{id}/analyze-insight',  [ApiStudentsController::class, 'analyzeInsight'])->name('students.analyze-insight');
+    Route::post('/students/{id}/reports',          [ReportController::class, 'generate']) ->name('students.reports.generate');
+    Route::get('/students/{id}/reports',           [ReportController::class, 'index'])    ->name('students.reports.index');
+    Route::get('/students/{id}/reports/{reportId}/download', [ReportController::class, 'download'])->name('students.reports.download');
 
     // Resultado de juego (JSON — usado por Play.tsx en modo componente React)
     Route::post('/games/{collectionGameId}/result', [ApiGamesController::class, 'result'])->name('games.result');
