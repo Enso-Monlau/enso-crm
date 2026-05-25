@@ -1,0 +1,984 @@
+El **CRM **ensō es una plataforma interna creada para el **despacho de las psicólogas y el equipo de orientación (SOP)** de un centro educativo. No es un CRM genérico ni administrativo. Es una herramienta pensada para **acompañar al alumnado**, centralizar toda la información relevante y facilitar un seguimiento continuado a nivel cognitivo, emocional y educativo.
+
+ensō nace para evitar información dispersa, correos aislados, documentos sueltos y resultados difíciles de relacionar entre sí. En ensō, **todo lo importante de un alumno está en un único lugar**, organizado, accesible según el rol de cada profesional y con un historial claro a lo largo del tiempo.
+
+**Gestión de usuarios y roles**
+
+El CRM funciona por **roles**, de manera que cada persona ve solo lo que necesita ver.
+
+La **psicóloga o el equipo SOP** tiene acceso completo. Puede consultar todos los alumnos, ver sus fichas, los resultados de los juegos, los gráficos de evolución, las alertas y los informes. Desde el CRM puede registrar seguimientos, añadir observaciones, anotar decisiones y gestionar contactos externos si los hay.
+
+El **tutor o tutora** accede únicamente al alumnado de su grupo. Puede ver información resumida, la evolución general y posibles alertas pedagógicas, pero no datos sensibles ni interpretaciones clínicas.
+
+El **alumno o alumna** tiene un acceso muy limitado. Puede realizar los juegos que se le asignan y ver información básica como qué juegos ha hecho, pero nunca ve resultados interpretados ni comparaciones.
+
+La **familia**, solo si el centro lo decide y con el consentimiento correspondiente, accede a información muy concreta y compartida explícitamente, sin acceso al conjunto del sistema.
+
+La **dirección o coordinación** dispone de una visión global y agregada del centro, sin entrar en detalles personales, útil para detectar necesidades generales o tendencias.
+
+**Ficha completa del alumno**
+
+Cada alumno tiene una **ficha central**, que es el núcleo del CRM.
+Esta ficha recoge, de forma clara y ordenada:
+
+Los datos básicos del alumno, como curso, grupo, etapa y edad.
+La información educativa relevante, como NESE, NEE u observaciones generales.
+El historial de seguimiento del SOP.
+Los contactos asociados, como familia o profesionales externos si existen.
+El historial de juegos realizados.
+La evolución del alumno a lo largo del tiempo.
+
+La ficha no es un documento cerrado. Es un **registro vivo**, que se va completando curso tras curso y permite entender al alumno con perspectiva, no como una foto puntual.
+
+**Integración de los juegos cognitivos**
+
+Los juegos de ***ensō*** están **totalmente integrados en el CRM**. No funcionan como herramientas aisladas.
+
+Cuando un alumno realiza un juego:
+
+- el juego envía automáticamente los resultados al sistema,
+
+- el CRM los guarda en su historial,
+
+- el alumno no recibe correcciones ni valoraciones,
+
+- el análisis se realiza en segundo plano.
+
+El CRM organiza estos resultados por **dominios cognitivos**, como atención, memoria, lenguaje, funciones ejecutivas, habilidades visuoespaciales o auditivas y musicales si corresponde.
+
+De este modo, la psicóloga no ve solo un resultado puntual, sino **patrones que se repiten o evolucionan con el tiempo**.
+
+**Resultados y gráficos**
+
+El CRM muestra los resultados mediante **gráficos claros y profesionales**, pensados para el equipo educativo, no para el alumno.
+
+Permite ver:
+
+- la evolución del alumno respecto a sí mismo,
+
+- comparaciones por periodos (por ejemplo, inicio y final de curso),
+
+- tiempos de respuesta, errores, estabilidad o variabilidad,
+
+- cambios bruscos, mejoras progresivas o estancamientos.
+
+Estos gráficos no sirven para etiquetar ni clasificar, sino para **ayudar a interpretar**. Un cambio de patrón puede indicar cansancio, sobrecarga, mejora, desmotivación o la necesidad de ajustar el acompañamiento educativo.
+
+**Seguimiento y observaciones**
+
+Una parte esencial es el **seguimiento cualitativo**.
+
+El CRM permite:
+
+- añadir observaciones tras entrevistas o reuniones,
+
+- registrar decisiones de seguimiento,
+
+- relacionar resultados de juegos con lo que se observa en el día a día,
+
+- mantener un histórico claro y ordenado.
+
+Esto evita depender de la memoria individual de cada profesional y permite que el acompañamiento continúe de forma coherente aunque cambie el equipo.
+
+**Alertas e indicadores**
+
+ensō **no diagnostica**.
+El CRM no pone etiquetas clínicas. Solo marca **indicadores**.
+
+Por ejemplo:
+
+- una caída progresiva de la atención,
+
+- niveles muy altos de impulsividad en distintos juegos,
+
+- grandes diferencias entre lengua materna y segunda lengua,
+
+- resultados muy inestables en el tiempo.
+
+Estas alertas sirven para decidir si conviene observar más, repetir juegos en otro momento, hablar con tutoría o plantear una intervención educativa o una derivación, siempre desde una decisión humana y profesional.
+
+**Informes y comunicación**
+
+El CRM permite generar:
+
+- resúmenes internos para el SOP,
+
+- informes pedagógicos claros y comprensibles,
+
+- historiales útiles para reuniones con tutoría o familia.
+
+**Tecnologias**
+
+El **CRM **ensō se apoya en un conjunto de tecnologías modernas y consolidadas, elegidas no por moda, sino por su **fiabilidad**, su **capacidad de crecer con el proyecto** y su adecuación a un entorno educativo sensible como es el despacho de orientación.
+
+La arquitectura del sistema está pensada para que el equipo SOP pueda trabajar con tranquilidad, sabiendo que los datos están bien organizados, protegidos y disponibles a largo plazo.
+
+**Laravel como núcleo del sistema**
+
+Laravel es el corazón del CRM ensō.
+Desde aquí se gestiona todo lo importante: los usuarios, los roles, las fichas de alumnado, los resultados de los juegos, los seguimientos, las alertas y los informes.
+
+Se ha elegido Laravel porque permite construir sistemas claros, ordenados y seguros, y porque facilita mucho el mantenimiento en el tiempo. En un proyecto como ensō, que debe acompañar al alumnado durante años, es fundamental que la base tecnológica sea estable y fácil de evolucionar sin romper lo anterior.
+
+Laravel también permite controlar muy bien quién accede a qué información, algo imprescindible cuando se trabaja con datos personales y educativos.
+
+**React**** e Inertia.js para la interfaz del CRM**
+
+La parte visual del CRM, es decir, las pantallas que utilizan las psicólogas, tutores y otros perfiles profesionales, está desarrollada con **React**.
+
+React permite crear interfaces ágiles, claras y cómodas para el trabajo diario. Gracias a ello, fichas complejas de alumnos, gráficos de evolución o historiales largos se pueden consultar sin que el sistema se vuelva lento o confuso.
+
+Para unir React con Laravel se utiliza **Inertia.js**. Esta tecnología permite que el CRM funcione como una única aplicación integrada, sin tener que separar frontend y backend en dos sistemas distintos. Esto simplifica mucho el desarrollo y hace que el sistema sea más robusto y fácil de mantener.
+
+**PostgreSQL como base de datos**
+
+Toda la información del CRM ensō se almacena en **PostgreSQL**.
+
+Se ha elegido PostgreSQL porque es una base de datos muy sólida, fiable y especialmente adecuada para trabajar con información estructurada y sensible. Permite manejar grandes volúmenes de datos, mantener historiales largos y realizar consultas complejas sin perder rendimiento.
+
+Esto garantiza que cada alumno tenga un historial completo, coherente y trazable a lo largo de los cursos.
+
+**Gráficos y visualización de resultados**
+
+El CRM utiliza librerías de gráficos modernas integradas en React para representar los datos de forma visual.
+
+Estas herramientas permiten mostrar la evolución del alumnado, comparar periodos, observar estabilidad o variabilidad y detectar cambios de patrón. Los gráficos están pensados para **interpretar**, no para evaluar ni clasificar. Son una ayuda visual para el equipo profesional, no un sistema de calificación.
+
+**Generación de informes en PDF**
+
+ensō puede generar informes en formato PDF directamente desde el CRM.
+
+Estos informes se utilizan para documentar seguimientos, preparar reuniones o compartir información de forma controlada. Al generarse desde el propio sistema, se garantiza que los datos sean coherentes, actualizados y con un formato uniforme, evitando documentos externos dispersos.
+
+**Procesos automáticos y tareas en segundo plano**
+
+El CRM incorpora procesos automáticos que trabajan en segundo plano.
+Estos procesos se encargan de analizar resultados, calcular métricas, actualizar tendencias y generar alertas sin bloquear el uso normal del sistema.
+
+Este enfoque permite que el CRM sea fluido para el usuario, incluso cuando se gestionan muchos alumnos y muchos datos.
+
+**Inteligencia artificial integrada (con nombre propio)**
+
+ensō utiliza inteligencia artificial como **herramienta de apoyo**, siempre bajo control humano. Las IA no diagnostican ni toman decisiones por sí solas.
+
+Las principales IA del sistema son:
+
+**ensō·Insight**
+Se encarga de analizar patrones en los resultados de los juegos. Ayuda a detectar tendencias relevantes, como cambios bruscos, inestabilidad o diferencias significativas entre áreas.
+
+**ensō·Report**
+Se utiliza para generar resúmenes textuales claros y comprensibles a partir de los datos. Ayuda a redactar informes pedagógicos sin lenguaje clínico y reduce la carga administrativa del equipo SOP.
+
+Estas IA trabajan siempre con datos ya procesados y su función es **apoyar la interpretación**, no sustituirla.
+
+**Seguridad y control de acceso**
+
+Todo el sistema incorpora medidas de seguridad para proteger la información del alumnado. El acceso está controlado por roles y cada acción relevante queda registrada. Esto asegura un uso responsable y profesional del CRM.
+
+**JUEGOS DE LENGUAJE Y LECTURA**
+
+**WordsBox**
+
+*Descripción*
+Juego de arrastrar y soltar palabras dentro de un contenedor siguiendo una regla concreta. La regla puede variar: palabras que empiecen por una letra, que contengan un sonido, que pertenezcan a una categoría semántica o que cumplan una condición ortográfica. La dificultad se adapta aumentando el número de palabras, introduciendo distractores o reduciendo el tiempo.
+
+*Para qué sirve*
+Evalúa procesos básicos y avanzados del lenguaje escrito: decodificación, conciencia fonológica, acceso léxico y categorización semántica. Es especialmente útil como indicador temprano de dislexia, dificultades lectoras y problemas de automatización del lenguaje.
+
+*Datos que se obtienen*
+– Tiempo total de resolución
+– Tiempo medio por palabra
+– Número de aciertos
+– Tipos de error (fonológico, semántico, ortográfico)
+– Palabras que generan más errores
+– Patrón de respuesta (rápido–impulsivo o lento–dubitativo)
+
+*Ejemplo general*
+El alumno debe arrastrar todas las palabras que empiecen por “pla” a una caja antes de que termine el tiempo.
+
+*Ejemplo específico*
+En 2º de ESO, un alumno tarda mucho más en identificar palabras como “plato” o “planta” y confunde “playa” con “palma”. El sistema registra errores fonológicos repetidos y tiempos elevados, lo que sugiere dificultad en el procesamiento fonema–grafema.
+
+**KnownWords**
+
+*Descripción*
+Juego de selección en el que se presentan palabras reales mezcladas con pseudopalabras. El alumno debe marcar únicamente aquellas que reconoce como palabras existentes. La dificultad aumenta introduciendo pseudopalabras muy parecidas a palabras reales y variando la frecuencia léxica.
+
+*Para qué sirve*
+Mide el acceso al léxico mental, la discriminación entre palabras reales y no reales y la automatización lectora. Es sensible a dificultades de lectura, bajo vocabulario y problemas de precisión ortográfica.
+
+*Datos que se obtienen*
+– Falsos positivos (aceptar pseudopalabras)
+– Falsos negativos (rechazar palabras reales)
+– Tiempo de decisión por ítem
+– Variabilidad del tiempo de respuesta
+– Tendencia a responder por impulso o por duda
+
+*Ejemplo general*
+Aparecen palabras como “casa”, “brimo”, “árbol”, “vental”. El alumno debe marcar solo las reales.
+
+*Ejemplo específico*
+En Bachillerato, un alumno con buen rendimiento académico acepta muchas pseudopalabras con apariencia real. El patrón muestra rapidez excesiva y muchos falsos positivos, indicando posible lectura superficial o impulsividad cognitiva.
+
+**Decisión léxica**
+
+*Descripción*
+Se presenta una palabra en pantalla durante un tiempo limitado. El alumno debe decidir rápidamente si es una palabra real o inventada. Se controlan variables como longitud, frecuencia y similitud ortográfica.
+
+*Para qué sirve*
+Es una de las tareas más sensibles para detectar dislexia y dificultades de automatización lectora. Evalúa la velocidad y precisión del procesamiento ortográfico.
+
+Datos que se obtienen
+– Tiempo de reacción
+– Precisión global
+– Errores según frecuencia de palabra
+– Diferencia de tiempo entre palabras reales y pseudopalabras
+– Estabilidad del rendimiento
+
+Ejemplo general
+La palabra aparece durante 2 segundos y el alumno pulsa “real” o “inventada”.
+
+Ejemplo específico
+En un alumno de Grado Medio, las palabras poco frecuentes generan tiempos muy altos y errores constantes, mientras que las frecuentes se resuelven bien. El perfil sugiere dificultad específica en acceso léxico profundo.
+
+**RAN (Nombrado rápido)**
+
+Descripción
+Se muestra una matriz de letras, números o símbolos que el alumno debe nombrar lo más rápido posible, normalmente en voz alta o mediante selección rápida. El orden es fijo y se mide la fluidez.
+
+Para qué sirve
+Evalúa la velocidad de procesamiento y la fluidez lectora. Es uno de los mejores predictores de dislexia persistente en adolescentes.
+
+Datos que se obtienen
+– Tiempo total
+– Tiempo por fila
+– Errores
+– Autocorrecciones
+– Ritmo y regularidad
+
+Ejemplo general
+Nombrar una matriz de letras de izquierda a derecha lo más rápido posible.
+
+Ejemplo específico
+Un alumno de 1º de ESO mantiene precisión, pero su tiempo es muy superior al de su grupo y presenta bloqueos al cambiar de fila. El sistema detecta baja automatización lectora.
+
+**Conciencia fonológica**
+
+Descripción
+Conjunto de minijuegos donde el alumno debe identificar rimas, separar sonidos, sustituir fonemas o decidir si dos palabras suenan parecido. El formato es lúdico y progresivo.
+
+Para qué sirve
+Evalúa la base fonológica del lenguaje, clave para la lectura y escritura. Aunque suele trabajarse en primaria, sigue siendo relevante en secundaria para detectar dificultades no compensadas.
+
+Datos que se obtienen
+– Aciertos por tipo de tarea
+– Errores fonémicos específicos
+– Tiempo de respuesta
+– Consistencia entre tareas
+
+Ejemplo general
+Indicar si “casa” rima con “tasa” o “mesa”.
+
+Ejemplo específico
+En un alumno de FP Básica, aparecen errores sistemáticos al sustituir fonemas internos. El patrón sugiere dificultades fonológicas no resueltas.
+
+**JUEGOS DE ATENCIÓN Y CONTROL INHIBITORIO**
+
+**Atención selectiva visual**
+
+Descripción
+Juego en el que el alumno debe identificar estímulos objetivo entre múltiples distractores visuales. Los estímulos pueden variar en forma, color, orientación o movimiento. La dificultad aumenta incrementando distractores, reduciendo el contraste o acelerando el ritmo.
+
+Para qué sirve
+Evalúa la capacidad de centrar la atención en información relevante ignorando estímulos irrelevantes. Es fundamental para detectar problemas de atención selectiva y primeros indicadores compatibles con TDAH o sobrecarga cognitiva en aula.
+
+Datos que se obtienen
+– Omisiones (no detectar el estímulo objetivo)
+– Errores de comisión (responder a distractores)
+– Tiempo de reacción
+– Evolución del rendimiento a lo largo del tiempo
+– Fatiga atencional
+
+Ejemplo general
+El alumno debe pulsar solo cuando aparece un círculo azul entre muchas figuras de otros colores.
+
+Ejemplo específico
+En 3º de ESO, un alumno empieza bien pero aumenta rápidamente los errores conforme avanza el juego. El sistema detecta caída progresiva del rendimiento, compatible con dificultad para mantener atención selectiva.
+
+**Atención selectiva auditiva**
+
+Descripción
+Se presentan sonidos o palabras por audio y el alumno debe responder únicamente a un estímulo concreto, ignorando los demás. Puede incluir ruido de fondo o voces superpuestas.
+
+Para qué sirve
+Evalúa la atención auditiva, muy relevante en contextos de aula real, especialmente para alumnado que “se pierde” explicaciones orales aunque rinda bien en tareas escritas.
+
+Datos que se obtienen
+– Errores por confusión auditiva
+– Tiempo de reacción
+– Respuestas a estímulos irrelevantes
+– Estabilidad de la atención en ruido
+
+Ejemplo general
+Responder solo cuando se escucha una palabra clave entre muchas palabras similares.
+
+Ejemplo específico
+Un alumno de Bachillerato presenta muchos errores cuando hay ruido de fondo, pero no en silencio. El patrón sugiere dificultades de atención auditiva más que de comprensión.
+
+**Atención sostenida**
+
+Descripción
+Tarea larga, repetitiva y monótona en la que los estímulos objetivo aparecen de forma poco frecuente. No hay refuerzo constante, simulando situaciones reales de concentración prolongada.
+
+Para qué sirve
+Mide la capacidad de mantener la atención durante largos periodos. Es clave para detectar fatiga cognitiva, baja resistencia atencional y perfiles compatibles con TDAH inatento.
+
+Datos que se obtienen
+– Omisiones a lo largo del tiempo
+– Variabilidad en tiempos de reacción
+– Caídas de rendimiento por bloques
+– Ritmo de respuesta
+
+Ejemplo general
+Pulsar cada vez que aparece una letra concreta durante varios minutos.
+
+Ejemplo específico
+En un alumno de Grado Superior, el rendimiento es correcto al inicio, pero a los pocos minutos aparecen lapsos frecuentes. El sistema registra una clara pérdida de vigilancia.
+
+**Go**** / No-****Go**
+
+Descripción
+El alumno debe responder rápidamente a estímulos permitidos y no responder a estímulos prohibidos. La proporción suele favorecer los estímulos “Go” para generar impulsividad.
+
+Para qué sirve
+Evalúa el control inhibitorio y la impulsividad. Es uno de los juegos más claros para detectar dificultades de autorregulación conductual y cognitiva.
+
+Datos que se obtienen
+– Errores de comisión (responder cuando no toca)
+– Errores de omisión
+– Tiempo de reacción
+– Variabilidad en la respuesta
+
+Ejemplo general
+Pulsar cuando aparece un círculo verde y no pulsar cuando aparece rojo.
+
+Ejemplo específico
+Un alumno de FP responde muy rápido pero comete muchos errores de comisión. El patrón sugiere impulsividad más que falta de comprensión.
+
+**Stop Signal**
+
+Descripción
+Similar al Go/No-Go, pero la señal de parada aparece cuando la respuesta ya está en marcha. El alumno debe frenar una acción iniciada.
+
+Para qué sirve
+Evalúa la capacidad real de inhibir una respuesta, no solo de esperar. Es una medida muy fina del control ejecutivo.
+
+Datos que se obtienen
+– Respuestas no inhibidas
+– Tiempo de parada
+– Fallos de freno
+– Diferencia entre respuesta automática y controlada
+
+Ejemplo general
+Pulsar cuando aparece un estímulo, pero detenerse si suena un aviso justo después.
+
+Ejemplo específico
+En un alumno de 4º de ESO, la mayoría de errores aparecen cuando la señal de stop es tardía. Indica dificultad para frenar impulsos una vez iniciados.
+
+**JUEGOS DE MEMORIA Y MEMORIA DE TRABAJO**
+
+**Visual Memory**
+
+Descripción
+Juego en el que se muestran objetos, símbolos o posiciones durante unos segundos. Posteriormente se ocultan y el alumno debe recordar su ubicación, forma o combinación. La dificultad aumenta añadiendo más elementos, reduciendo el tiempo de exposición o introduciendo distractores.
+
+Para qué sirve
+Evalúa la memoria visual a corto plazo y la capacidad de mantener información mientras se procesa otra. Es clave en el aprendizaje académico, especialmente en materias técnicas y científicas.
+
+Datos que se obtienen
+– Número de aciertos
+– Errores espaciales (posición incorrecta)
+– Tiempo de respuesta
+– Capacidad máxima recordada
+– Estabilidad entre intentos
+
+Ejemplo general
+Recordar la posición de varias figuras en una cuadrícula después de desaparecer.
+
+Ejemplo específico
+Un alumno de 1º de Grado Medio recuerda correctamente pocos elementos y confunde posiciones cercanas. El patrón sugiere dificultad en memoria visual espacial.
+
+**Reverse ****Sequence**** Memory**
+
+Descripción
+Se presenta una secuencia de estímulos (números, colores, sonidos o posiciones) y el alumno debe reproducirla en orden inverso. La longitud de la secuencia aumenta progresivamente.
+
+Para qué sirve
+Evalúa memoria de trabajo y control ejecutivo, ya que exige mantener información y manipularla mentalmente antes de responder.
+
+Datos que se obtienen
+– Longitud máxima de secuencia correcta
+– Errores de orden
+– Tiempo de respuesta
+– Estrategias de repetición o bloqueo
+
+Ejemplo general
+Escuchar la secuencia 4–2–7 y responder 7–2–4.
+
+Ejemplo específico
+Un alumno de Bachillerato puede repetir secuencias directas largas, pero falla rápidamente en las inversas. El patrón indica dificultad específica en memoria de trabajo.
+
+**N-Back**
+
+Descripción
+Aparecen estímulos uno tras otro y el alumno debe indicar si el estímulo actual coincide con el presentado hace N posiciones atrás. Se puede trabajar con letras, números, sonidos o figuras.
+
+Para qué sirve
+Evalúa la memoria de trabajo activa y la actualización constante de información. Muy sensible a carga cognitiva y fatiga mental.
+
+Datos que se obtienen
+– Aciertos
+– Falsos positivos
+– Tiempo de reacción
+– Rendimiento por nivel (1-back, 2-back, 3-back)
+– Caída de rendimiento
+
+Ejemplo general
+Indicar si la letra actual es igual a la de dos turnos antes.
+
+Ejemplo específico
+Un alumno de Grado Superior rinde bien en 1-back, pero colapsa en 2-back con aumento de falsos positivos. El patrón sugiere límite bajo de carga cognitiva.
+
+**Corsi visoespacial**
+
+Descripción
+Se iluminan secuencias de posiciones en una cuadrícula y el alumno debe reproducirlas en el mismo orden o en orden inverso. Es completamente no verbal.
+
+Para qué sirve
+Evalúa memoria espacial y organización visuoespacial, muy relevante en perfiles técnicos y en alumnado con dificultades verbales.
+
+Datos que se obtienen
+– Span máximo alcanzado
+– Errores de posición
+– Tiempo de reproducción
+– Diferencia directo vs inverso
+
+Ejemplo general
+Repetir la secuencia de luces mostrada en la cuadrícula.
+
+Ejemplo específico
+Un alumno con buen lenguaje pero bajo rendimiento en tareas técnicas muestra bajo span visoespacial, indicando posible dificultad específica en este dominio.
+
+**JUEGOS DE FUNCIONES EJECUTIVAS, FLEXIBILIDAD Y PLANIFICACIÓN**
+
+**Clasificación por regla oculta**
+
+Descripción
+Se presentan cartas u objetos que pueden clasificarse por distintos criterios posibles (color, forma, número, tamaño). El alumno recibe únicamente feedback de “correcto / incorrecto”, pero la regla no se explica y cambia sin aviso durante el juego.
+
+Para qué sirve
+Evalúa flexibilidad cognitiva, capacidad de adaptación al cambio, control de la perseveración y razonamiento inductivo. Es clave para detectar rigidez cognitiva y dificultades ejecutivas complejas.
+
+Datos que se obtienen
+– Número de cambios de regla correctos
+– Errores perseverativos (seguir usando una regla obsoleta)
+– Tiempo hasta descubrir una nueva regla
+– Número total de intentos
+– Estrategias de exploración
+
+Ejemplo general
+Clasificar cartas sin saber si la regla es color, forma o número, descubriéndola por ensayo-error.
+
+Ejemplo específico
+Un alumno de Bachillerato mantiene la misma regla incluso tras varios errores consecutivos. El patrón indica rigidez cognitiva y baja flexibilidad.
+
+**Secuencias lógicas**
+
+Descripción
+El alumno debe completar secuencias numéricas, simbólicas o visuales descubriendo la regla que las gobierna. Las reglas pueden ser simples o combinadas.
+
+Para qué sirve
+Evalúa razonamiento lógico, planificación y detección de patrones. Muy útil en contextos técnicos y científicos.
+
+Datos que se obtienen
+– Número de intentos antes del acierto
+– Errores por tipo de regla
+– Tiempo de descubrimiento
+– Abandono o persistencia
+
+Ejemplo general
+Completar la secuencia: 2 – 4 – 8 – ?
+
+Ejemplo específico
+Un alumno de FP detecta bien secuencias simples pero falla cuando hay reglas dobles. El sistema identifica límite en razonamiento complejo.
+
+**Trail ****Making**
+
+Descripción
+Juego de unir elementos lo más rápido posible siguiendo una regla. En el nivel básico se sigue una secuencia simple; en el avanzado se alternan dos criterios.
+
+Para qué sirve
+Evalúa velocidad de procesamiento, flexibilidad cognitiva y capacidad de alternar reglas.
+
+Datos que se obtienen
+– Tiempo total
+– Errores de secuencia
+– Coste cognitivo entre niveles
+– Correcciones espontáneas
+
+Ejemplo general
+Unir números del 1 al 25 en orden.
+
+Ejemplo específico
+Un alumno realiza bien la versión simple pero se ralentiza mucho al alternar número–letra, indicando dificultad de cambio de tarea.
+
+**Torre de Hanoi**
+
+Descripción
+Juego de mover piezas entre columnas siguiendo reglas estrictas para alcanzar un objetivo en el menor número de movimientos posible.
+
+Para qué sirve
+Evalúa planificación, anticipación, control del error y memoria de pasos previos.
+
+Datos que se obtienen
+– Número de movimientos extra
+– Reintentos
+– Tiempo total
+– Estrategias de planificación
+
+Ejemplo general
+Mover discos de una torre a otra respetando las reglas.
+
+Ejemplo específico
+Un alumno resuelve el juego, pero con muchos movimientos innecesarios, indicando planificación reactiva más que anticipada.
+
+**JUEGOS VISUOESPACIALES Y PERCEPTIVOS**
+
+**Ubongo**** (encaje espacial)**
+
+Descripción
+El alumno debe encajar un conjunto de piezas dentro de una forma objetivo. Las piezas pueden rotarse, pero no solaparse. El tiempo y la complejidad aumentan progresivamente.
+
+Para qué sirve
+Evalúa organización espacial, planificación visuoespacial y capacidad de anticipar mentalmente encajes. Es especialmente útil en alumnado técnico y en detección de dificultades visoespaciales.
+
+Datos que se obtienen
+– Tiempo de resolución
+– Número de intentos
+– Rotaciones incorrectas
+– Uso de prueba–error frente a planificación
+
+Ejemplo general
+Encajar varias piezas geométricas dentro de una figura delimitada.
+
+Ejemplo específico
+Un alumno de ASIX necesita muchos intentos y rota las piezas repetidamente sin estrategia clara. El sistema detecta dificultad en visualización espacial.
+
+**Cubo 3D (rotación mental)**
+
+Descripción
+Se muestra un objeto tridimensional y varias opciones rotadas. El alumno debe identificar cuál corresponde al mismo objeto desde otra perspectiva.
+
+Para qué sirve
+Evalúa rotación mental y representación espacial tridimensional, muy relacionada con rendimiento en matemáticas, dibujo técnico e informática.
+
+Datos que se obtienen
+– Tiempo según ángulo de rotación
+– Errores por tipo de giro
+– Progresión con la práctica
+
+Ejemplo general
+Elegir qué cubo coincide con el modelo tras una rotación.
+
+Ejemplo específico
+Un alumno de Bachillerato Artístico falla solo cuando el ángulo es complejo. El patrón indica dificultad específica en rotación mental avanzada.
+
+**Figuras superpuestas**
+
+Descripción
+Se presenta una imagen compleja que contiene varias figuras superpuestas. El alumno debe identificar cuáles están presentes.
+
+Para qué sirve
+Evalúa percepción visual, discriminación figura–fondo y atención selectiva visual.
+
+Datos que se obtienen
+– Número de figuras detectadas
+– Confusiones frecuentes
+– Tiempo por selección
+– Estrategia visual
+
+Ejemplo general
+Identificar figuras simples ocultas dentro de un dibujo complejo.
+
+Ejemplo específico
+Un alumno con buen rendimiento general tarda mucho y omite figuras evidentes. El patrón sugiere dificultades en percepción visual compleja.
+
+**Búsqueda visual**
+
+Descripción
+Juego de localizar un estímulo objetivo entre muchos distractores, con o sin límite de tiempo. Puede incluir movimiento.
+
+Para qué sirve
+Evalúa escaneo visual, atención selectiva y velocidad perceptiva.
+
+Datos que se obtienen
+– Tiempo de localización
+– Omisiones
+– Trayectoria visual
+– Fatiga por repetición
+
+Ejemplo general
+Encontrar una figura concreta entre muchas similares.
+
+Ejemplo específico
+Un alumno mejora con la práctica pero vuelve a empeorar tras varias rondas, indicando fatiga visual.
+
+**Discriminación cromática**
+
+Descripción
+El alumno debe emparejar colores o identificar diferencias sutiles entre tonos similares.
+
+Para qué sirve
+Detecta dificultades en percepción del color y problemas de discriminación cromática.
+
+Datos que se obtienen
+– Errores sistemáticos por tono
+– Tiempo de respuesta
+– Consistencia entre pruebas
+
+Ejemplo general
+Seleccionar el tono exacto que coincide con el modelo.
+
+Ejemplo específico
+Un alumno confunde sistemáticamente verdes y marrones, lo que se refleja en errores repetidos.
+
+**JUEGOS MUSICALES (PIANO REAL O TECLADO MIDI)**
+
+Estos juegos introducen una vía no verbal para evaluar cognición. Son especialmente útiles con alumnado que se bloquea en tareas lingüísticas o que muestra perfiles creativos y técnicos. Permiten observar atención, memoria, control inhibitorio y regulación emocional de forma natural.
+
+**Eco rítmico**
+
+Descripción
+El alumno escucha un patrón rítmico breve y debe reproducirlo golpeando una tecla o conjunto de teclas. El ritmo puede ser simple o sincopado y aumentar progresivamente en longitud y complejidad.
+
+Para qué sirve
+Evalúa atención auditiva, memoria temporal y sincronización motora. Es sensible a dificultades de atención sostenida y memoria auditiva.
+
+Datos que se obtienen
+– Precisión temporal (desfase respecto al patrón)
+– Errores de ritmo
+– Latencia de inicio
+– Regularidad entre intentos
+
+Ejemplo general
+Escuchar un patrón de cuatro golpes y repetirlo.
+
+Ejemplo específico
+Un alumno de ESO reproduce correctamente el número de golpes, pero con desfases importantes. El patrón indica dificultad de sincronización temporal más que de memoria.
+
+**Secuencia melódica**
+
+Descripción
+Se reproduce una secuencia de notas y el alumno debe tocarla en el mismo orden. Puede realizarse en modo directo o inverso y con apoyo visual o solo auditivo.
+
+Para qué sirve
+Evalúa memoria auditiva y memoria de trabajo. Es equivalente musical a tareas de secuencias verbales.
+
+Datos que se obtienen
+– Notas correctas
+– Errores de orden
+– Tiempo de respuesta
+– Diferencia directo vs inverso
+
+Ejemplo general
+Repetir una secuencia de cinco notas.
+
+Ejemplo específico
+Un alumno de Grado Superior reproduce bien secuencias cortas, pero falla cuando se invierte el orden, indicando límite en manipulación activa de información.
+
+**Bimanual alterno**
+
+Descripción
+El alumno debe ejecutar patrones distintos con cada mano (por ejemplo, ritmo con la izquierda y melodía con la derecha).
+
+Para qué sirve
+Evalúa coordinación bimanual, planificación motora y control ejecutivo. Muy útil para observar sobrecarga cognitiva.
+
+Datos que se obtienen
+– Errores por mano
+– Desincronización
+– Abandono de una mano
+– Tiempo de adaptación
+
+Ejemplo general
+Mantener un ritmo constante con una mano mientras se toca una secuencia con la otra.
+
+Ejemplo específico
+Un alumno se centra en una mano y descuida la otra. El sistema detecta pérdida de control dual.
+
+**Inhibición musical**
+
+Descripción
+El alumno debe tocar una nota cuando aparece un estímulo, excepto cuando aparece una señal concreta que indica que debe inhibir la respuesta.
+
+Para qué sirve
+Evalúa control inhibitorio en un contexto no verbal, menos académico y más ecológico.
+
+Datos que se obtienen
+– Respuestas inhibidas incorrectamente
+– Tiempo de reacción
+– Errores impulsivos
+– Variabilidad de respuesta
+
+Ejemplo general
+Tocar siempre que suene una nota, salvo cuando suena un timbre especial.
+
+Ejemplo específico
+Un alumno responde incluso cuando aparece la señal de parada, mostrando impulsividad persistente.
+
+**Cambio de regla musical**
+
+Descripción
+La regla de ejecución cambia sin avisar: tocar por color, luego por intervalo, luego por ritmo. El alumno debe adaptarse.
+
+Para qué sirve
+Evalúa flexibilidad cognitiva y adaptación al cambio en un entorno creativo.
+
+Datos que se obtienen
+– Tiempo de adaptación a la nueva regla
+– Perseveración
+– Errores tras el cambio
+– Estrategias de ajuste
+
+Ejemplo general
+Primero tocar teclas verdes, luego tocar solo intervalos ascendentes.
+
+Ejemplo específico
+Un alumno continúa usando la regla anterior durante varios intentos pese al feedback, indicando rigidez cognitiva.
+
+**Lectura musical rápida**
+
+Descripción
+Para alumnado con base musical. Identificar o tocar patrones sencillos a máxima velocidad.
+
+Para qué sirve
+Equivalente musical del RAN, mide automatización y velocidad de procesamiento.
+
+Datos que se obtienen
+– Tiempo total
+– Errores
+– Regularidad
+– Comparación con tareas verbales
+
+Ejemplo general
+Leer y tocar patrones simples lo más rápido posible.
+
+Ejemplo específico
+Un alumno rápido en lectura verbal pero lento en musical muestra perfil de especialización cognitiva.
+
+**JUEGO DE RECONOCIMIENTO Y PRODUCCIÓN DE VOZ MULTILINGÜE**
+
+**Reconocimiento de voz y fluidez oral multilingüe**
+
+Descripción
+Juego basado en reconocimiento de voz en el que el alumno debe **decir palabras en voz alta** siguiendo una consigna concreta. El sistema reconoce, transcribe y valida las palabras pronunciadas.
+El juego funciona en **castellano, catalán e inglés**, seleccionables por idioma o combinables en un mismo bloque.
+
+Las consignas pueden variar:
+– Decir palabras que empiecen por una letra
+– Decir palabras de una categoría (animales, objetos, acciones…)
+– Decir palabras en un tiempo limitado
+– Evitar repetir palabras ya dichas
+– Cambiar de idioma cuando el sistema lo indica
+
+**El juego no corrige al alumno en pantalla; la evaluación es interna.**
+
+Para qué sirve
+Evalúa fluidez verbal oral, acceso léxico, organización del lenguaje y control ejecutivo. Es especialmente útil para:
+– Detección de dificultades de lenguaje
+– Dislexia y problemas de acceso léxico
+– Bloqueo verbal o lentitud en recuperación de palabras
+– Diferencias entre lenguas en alumnado bilingüe o multilingüe
+– Observación de fluidez oral en L2 (inglés)
+
+Datos que se obtienen
+– Lista completa de palabras pronunciadas
+– Idioma de cada palabra
+– Número total de palabras
+– Palabras únicas vs repetidas
+– Tiempo entre palabras (latencia)
+– Velocidad media de producción
+– Errores fonéticos reconocidos por el sistema
+– Cambios espontáneos de idioma
+– Bloqueos (silencios prolongados)
+
+Ejemplo general
+Durante 60 segundos, el alumno debe decir todas las palabras que pueda de la categoría “animales” en castellano.
+
+Ejemplo específico
+En 1º de Bachillerato, un alumno produce muchas palabras en castellano, pocas en catalán y casi ninguna en inglés, con latencias muy largas en L2. El patrón sugiere buen acceso léxico en L1 y dificultad de automatización en lenguas no dominantes, sin problema cognitivo general.
+
+**Tecnologías y librerías utilizadas en los juegos ****ensō**
+
+Los juegos de ensō se desarrollan utilizando tecnologías web modernas, estables y ampliamente utilizadas, seleccionadas por su fiabilidad, precisión y adecuación al entorno educativo.
+
+**React**
+
+React es la base de la aplicación de juegos.
+Se utiliza para construir la interfaz general, gestionar pantallas, navegación, idiomas y flujo de uso.
+
+React se encarga de:
+
+- mostrar las instrucciones,
+
+- cargar cada juego,
+
+- gestionar el inicio y el final de las sesiones,
+
+- enviar los resultados al sistema central.
+
+React no gestiona la lógica interna del juego, sino que actúa como contenedor.
+
+**TypeScript**
+
+TypeScript se utiliza en todo el desarrollo para asegurar que los datos generados por los juegos tengan una estructura correcta y consistente.
+
+Gracias a TypeScript:
+
+- todos los juegos envían los resultados en el mismo formato,
+
+- se evitan errores en métricas y tiempos,
+
+- el sistema es más mantenible a largo plazo.
+
+**Phaser**
+
+Phaser es el motor principal de los juegos cognitivos en dos dimensiones.
+
+Se utiliza para:
+
+- controlar con precisión el tiempo de respuesta,
+
+- mostrar estímulos visuales,
+
+- gestionar rondas, niveles y temporizadores,
+
+- capturar respuestas del alumno.
+
+Es especialmente adecuado para juegos de atención, memoria, lenguaje y funciones ejecutivas.
+
+**Three.js**
+
+Three.js se utiliza para juegos que requieren visualización y manipulación en tres dimensiones.
+
+Se aplica en:
+
+- juegos de rotación mental,
+
+- cubos y figuras tridimensionales,
+
+- percepción espacial avanzada.
+
+Se emplea únicamente cuando el entorno 3D aporta valor cognitivo real.
+
+**Web Audio API / Howler.js**
+
+Estas tecnologías se utilizan para la reproducción de sonido de forma estable y precisa.
+
+Permiten:
+
+- reproducir estímulos auditivos,
+
+- controlar volumen y tiempos,
+
+- asegurar baja latencia en juegos auditivos.
+
+Son clave en juegos de atención auditiva y memoria sonora.
+
+**Tone.js**
+
+Tone.js se utiliza en juegos relacionados con ritmo y música.
+
+Permite:
+
+- trabajar con patrones rítmicos,
+
+- controlar tiempos musicales con precisión,
+
+- sincronizar estímulos sonoros.
+
+Es fundamental para juegos musicales y de ritmo.
+
+**Web Speech API (Reconocimiento de voz)**
+
+La Web Speech API se utiliza para los juegos de fluidez verbal oral.
+
+Permite:
+
+- captar la voz del alumno,
+
+- convertirla en texto,
+
+- trabajar en castellano, catalán e inglés,
+
+- medir fluidez y latencia entre palabras.
+
+Los resultados se usan solo para análisis interno, no como corrección visible.
+
+**i18next**
+
+i18next se utiliza para la gestión de idiomas en los juegos.
+
+Permite:
+
+- mostrar textos y consignas en varios idiomas,
+
+- cambiar de idioma sin recargar el juego,
+
+- adaptar el contenido a alumnado bilingüe o multilingüe.
+
+**Zod**
+
+Zod se utiliza para validar los datos que generan los juegos antes de enviarlos al sistema central.
+
+Garantiza que:
+
+- los resultados sean coherentes,
+
+- no falten campos importantes,
+
+- los datos cumplan el formato esperado.
+
+**UUID**
+
+UUID se utiliza para generar identificadores únicos de sesiones, partidas y eventos.
+
+Esto permite:
+
+- trazar correctamente cada juego,
+
+- evitar conflictos de datos,
+
+- mantener historiales claros y fiables.
+
+**O****rganización del proyecto**
+
+La organización del proyecto ensō está pensada para que el trabajo sea claro, continuo y fácil de seguir, tanto a nivel técnico como pedagógico. No se trata de usar muchas herramientas, sino de que cada una tenga un papel concreto y no se solapen entre sí.
+
+**Linear**
+
+Para organizar el trabajo diario de desarrollo se utiliza **Linear**. Ahí se anotan las tareas que hay que hacer, los juegos que se están desarrollando, las mejoras del CRM y los problemas que van apareciendo. Linear permite ver de un vistazo qué está en curso, qué está pendiente y qué ya está terminado. Esto evita confusiones y hace que el proyecto avance de forma ordenada, sin depender de mensajes sueltos o conversaciones informales.
+
+**Notion**
+
+La documentación y la visión del proyecto viven en **Notion**. Notion se utiliza para explicar qué es ensō, cómo funciona el CRM, qué hace cada juego y por qué se toman determinadas decisiones. Es el espacio donde se recoge el sentido pedagógico del proyecto, no solo la parte técnica. Gracias a esto, cualquier persona que se incorpore al proyecto puede entender rápidamente cómo funciona el sistema y cuál es su finalidad.
+
+**GitHub**
+
+Todo el código del proyecto se gestiona en **GitHub**. Allí se guarda tanto el código del CRM como el de los juegos. GitHub permite tener un historial claro de cambios, saber qué se ha modificado y cuándo, y mantener el proyecto estable a medida que crece. Esto es especialmente importante en un proyecto que debe mantenerse durante años y adaptarse a nuevas necesidades educativas.
+
+**IA**
+
+La inteligencia artificial se utiliza como apoyo transversal en la organización. Se emplea para ayudar a redactar textos en Notion, resumir decisiones importantes, preparar descripciones claras de tareas en Linear o apoyar la revisión de propuestas técnicas. La IA no toma decisiones por sí sola ni organiza el proyecto automáticamente; su función es ahorrar tiempo y reducir carga, siempre bajo supervisión humana.
+
+Esta forma de trabajar permite que el proyecto ensō no dependa de una sola persona ni de la memoria individual del equipo. El trabajo diario está organizado, las decisiones quedan documentadas y el código está versionado.

@@ -25,6 +25,7 @@ import {
     Heart,
     Users,
 } from "lucide-react";
+import axios from 'axios';
 import MainLayout from "@/Layouts/MainLayout";
 import { Head } from "@inertiajs/react";
 import { PageHeader } from "@/Components/shared/PageHeader";
@@ -35,12 +36,13 @@ import { Card } from "@/Components/ui/Card";
 import { SlideOver } from "@/Components/ui/SlideOver";
 import { TextArea } from "@/Components/ui/TextArea";
 import { toast } from "@/lib/toast";
+import { GenerateReportModal } from '@/Components/modules/GenerateReportModal';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
 export interface TrackingFile { id: string; name: string; type: string; url: string; }
 export interface TrackingEntry { id: string; date: string; notes: string; files: TrackingFile[]; authorName: string; isPrivate: boolean; canEdit: boolean; }
-export interface InsightEntry { id: string; content: string; date: string; type?: string; }
+export interface InsightEntry { id: string; content: string; date: string; type?: string; outdated?: boolean; }
 export interface GameSession { id: string; game: string; collection: string; time: number; errors: number; date: string; is_valid: boolean; }
 export interface FamilyRelation { id: string; name: string; email: string; relationshipType: string; }
 export interface AcademicTeacher { id: string; name: string; email: string; role: "teacher" | "sop"; group?: string | null; }
@@ -205,6 +207,9 @@ export default function StudentReportTemplate({
     const [pendingDeleteIds, setPendingDeleteIds] = useState<string[]>([]);
     const editFileRef = useRef<HTMLInputElement>(null);
     const [insightMessage, setInsightMessage] = useState<string | null>(null);
+    const [insightLoading, setInsightLoading] = useState(false);
+    const [unchanged, setUnchanged] = useState(false);
+    const [reportModalOpen, setReportModalOpen] = useState(false);
 
     // Derivación
     const [referralOpen, setReferralOpen] = useState(false);
@@ -329,24 +334,45 @@ export default function StudentReportTemplate({
     };
 
     const handleAnalyzeInsight = async () => {
+        setInsightLoading(true);
         setInsightMessage(null);
-        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content ?? "";
+
         try {
-            const res = await fetch(`/api/students/${student.id}/analyze-insight`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": csrfToken },
-            });
-            const data = await res.json();
-            if (!res.ok) {
-                setInsightMessage(data.message ?? "Error al generar el insight.");
+            const res = await axios.post(`/api/students/${student.id}/analyze-insight`);
+
+            if (res.data.unchanged) {
+                setInsightMessage("No ha habido cambios en las métricas.");
+                setInsightLoading(false);
                 return;
             }
-            setInsightMessage("Insight generado correctamente.");
-            router.reload({ only: ["insights"] });
-        } catch {
-            setInsightMessage("Error al generar el insight.");
+
+            if (res.data.updated) {
+                setInsightMessage("Insight global generado correctamente.");
+                router.reload({ only: ['insights'], preserveUrl: true });
+                return;
+            }
+
+            setInsightMessage(res.data.message ?? "Insight generado.");
+            router.reload({ only: ['insights'], preserveUrl: true });
+
+        } catch (error) {
+            if (axios.isAxiosError(error) && error.response?.data?.message) {
+                setInsightMessage(error.response.data.message);
+            } else {
+                setInsightMessage("Error al generar el insight.");
+            }
+        } finally {
+            setInsightLoading(false);
         }
     };
+
+    const hasCognitiveInsights = insights.some(
+        (i) => i.type === "cognitive"
+    );
+
+    const hasGlobalInsights = insights.some(
+        (i) => i.type === "global"
+    );
 
     return (
         <MainLayout>
@@ -860,13 +886,33 @@ export default function StudentReportTemplate({
                         ) : (
                             <label className="flex items-center gap-3 px-4 py-3 bg-bg-app rounded-xl border border-dashed border-border-line cursor-pointer hover:bg-bg-card hover:border-brand-primary transition-colors">
                                 <Paperclip size={16} className="text-text-muted shrink-0" />
-                                <span className="text-sm text-text-muted font-sans font-medium">Seleccionar PDF (máx. 10 MB)</span>
-                                <input ref={editFileRef} type="file" accept="application/pdf" className="hidden" onChange={e => setEditFile(e.target.files?.[0] ?? null)} />
+                                <span className="text-sm text-text-muted font-sans">Seleccionar PDF (máx. 10 MB)</span>
+                                <input
+                                    ref={editFileRef}
+                                    type="file"
+                                    accept="application/pdf"
+                                    className="hidden"
+                                    onChange={(e) => setEditFile(e.target.files?.[0] ?? null)}
+                                />
                             </label>
                         )}
                     </div>
                 </div>
             </SlideOver>
+
+            <GenerateReportModal
+                studentId={student.id}
+                isOpen={reportModalOpen}
+                onClose={() => setReportModalOpen(false)}
+                onSuccess={(msg) => {
+                    setInsightMessage(msg);
+                    setReportModalOpen(false);
+                }}
+                onError={(msg) => {
+                    setInsightMessage(msg);
+                    setReportModalOpen(false);
+                }}
+            />
         </MainLayout>
     );
 }
