@@ -278,9 +278,9 @@ Porque en el `.env` de Laravel están disponibles para el código de la aplicaci
 
 *La pregunta más probable sobre el módulo de IA — son dos módulos distintos con responsabilidades diferentes.*
 
-Ensō-Insight es el microservicio Python que analiza los datos crudos de las sesiones de juego: calcula métricas objetivas (omisiones, span, fatiga, velocidad de procesamiento) y genera un insight cualitativo sin lenguaje clínico. Es determinista — mismos datos producen siempre el mismo resultado.
+Ensō-Insight es el microservicio Python que analiza los datos de sesiones de juego. Funciona en dos niveles: el cognitivo, que se ejecuta automáticamente vía el job AnalyzeGameSession cada vez que un alumno completa un juego — calcula métricas objetivas (omisiones, span, fatiga, velocidad de procesamiento) y genera un insight cualitativo sin lenguaje clínico, determinista y por sesión; y el global, que el SOP activa a demanda desde la ficha del alumno — el controlador llama directamente al microservicio, que agrega las métricas de todos los juegos válidos del alumno y produce un resumen del perfil cognitivo completo.
 
-Ensō-Report toma esos insights ya procesados y genera un informe narrativo en lenguaje natural usando OpenAI. No analiza sesiones — sintetiza y adapta el texto para una audiencia específica. Es el paso de "métricas calculadas" a "texto que puede leer un familiar".
+Ensō-Report toma esos insights ya procesados y genera un informe narrativo en lenguaje natural usando OpenAI. No analiza sesiones — sintetiza y adapta el texto para una audiencia específica. También se lanza a demanda desde la ficha del alumno con el botón 'Generar reporte' — el controlador gestiona la llamada a OpenAI y la generación del PDF con DomPDF. Es el paso de "métricas calculadas" a "texto que puede leer un familiar".
 
 ---
 
