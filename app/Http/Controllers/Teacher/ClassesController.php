@@ -40,7 +40,7 @@ class ClassesController extends Controller
                 'id'            => "enso-{$g->id}",
                 'name'          => $g->name,
                 'source'        => 'local',
-                'tutorName'     => $g->teachers->map->fullName()->implode(', ') ?: null,
+                'teacherName'   => $g->teachers->map->fullName()->implode(', ') ?: null,
                 'year'          => null,
                 'studentsCount' => $g->enso_users_count,
                 'climate'       => $climate[$g->id] ?? null,
@@ -49,6 +49,39 @@ class ClassesController extends Controller
             'pagination' => $this->paginationMeta($groups),
             'filters'    => $request->only(['search', 'climates']),
         ]);
+    }
+
+    public function update(Request $request, string $id): \Illuminate\Http\RedirectResponse
+    {
+        $myGroupIds = $this->myManagedGroupIds()->map(fn ($v) => (int) $v)->toArray();
+
+        if (!in_array((int) $id, $myGroupIds)) {
+            abort(403, 'No tienes permiso para editar este grupo.');
+        }
+
+        $data = $request->validate([
+            'members'      => 'sometimes|array',
+            'members.*.id' => 'exists:enso_users,id',
+        ]);
+
+        if (isset($data['members'])) {
+            $memberIds = collect($data['members'])->pluck('id')->toArray();
+
+            // Only replace direct members — AD-sourced memberships are managed by SSO
+            DB::table('enso_users_groups')
+                ->where('group_id', $id)
+                ->where('source', 'direct')
+                ->delete();
+
+            foreach ($memberIds as $uid) {
+                DB::table('enso_users_groups')->updateOrInsert(
+                    ['user_id' => $uid, 'group_id' => $id],
+                    ['source' => 'direct', 'created_at' => now(), 'updated_at' => now()]
+                );
+            }
+        }
+
+        return back();
     }
 
     private function groupIdsByClimate(array $climates): array

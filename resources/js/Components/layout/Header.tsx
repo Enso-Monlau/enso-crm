@@ -4,7 +4,7 @@ import {
     Menu, Bell, Rocket, Heart, LogOut,
     CircleHelp, ChevronDown, UserCircle, CalendarClock, User,
 } from "lucide-react";
-import { PageProps, UpcomingNotification, ActionNotification, TutorStudent } from "../../types";
+import { PageProps, UpcomingNotification, ActionNotification, FamilyStudent } from "../../types";
 import { Logo } from "../ui/Logo";
 import { Avatar } from "../ui/Avatar";
 import { SlideOver } from "../ui/SlideOver";
@@ -23,8 +23,8 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
 
     const upcomingNotifications: UpcomingNotification[] = (props.upcomingNotifications as UpcomingNotification[]) ?? [];
     const actionNotifications: ActionNotification[]     = (props.actionNotifications  as ActionNotification[])     ?? [];
-    const tutorStudents: TutorStudent[]                 = (props.tutorStudents        as TutorStudent[])           ?? [];
-    const tutorSelectedStudentId: string | null         = (props.tutorSelectedStudentId as string | null)          ?? null;
+    const familyStudents: FamilyStudent[]                 = (props.familyStudents        as FamilyStudent[])           ?? [];
+    const familySelectedStudentId: string | null         = (props.familySelectedStudentId as string | null)          ?? null;
 
     const [dropdownOpen,     setDropdownOpen]     = useState(false);
     const [notifOpen,        setNotifOpen]        = useState(false);
@@ -49,13 +49,13 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
 
         // Handler: citas aprobadas/rechazadas (todos los roles con citas)
         const apptHandler = (event: {
-            id: string; title: string; status: string; tutorName: string; dateLabel: string;
+            id: string; title: string; status: string; familyName: string; dateLabel: string;
         }) => {
             if (event.status === 'rejected') {
                 setRealtimeNotifs(prev => [...prev, {
                     id:      `rt-appt-${event.id}-${Date.now()}`,
                     type:    'rejected_session' as const,
-                    title:   'Sesión rechazada por el tutor',
+                    title:   'Sesión rechazada por el familiar',
                     body:    `${event.title} — ${event.dateLabel}`,
                     variant: 'red' as const,
                 }]);
@@ -63,14 +63,14 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 setRealtimeNotifs(prev => [...prev, {
                     id:      `rt-appt-${event.id}-${Date.now()}`,
                     type:    'pending_session' as const,
-                    title:   'Sesión aprobada por el tutor',
+                    title:   'Sesión aprobada por el familiar',
                     body:    `${event.title} — ${event.dateLabel}`,
                     variant: 'green' as const,
                 }]);
             }
         };
 
-        // Handler: alumno envía un mensaje (solo tutor)
+        // Handler: alumno envía un mensaje (solo familiar)
         let msgHandler: ((event: { studentName: string }) => void) | null = null;
         if (userRole === 'family') {
             msgHandler = (event: { studentName: string }) => {
@@ -87,7 +87,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         // Handler: cambios de estado de chat (solo SOP / admin)
         let sopHandler: ((event: {
             conversation: { id: string; studentName: string; status: string };
-            tutorName?: string;
+            familyName?: string;
         }) => void) | null = null;
 
         // Handler: respuesta del admin a una solicitud (sop y teacher)
@@ -154,15 +154,15 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                     setRealtimeNotifs(prev => [...prev, {
                         id:      `rt-chat-rej-${conv.id}-${Date.now()}`,
                         type:    'rejected_chat' as const,
-                        title:   'Chat rechazado por el tutor',
-                        body:    `${conv.studentName} — rechazado por ${event.tutorName ?? 'el tutor'}`,
+                        title:   'Chat rechazado por el familiar',
+                        body:    `${conv.studentName} — rechazado por ${event.familyName ?? 'el familiar'}`,
                         variant: 'yellow' as const,
                     }]);
                 } else if (conv.status === 'approved') {
                     setRealtimeNotifs(prev => [...prev, {
                         id:      `rt-chat-app-${conv.id}-${Date.now()}`,
                         type:    'pending_chat' as const,
-                        title:   'Chat aprobado por tutor',
+                        title:   'Chat aprobado por familiar',
                         body:    `${conv.studentName} necesita orientación`,
                         variant: 'green' as const,
                     }]);
@@ -170,7 +170,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
             };
 
             apptRequestHandler = (event) => {
-                const byLabel = event.requestedBy === 'tutor' ? 'el tutor' : 'el alumno';
+                const byLabel = event.requestedBy === 'family' ? 'el familiar' : 'el alumno';
                 setRealtimeNotifs(prev => [...prev, {
                     id:            `rt-apptreq-${event.id}-${Date.now()}`,
                     type:          'pending_appointment' as const,
@@ -442,13 +442,13 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                     <nav className="flex items-center gap-8">
                         <Link
                             href="/student/dashboard"
-                            className="flex items-center gap-2 text-text-body hover:text-brand-primary transition-colors font-medium"
+                            className={`flex items-center gap-2 transition-colors font-medium ${url.startsWith('/student/dashboard') ? 'text-brand-primary' : 'text-text-body hover:text-brand-primary'}`}
                         >
                             <Rocket className="w-4 h-4" /> Inicio
                         </Link>
                         <Link
                             href="/student/my-space"
-                            className="flex items-center gap-2 text-text-body hover:text-brand-primary transition-colors font-medium"
+                            className={`flex items-center gap-2 transition-colors font-medium ${url.startsWith('/student/my-space') ? 'text-brand-primary' : 'text-text-body hover:text-brand-primary'}`}
                         >
                             <Heart className="w-4 h-4" /> Mi espacio
                         </Link>
@@ -475,8 +475,8 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
         );
     }
 
-    // ─── Tutor ────────────────────────────────────────────────────────────────────
-    const selectedStudent = tutorStudents.find(s => s.id === tutorSelectedStudentId) ?? tutorStudents[0] ?? null;
+    // ─── Familiar ─────────────────────────────────────────────────────────────────
+    const selectedStudent = familyStudents.find(s => s.id === familySelectedStudentId) ?? familyStudents[0] ?? null;
 
     const changeStudent = (id: string) => {
         setStudentMenuOpen(false);
@@ -489,7 +489,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                 <Logo className="h-10 text-brand-primary" />
 
                 {/* Selector de hijo */}
-                {tutorStudents.length > 0 && (
+                {familyStudents.length > 0 && (
                     <div className="relative" ref={studentRef}>
                         <button
                             type="button"
@@ -500,14 +500,14 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
                             <span className="text-text-body text-sm font-medium">
                                 {selectedStudent?.name ?? 'Seleccionar alumno'}
                             </span>
-                            {tutorStudents.length > 1 && (
+                            {familyStudents.length > 1 && (
                                 <ChevronDown className="w-4 h-4 text-brand-primary" />
                             )}
                         </button>
 
-                        {studentMenuOpen && tutorStudents.length > 1 && (
+                        {studentMenuOpen && familyStudents.length > 1 && (
                             <div className="absolute top-full left-0 mt-1 w-56 bg-bg-card border border-border-line rounded-lg shadow-lg z-50 overflow-hidden">
-                                {tutorStudents.map(s => (
+                                {familyStudents.map(s => (
                                     <button
                                         key={s.id}
                                         type="button"

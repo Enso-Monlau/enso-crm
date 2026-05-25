@@ -50,6 +50,13 @@ interface SessionRequest {
     startTime: string;
 }
 
+interface AppointmentReferralRequest {
+    id: string;
+    studentName: string;
+    reason: string;
+    requestedAt: string;
+}
+
 interface GameSession {
     id: string;
     gameName: string;
@@ -70,6 +77,7 @@ interface Props {
     gameSessions: GameSession[];
     chatRequests: ChatRequest[];
     sessionRequests: SessionRequest[];
+    appointmentReferralRequests: AppointmentReferralRequest[];
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -89,7 +97,7 @@ const riskConfig: Record<RiskLevel, { label: string; Icon: React.ElementType; co
 
 // ─── Componente principal ─────────────────────────────────────────────────────
 
-export default function TutorDashboard({
+export default function FamilyDashboard({
     selectedStudent,
     mood,
     riskLevel,
@@ -98,18 +106,29 @@ export default function TutorDashboard({
     gameSessions,
     chatRequests,
     sessionRequests,
+    appointmentReferralRequests,
 }: Props) {
     const [apptSlideOpen, setApptSlideOpen] = useState(false);
     const [apptReason, setApptReason]       = useState('');
 
     const { auth } = usePage<{ auth: { user: { id: string } } }>().props;
 
-    // Echo: near-instant update when SOP closes / opens a chat for this tutor's students
+    // Echo: near-instant update when SOP closes / opens a chat or creates a pending appointment
     useEffect(() => {
         if (!window.Echo || !auth?.user?.id) return;
         const channel = window.Echo.private(`notifications.user.${auth.user.id}`);
         channel.listen('.SupportRequestUpdated', () => {
             router.reload({ only: ['hasPendingChatRequest', 'chatRequests'] });
+        });
+        channel.listen('.AppointmentUpdated', (event: { status: string }) => {
+            if (event.status === 'pending_family') {
+                router.reload({ only: ['sessionRequests'] });
+            }
+        });
+        channel.listen('.AppointmentReferralUpdated', (event: { status: string }) => {
+            if (event.status === 'pending_family') {
+                router.reload({ only: ['appointmentReferralRequests'] });
+            }
         });
         return () => window.Echo.leaveChannel(`private-notifications.user.${auth.user.id}`);
     }, [auth?.user?.id]);
@@ -117,7 +136,7 @@ export default function TutorDashboard({
     // Polling fallback (5 s) for all live counters
     useEffect(() => {
         const interval = setInterval(() => {
-            router.reload({ only: ['chatRequests', 'sessionRequests', 'hasPendingAppointment', 'hasPendingChatRequest'] });
+            router.reload({ only: ['chatRequests', 'sessionRequests', 'appointmentReferralRequests', 'hasPendingAppointment', 'hasPendingChatRequest'] });
         }, 5000);
         return () => clearInterval(interval);
     }, []);
@@ -167,11 +186,23 @@ export default function TutorDashboard({
         });
     };
 
-    const pendingCount = chatRequests.length + sessionRequests.length;
+    const handleApproveAppointmentReferral = (id: string) => {
+        router.post(`/family/appointment-requests/${id}/approve`, {}, {
+            onSuccess: () => toast.success('Solicitud de cita aprobada'),
+        });
+    };
+
+    const handleRejectAppointmentReferral = (id: string) => {
+        router.post(`/family/appointment-requests/${id}/reject`, {}, {
+            onSuccess: () => toast.info('Solicitud de cita rechazada'),
+        });
+    };
+
+    const pendingCount = chatRequests.length + sessionRequests.length + appointmentReferralRequests.length;
 
     return (
         <GamifiedLayout>
-            <Head title="Dashboard Tutoría" />
+            <Head title="Dashboard Familia" />
             <div className="flex flex-col gap-8 max-w-3xl mx-auto pb-10">
 
                 {/* ── Header ── */}
@@ -181,7 +212,7 @@ export default function TutorDashboard({
                             <div className="p-1.5 bg-brand-surface rounded-xl shrink-0">
                                 <User size={20} className="text-brand-primary" />
                             </div>
-                            {selectedStudent ? `Dashboard de ${selectedStudent.name}` : 'Panel de Tutoría'}
+                            {selectedStudent ? `Dashboard de ${selectedStudent.name}` : 'Panel Familiar'}
                         </h1>
                         <div className="flex items-center gap-4 ml-10">
                             <span className="text-sm text-text-muted font-sans">
@@ -261,6 +292,41 @@ export default function TutorDashboard({
                                                         <X size={15} /> Rechazar
                                                     </Button>
                                                     <Button onClick={() => handleApproveChatRequest(req.id)}>Aprobar</Button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+
+                                    {appointmentReferralRequests.map((req) => (
+                                        <div
+                                            key={req.id}
+                                            className="bg-bg-card rounded-2xl outline-1 -outline-offset-1 outline-state-warning/30 overflow-hidden"
+                                        >
+                                            <div className="flex items-center gap-2 px-4 pt-3 pb-2.5 border-b border-state-warning/10">
+                                                <Calendar size={13} className="text-state-warning" />
+                                                <span className="text-xs font-bold text-state-warning uppercase tracking-wider font-sans">
+                                                    Solicitud de Cita
+                                                </span>
+                                                <span className="ml-auto text-[11px] text-text-muted font-sans">{req.requestedAt}</span>
+                                            </div>
+                                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-4 py-3.5">
+                                                <div className="flex flex-col gap-0.5">
+                                                    <p className="text-sm text-text-main font-sans font-medium leading-snug">
+                                                        {req.studentName} solicita una cita con orientación.
+                                                    </p>
+                                                    {req.reason && (
+                                                        <p className="text-xs text-text-muted font-sans line-clamp-2">{req.reason}</p>
+                                                    )}
+                                                </div>
+                                                <div className="flex gap-2 shrink-0">
+                                                    <Button
+                                                        variant="ghost"
+                                                        onClick={() => handleRejectAppointmentReferral(req.id)}
+                                                        className="text-state-error hover:bg-state-error-subtle/50 gap-1.5"
+                                                    >
+                                                        <X size={15} /> Rechazar
+                                                    </Button>
+                                                    <Button onClick={() => handleApproveAppointmentReferral(req.id)}>Aprobar</Button>
                                                 </div>
                                             </div>
                                         </div>

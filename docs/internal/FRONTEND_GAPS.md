@@ -1,4 +1,4 @@
-# Estado de implementación del front-end — Documento histórico
+﻿# Estado de implementación del front-end — Documento histórico
 
 > **Nota importante**: Este documento recoge el análisis de gaps del front-end realizado **durante el desarrollo** de ensō. Muchos de los elementos listados como "pendientes" ya han sido implementados. El documento se conserva por su valor histórico y para la memoria técnica.
 >
@@ -48,7 +48,7 @@
 | Teacher | `Library/CollectionForm` | ✅ |
 | Student | `Dashboard` | ✅ Reproductor de juegos inline |
 | Student | `MySpace` | ✅ Chat y solicitud de apoyo |
-| Tutor | `Dashboard` | ✅ Aprobaciones de chat y citas |
+| family | `Dashboard` | ✅ Aprobaciones de chat y citas |
 
 ---
 
@@ -56,7 +56,7 @@
 
 | Prioridad | Página | Ruta | Descripción |
 | --- | --- | --- | --- |
-| 🟡 Baja | `Tutor/Chat` | `GET /family/chat` | El tutor legal no puede leer el chat una vez aprobado. Actualmente solo puede aprobar/rechazar, no visualizar la conversación. |
+| 🟡 Baja | `Family/Chat` | `GET /family/chat` | El familiar legal no puede leer el chat una vez aprobado. Actualmente solo puede aprobar/rechazar, no visualizar la conversación. |
 | 🟡 Baja | `Sop/Reports` | `GET /sop/reports` | Generación de informes PDF (ensō·Report). Requiere el job de IA implementado y endpoint de descarga. |
 | 🟡 Baja | `Admin/Directory/Courses` | `GET /admin/courses` | CRUD de cursos y áreas formativas. La BD tiene las tablas `courses` y `training_areas` pero no hay UI para gestionarlas. |
 

@@ -23,7 +23,7 @@ class CalendarController extends Controller
         $startOfCalendar = $date->copy()->startOfMonth()->startOfWeek(Carbon::MONDAY);
         $endOfCalendar   = $date->copy()->endOfMonth()->endOfWeek(Carbon::SUNDAY);
 
-        $appointments = EnsoAppointment::with(['attendees', 'student.tutors'])
+        $appointments = EnsoAppointment::with(['attendees', 'student.guardians'])
             ->whereBetween('start_time', [
                 $startOfCalendar->copy()->startOfDay()->toDateTimeString(),
                 $endOfCalendar->copy()->endOfDay()->toDateTimeString(),
@@ -47,14 +47,14 @@ class CalendarController extends Controller
                 ->filter(fn($a) => Carbon::parse($a->start_time)->isSameDay($current))
                 ->map(function ($a) {
                     $theme = match ($a->status) {
-                        'pending_tutor' => 'pending',
-                        'rejected'      => 'warning',
-                        default         => 'brand',
+                        'pending_family' => 'pending',
+                        'rejected'       => 'warning',
+                        default          => 'brand',
                     };
 
-                    $rejectedByTutor = null;
+                    $rejectedByFamily = null;
                     if ($a->status === 'rejected' && $a->student_id) {
-                        $rejectedByTutor = $a->student?->tutors->first()?->fullName();
+                        $rejectedByFamily = $a->student?->guardians->first()?->fullName();
                     }
 
                     return [
@@ -63,7 +63,7 @@ class CalendarController extends Controller
                         'type'            => 'appointment',
                         'theme'           => $theme,
                         'status'          => $a->status,
-                        'rejectedByTutor' => $rejectedByTutor,
+                        'rejectedByFamily' => $rejectedByFamily,
                         'isOnline'        => (bool) $a->is_online,
                         'location'        => $a->location,
                         'meetingLink'     => $a->meeting_link,
@@ -128,7 +128,10 @@ class CalendarController extends Controller
         $start_time = Carbon::parse($data['startDate'] . ' ' . $data['startTime']);
         $end_time   = Carbon::parse($data['endDate']   . ' ' . $data['endTime']);
 
-        DB::transaction(function () use ($data, $isOnline, $start_time, $end_time) {
+        $createdAppointment    = null;
+        $needsFamilyApproval   = false;
+
+        DB::transaction(function () use ($data, $isOnline, $start_time, $end_time, &$createdAppointment, &$needsFamilyApproval) {
             $attendeeIds = collect($data['attendees'] ?? [])
                 ->map(fn($u) => \is_array($u) ? $u['id'] : $u)
                 ->filter()
@@ -144,16 +147,16 @@ class CalendarController extends Controller
                     $student = EnsoUser::with('user.userData')->findOrFail($student->id);
                     $isMinor = $student->isMinor();
                     if ($isMinor === null) {
-                        abort(422, 'La fecha de nacimiento de este alumno no está registrada. No se puede determinar si requiere aprobación de tutor.');
+                        abort(422, 'La fecha de nacimiento de este alumno no está registrada. No se puede determinar si requiere aprobación del familiar.');
                     }
-                    if ($isMinor === true && !$this->studentHasTutor($student->id)) {
-                        abort(422, 'No se puede añadir a este alumno. Los alumnos menores de edad sin tutor legal asignado no pueden participar en citas.');
+                    if ($isMinor === true && !$this->studentHasFamily($student->id)) {
+                        abort(422, 'No se puede añadir a este alumno. Los alumnos menores de edad sin familiar legal asignado no pueden participar en citas.');
                     }
                     $studentId = $student->id;
                 }
             }
 
-            $needsTutorApproval = $studentId && $this->studentHasTutor($studentId);
+            $needsFamilyApproval = $studentId && $this->studentHasFamily($studentId);
 
             $appointment = EnsoAppointment::create([
                 'title'        => $data['title'],
@@ -164,13 +167,19 @@ class CalendarController extends Controller
                 'meeting_link' => $isOnline ? ($data['meetingLink'] ?? null) : null,
                 'student_id'   => $studentId,
                 'sop_id'       => $studentId ? Auth::id() : null,
-                'status'       => $needsTutorApproval ? 'pending_tutor' : 'approved',
+                'status'       => $needsFamilyApproval ? 'pending_family' : 'approved',
             ]);
 
             if ($attendeeIds->isNotEmpty()) {
                 $appointment->attendees()->sync($attendeeIds);
             }
+
+            $createdAppointment = $appointment;
         });
+
+        if ($needsFamilyApproval && $createdAppointment) {
+            broadcast(new AppointmentUpdated($createdAppointment->fresh(), ''));
+        }
 
         return back();
     }
@@ -211,10 +220,10 @@ class CalendarController extends Controller
                     $newStudent  = EnsoUser::with('user.userData')->findOrFail($newStudent->id);
                     $isMinorNew  = $newStudent->isMinor();
                     if ($isMinorNew === null) {
-                        abort(422, 'La fecha de nacimiento de este alumno no está registrada. No se puede determinar si requiere aprobación de tutor.');
+                        abort(422, 'La fecha de nacimiento de este alumno no está registrada. No se puede determinar si requiere aprobación del familiar.');
                     }
-                    if ($isMinorNew === true && !$this->studentHasTutor($newStudent->id)) {
-                        abort(422, 'No se puede añadir a este alumno. Los alumnos menores de edad sin tutor legal asignado no pueden participar en citas.');
+                    if ($isMinorNew === true && !$this->studentHasFamily($newStudent->id)) {
+                        abort(422, 'No se puede añadir a este alumno. Los alumnos menores de edad sin familiar legal asignado no pueden participar en citas.');
                     }
                     $newStudentId = $newStudent->id;
                 }
@@ -222,11 +231,11 @@ class CalendarController extends Controller
 
             $statusFields = [];
             if ($newStudentId !== $appointment->student_id) {
-                $needsTutorApproval = $newStudentId && $this->studentHasTutor($newStudentId);
+                $needsFamilyApproval = $newStudentId && $this->studentHasFamily($newStudentId);
                 $statusFields = [
                     'student_id' => $newStudentId,
                     'sop_id'     => $newStudentId ? Auth::id() : null,
-                    'status'     => $needsTutorApproval ? 'pending_tutor' : 'approved',
+                    'status'     => $needsFamilyApproval ? 'pending_family' : 'approved',
                 ];
             }
 
@@ -247,7 +256,7 @@ class CalendarController extends Controller
     }
 
     /**
-     * El SOP acepta una solicitud de cita iniciada por alumno o tutor (pending_sop).
+     * El SOP acepta una solicitud de cita iniciada por alumno o familiar (pending_sop).
      */
     public function confirm(string $id)
     {
@@ -286,12 +295,12 @@ class CalendarController extends Controller
     public function destroy($id)
     {
         EnsoAppointment::findOrFail($id)->delete();
-        return back();
+        return response()->noContent();
     }
 
-    private function studentHasTutor(?int $studentId): bool
+    private function studentHasFamily(?int $studentId): bool
     {
         if (!$studentId) return false;
-        return EnsoUser::find($studentId)?->tutors()->exists() ?? false;
+        return EnsoUser::find($studentId)?->guardians()->exists() ?? false;
     }
 }

@@ -10,6 +10,7 @@ class EnsoSopTrackingSeeder extends Seeder
     public function run(): void
     {
         $studentId = DB::table('enso_users')->where('email', 'student@enso.local')->value('id');
+        $sopId     = DB::table('enso_users')->where('email', 'sop@enso.local')->value('id');
 
         if (!$studentId) {
             $this->command->warn('No se encontró student@enso.local, se omite SOP Tracking base.');
@@ -30,7 +31,12 @@ class EnsoSopTrackingSeeder extends Seeder
         foreach ($entries as $entry) {
             DB::table('enso_sop_tracking')->updateOrInsert(
                 ['student_id' => $studentId, 'tracking_date' => $entry['tracking_date']],
-                array_merge($entry, ['student_id' => $studentId, 'created_at' => now(), 'updated_at' => now()])
+                array_merge($entry, [
+                    'student_id' => $studentId,
+                    'author_id'  => $sopId,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ])
             );
         }
     }

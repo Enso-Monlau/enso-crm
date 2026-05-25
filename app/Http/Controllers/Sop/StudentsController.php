@@ -25,13 +25,12 @@ class StudentsController extends Controller
 
         $query = EnsoUser::query()
             ->with([
-                'activeRoleAssignation.role',
-                'ensoGroups',
+                'ensoGroups.roleAssignation.role',
                 'ensoSopTracking' => fn($q) => $q->latest('tracking_date')->limit(1),
                 'todayMood',
                 'studentMetric',
             ])
-            ->whereHas('ensoRoleAssignations.role', fn($q) => $q->where('name', 'student'))
+            ->whereHas('ensoGroups.roleAssignation.role', fn($q) => $q->where('name', 'student'))
             ->whereNull('deleted_at');
 
         if ($request->input('mine') === '1') {
@@ -42,7 +41,6 @@ class StudentsController extends Controller
             $query->where(fn($q) => $q
                 ->whereRaw("CONCAT(COALESCE(name,''), ' ', COALESCE(last_name_1,'')) ILIKE ?", ["%{$search}%"])
                 ->orWhere('email', 'ilike', "%{$search}%")
-                ->orWhere('dni',   'ilike', "%{$search}%")
             );
         }
 
@@ -113,12 +111,11 @@ class StudentsController extends Controller
                 return [
                     'id'             => (string) $u->id,
                     'name'           => $u->fullName(),
-                    'dni'            => $u->dni   ?? '',
                     'email'          => $u->email ?? '',
-                    'role'           => $u->activeRoleAssignation?->role?->name ?? 'student',
+                    'role'           => $u->activeRole()?->name ?? 'student',
                     'source'         => $u->source,
                     'status'         => $u->deleted_at ? 'inactive' : 'active',
-                    'group'          => $u->ensoGroups->first()?->name,
+                    'group'          => $u->ensoGroups->first(fn($g) => !$g->is_system)?->name,
                     'risk'           => $u->studentMetric?->risk_level,
                     'mood'           => $u->todayMood?->mood,
                     'lastFollowUp'   => $u->ensoSopTracking->first()?->tracking_date?->toDateString(),

@@ -48,7 +48,7 @@ trait LoadsGroupReport
             'id'            => "enso-{$numericId}",
             'name'          => $group->name,
             'roleName'      => $group->roleAssignation?->role?->name,
-            'tutors'        => $group->teachers->map(fn($t) => [
+            'teachers'      => $group->teachers->map(fn($t) => [
                 'id'   => (string) $t->id,
                 'name' => $t->fullName(),
             ])->toArray(),

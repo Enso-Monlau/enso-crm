@@ -11,7 +11,7 @@ class EnsoAppointmentsSeeder extends Seeder
     {
         $sopId     = DB::table('enso_users')->where('email', 'sop@enso.local')->value('id');
         $studentId = DB::table('enso_users')->where('email', 'student@enso.local')->value('id');
-        $tutorId   = DB::table('enso_users')->where('email', 'tutor@enso.local')->value('id');
+        $familyId  = DB::table('enso_users')->where('email', 'tutor@enso.local')->value('id');
 
         $appointments = [
             [
@@ -27,7 +27,7 @@ class EnsoAppointmentsSeeder extends Seeder
             ],
             [
                 'title'           => 'Reunió família Vidal',
-                'observations'    => 'Reunió amb els tutors legals de Neus Vidal per parlar del seguiment psicològic.',
+                'observations'    => 'Reunió amb els familiars legals de Neus Vidal per parlar del seguiment psicològic.',
                 'start_time'      => '2026-05-28 11:00:00',
                 'end_time'        => '2026-05-28 11:30:00',
                 'location'        => 'onsite',
@@ -45,7 +45,7 @@ class EnsoAppointmentsSeeder extends Seeder
                 'outlook_event_id'=> null,
                 'student_id'      => null,
                 'sop_id'          => $sopId,
-                'status'          => 'pending_tutor',
+                'status'          => 'pending_family',
             ],
         ];
 

@@ -26,7 +26,7 @@ interface RoleOption {
     value: string;
     label: string;
 }
-interface TutorOption {
+interface TeacherOption {
     value: string;
     label: string;
 }
@@ -36,7 +36,7 @@ interface Props {
     pagination: PaginationMeta;
     filters: { search?: string };
     availableRoles: RoleOption[];
-    availableTutors: TutorOption[];
+    availableTeachers: TeacherOption[];
 }
 
 // ─── Página ───────────────────────────────────────────────────────────────────
@@ -46,7 +46,7 @@ export default function Groups({
     pagination,
     filters,
     availableRoles,
-    availableTutors,
+    availableTeachers,
 }: Props) {
     const [search, setSearch]           = useState(filters.search ?? "");
     const [slideOverOpen, setSlideOverOpen] = useState(false);
@@ -84,8 +84,9 @@ export default function Groups({
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const payload: any = {
             name:       data.name,
+            type:       data.type ?? null,
             roleId:     data.roleId || null,
-            tutorIds:   data.tutorIds,
+            teacherIds: data.teacherIds,
             adGroupIds: data.adGroupIds,
             members:    data.members,
         };
@@ -150,7 +151,7 @@ export default function Groups({
                     onClose={() => setSlideOverOpen(false)}
                     group={selectedGroup}
                     availableRoles={availableRoles}
-                    availableTutors={availableTutors}
+                    availableTeachers={availableTeachers}
                     loadUsers={loadUsers}
                     loadAdGroups={loadAdGroups}
                     onSave={handleSaveGroup}

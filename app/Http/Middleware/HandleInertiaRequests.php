@@ -69,7 +69,7 @@ class HandleInertiaRequests extends Middleware
                     $studentIds = $user->students()->pluck('enso_users.id');
 
                     $pendingChats = EnsoSupportRequest::whereIn('student_id', $studentIds)
-                        ->where('status', 'pending_tutor')
+                        ->where('status', 'pending_family')
                         ->with('student')
                         ->get();
 
@@ -84,7 +84,7 @@ class HandleInertiaRequests extends Middleware
                     }
 
                     $pendingSessions = EnsoAppointment::whereIn('student_id', $studentIds)
-                        ->where('status', 'pending_tutor')
+                        ->where('status', 'pending_family')
                         ->with('student')
                         ->get();
 
@@ -108,7 +108,7 @@ class HandleInertiaRequests extends Middleware
                         $notifications[] = [
                             'id'      => 'rej-session-' . $a->id,
                             'type'    => 'rejected_session',
-                            'title'   => 'Sesión rechazada por el tutor',
+                            'title'   => 'Sesión rechazada por el familiar',
                             'body'    => $a->title . ' — ' . Carbon::parse($a->start_time)->isoFormat('D MMM, HH:mm'),
                             'variant' => 'red',
                         ];
@@ -124,7 +124,7 @@ class HandleInertiaRequests extends Middleware
                         $notifications[] = [
                             'id'      => 'approved-chat-' . $r->id,
                             'type'    => 'pending_chat',
-                            'title'   => 'Chat aprobado por tutor',
+                            'title'   => 'Chat aprobado por familiar',
                             'body'    => $r->student->fullName() . ' necesita orientación',
                             'variant' => 'green',
                         ];
@@ -134,8 +134,8 @@ class HandleInertiaRequests extends Middleware
                 return $notifications;
             },
 
-            // Selector de hijo en header (tutor)
-            'tutorStudents' => function () use ($request) {
+            // Selector de hijo en header (familiar)
+            'familyStudents' => function () use ($request) {
                 if (! $request->user()) return [];
                 if ($request->user()->activeRole()?->name !== 'family') return [];
 
@@ -148,7 +148,7 @@ class HandleInertiaRequests extends Middleware
                     ->toArray();
             },
 
-            'tutorSelectedStudentId' => fn () => $request->query('student'),
+            'familySelectedStudentId' => fn () => $request->query('student'),
 
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),

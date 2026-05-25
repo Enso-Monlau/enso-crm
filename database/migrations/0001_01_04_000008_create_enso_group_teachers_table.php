@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Pivot: un grupo Enso puede tener múltiples tutores/responsables.
+ * Pivot: un grupo Enso puede tener múltiples docentes/responsables.
  * Reemplaza el campo teacher_id en enso_groups.
  */
 return new class extends Migration

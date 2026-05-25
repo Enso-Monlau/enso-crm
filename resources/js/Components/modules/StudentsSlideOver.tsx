@@ -39,7 +39,6 @@ export interface StudentSlideOverData {
     id: string;
     name: string;
     email: string;
-    dni: string;
     birthdate: string;
     group: string;
     risk: 'low' | 'medium' | 'high' | null;
@@ -258,15 +257,9 @@ export const StudentSlideOver: React.FC<StudentSlideOverProps> = ({
                         <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">Grupo</span>
                         <span className="text-sm font-semibold text-text-main font-sans">{student.group || '—'}</span>
                     </div>
-                    <div className="grid grid-cols-2 gap-3">
-                        <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg border border-border-line">
-                            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">DNI</span>
-                            <span className="text-sm font-semibold text-text-main font-sans">{student.dni || '—'}</span>
-                        </div>
-                        <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg border border-border-line">
-                            <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">Fecha de nacimiento</span>
-                            <span className="text-sm font-semibold text-text-main font-sans">{student.birthdate || '—'}</span>
-                        </div>
+                    <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg border border-border-line">
+                        <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">Fecha de nacimiento</span>
+                        <span className="text-sm font-semibold text-text-main font-sans">{student.birthdate || '—'}</span>
                     </div>
                     <div className="flex flex-col gap-1.5 px-4 py-3 bg-bg-card rounded-lg border border-border-line">
                         <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">Nivel de riesgo</span>

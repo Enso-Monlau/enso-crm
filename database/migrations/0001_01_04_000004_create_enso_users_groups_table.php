@@ -16,6 +16,7 @@ return new class extends Migration
                 ->constrained('enso_users', 'id', 'fk_enso_users_groups_user');
             $table->foreignId('group_id')
                 ->constrained('enso_groups', 'id', 'fk_enso_users_groups_group');
+            $table->string('source', 10)->default('direct');
             $table->timestamps(0);
             $table->primary(['user_id', 'group_id'], 'pk_enso_user_group');
         });

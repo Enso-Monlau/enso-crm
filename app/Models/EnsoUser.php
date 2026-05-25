@@ -98,27 +98,21 @@ class EnsoUser extends Authenticatable
 
     public function primaryGroup(): ?EnsoGroup
     {
-        return $this->ensoGroups()->first();
+        return $this->ensoGroups()->where('is_system', false)->first();
     }
 
     public function activeRole(): ?EnsoRole
     {
-        // Level 1: direct assignation (highest priority)
-        $assignation = $this->ensoRoleAssignations()->with('role')->first();
-        if ($assignation?->role) {
-            return $assignation->role;
-        }
-
-        // Level 2: via enso group
+        // Level 1: via system group only — regular groups are organisational and do not grant roles
         $groupRole = EnsoRoleGroupAssignation::whereIn(
             'enso_group_id',
-            $this->ensoGroups()->pluck('enso_groups.id')
+            $this->ensoGroups()->where('is_system', true)->pluck('enso_groups.id')
         )->with('role')->first();
         if ($groupRole?->role) {
             return $groupRole->role;
         }
 
-        // Level 3: via AD group
+        // Level 2: via AD group
         $adGroupRole = EnsoRoleAdGroupAssignation::whereIn(
             'ad_group_id',
             $this->adGroups()->pluck('ad_groups.id')
@@ -127,8 +121,33 @@ class EnsoUser extends Authenticatable
             return $adGroupRole->role;
         }
 
-        // Default: student (covers first-time SSO users with no explicit assignment)
+        // Default: student
         return EnsoRole::where('name', 'student')->first();
+    }
+
+    /**
+     * Returns the source of the user's active role for display purposes.
+     * ['type' => 'system_group'|'group'|'ad_group'|'default', 'name' => string]
+     */
+    public function activeRoleSource(): array
+    {
+        $systemGroup = $this->ensoGroups()
+            ->where('is_system', true)
+            ->whereHas('roleAssignation')
+            ->first();
+        if ($systemGroup) {
+            return ['type' => 'system_group', 'name' => $systemGroup->name];
+        }
+
+        $adGroupRole = EnsoRoleAdGroupAssignation::whereIn(
+            'ad_group_id',
+            $this->adGroups()->pluck('ad_groups.id')
+        )->with('adGroup')->first();
+        if ($adGroupRole) {
+            return ['type' => 'ad_group', 'name' => $adGroupRole->adGroup?->name ?? 'Azure AD'];
+        }
+
+        return ['type' => 'default', 'name' => 'student'];
     }
 
     public function dashboardPath(): string
@@ -164,6 +183,7 @@ class EnsoUser extends Authenticatable
     public function ensoGroups(): BelongsToMany
     {
         return $this->belongsToMany(EnsoGroup::class, 'enso_users_groups', 'user_id', 'group_id')
+            ->withPivot('source')
             ->withTimestamps();
     }
 
@@ -179,16 +199,16 @@ class EnsoUser extends Authenticatable
 
     public function students(): BelongsToMany
     {
-        return $this->belongsToMany(EnsoUser::class, 'enso_tutor_student', 'tutor_id', 'student_id')
-            ->using(EnsoTutorStudent::class)
+        return $this->belongsToMany(EnsoUser::class, 'enso_family_student', 'family_id', 'student_id')
+            ->using(EnsoFamilyStudent::class)
             ->withPivot('relationship_type_id')
             ->withTimestamps();
     }
 
-    public function tutors(): BelongsToMany
+    public function guardians(): BelongsToMany
     {
-        return $this->belongsToMany(EnsoUser::class, 'enso_tutor_student', 'student_id', 'tutor_id')
-            ->using(EnsoTutorStudent::class)
+        return $this->belongsToMany(EnsoUser::class, 'enso_family_student', 'student_id', 'family_id')
+            ->using(EnsoFamilyStudent::class)
             ->withPivot('relationship_type_id')
             ->withTimestamps();
     }

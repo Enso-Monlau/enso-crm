@@ -138,7 +138,7 @@ window.parent.postMessage({ type: 'enso:game:result', numErrors, duration }, '*'
 enso-crm/
 ├── app/
 │   ├── Http/
-│   │   ├── Controllers/        ← Controladores por rol (Admin/, Sop/, Teacher/, Student/, Tutor/, Api/)
+│   │   ├── Controllers/        ← Controladores por rol (Admin/, Sop/, Teacher/, Student/, Family/, Api/)
 │   │   │   └── Concerns/       ← LoadsStudentReport (lógica compartida de informes)
 │   │   └── Middleware/         ← HandleInertiaRequests, CheckEnsoRole, CheckEnsoSlug
 │   ├── Events/                 ← Eventos WebSocket (ChatMessageSent, SupportRequestUpdated…)
@@ -162,13 +162,13 @@ enso-crm/
 │       │   ├── Sop/
 │       │   ├── Student/
 │       │   ├── Teacher/
-│       │   └── Tutor/
+│       │   └── Family/
 │       ├── Components/
 │       │   ├── games/          ← 22 juegos en 6 dominios + registry.tsx
 │       │   ├── modules/        ← Bloques funcionales (Play, Calendar, Chat…)
 │       │   ├── shared/         ← Componentes reutilizables entre roles
 │       │   └── ui/             ← Primitivos de UI (Button, Card, Badge, Input…)
-│       └── Layouts/            ← MainLayout (staff) + GamifiedLayout (alumno/tutor)
+│       └── Layouts/            ← MainLayout (staff) + GamifiedLayout (alumno/familiar)
 ├── routes/
 │   └── web.php                 ← Definición de todas las rutas
 ├── Makefile
@@ -189,7 +189,7 @@ El sistema tiene **5 roles fijos** (no se pueden crear más, pero sus permisos/s
 | `sop` | Orientación: alumnos, seguimientos, chat, calendario, colecciones | `/sop/dashboard` |
 | `teacher` | Docente: ver sus clases y alumnos, ejercicios y colecciones | `/teacher/dashboard` |
 | `student` | Alumno: jugar, ver actividad, chat con SOP | `/student/dashboard` |
-| `tutor` | Tutor legal: ver datos del alumno, aprobar/rechazar solicitudes de chat y citas | `/family/dashboard` |
+| `family` | Familiar legal: ver datos del alumno, aprobar/rechazar solicitudes de chat y citas | `/family/dashboard` |
 
 ### Autenticación
 
@@ -252,7 +252,7 @@ enso_games_sessions               ← resultado de partida (student_id, collecti
 | SOP | `Dashboard`, `Calendar`, `Cases/Students`, `Cases/Groups`, `Cases/GroupsCreate`, `Cases/StudentReport`, `Cases/TrackingCreate`, `Chat`, `Library/Exercises`, `Library/Collections`, `Library/CollectionForm` |
 | Teacher | `Dashboard`, `MyClass/MyStudents`, `MyClass/MyClasses`, `MyClass/StudentReport`, `Library/Exercises`, `Library/Collections`, `Library/CollectionForm` |
 | Alumno | `Dashboard` (reproductor de juegos inline), `MySpace` (chat y solicitud de apoyo) |
-| Tutor | `Dashboard` (aprobaciones de chat y citas) |
+| Familiar | `Dashboard` (aprobaciones de chat y citas) |
 
 Los SlideOvers (`StudentsSlideOver`, `GroupsSlideOver`, `UsersSlideOver`, `RoleSlideOver`, `AppointmentsSlideOver`) cargan datos vía `/api/{entity}/{id}` al abrirse.
 
@@ -286,11 +286,11 @@ Rutas: `/sop/students/{id}/report`, `/teacher/students/{id}/report`, `/admin/use
 
 ### Chat SOP–Alumno
 
-Flujo de aprobación: alumno solicita → tutor legal aprueba → SOP y alumno chatean en tiempo real. Estados: `pending_tutor → approved → closed`. Todo vía WebSockets (Laravel Reverb). → Ver [TUTOR_FLOW.md](docs/internal/TUTOR_FLOW.md)
+Flujo de aprobación: alumno solicita → familiar legal aprueba → SOP y alumno chatean en tiempo real. Estados: `pending_family → approved → closed`. Todo vía WebSockets (Laravel Reverb). → Ver [FAMILY_FLOW.md](docs/internal/FAMILY_FLOW.md)
 
 ### Citas (Calendario SOP)
 
-SOP crea citas con asistentes. Si el alumno tiene tutor legal → `status = pending_tutor` (requiere aprobación). Si no tiene tutor → `status = approved` directo. Notificaciones en tiempo real para aprobaciones y rechazos. → Ver [TUTOR_FLOW.md](docs/internal/TUTOR_FLOW.md)
+SOP crea citas con asistentes. Si el alumno tiene familiar legal → `status = pending_family` (requiere aprobación). Si no tiene familiar → `status = approved` directo. Notificaciones en tiempo real para aprobaciones y rechazos. → Ver [FAMILY_FLOW.md](docs/internal/FAMILY_FLOW.md)
 
 ### Invitación y activación de usuarios locales
 
@@ -325,7 +325,7 @@ Cualquier usuario autenticado puede enviar solicitudes al admin (tipo: `suggesti
 | [docs/internal/ROUTING.md](docs/internal/ROUTING.md) | Todos los controladores: queries, validaciones y shapes de respuesta |
 | [docs/internal/Context.md](docs/internal/Context.md) | Contexto funcional completo: módulos, modelo de datos, integraciones |
 | [docs/internal/GAME_PLAY_FLOW.md](docs/internal/GAME_PLAY_FLOW.md) | Detalle técnico del reproductor de juegos (Play.tsx + registry) |
-| [docs/internal/TUTOR_FLOW.md](docs/internal/TUTOR_FLOW.md) | Flujo completo del tutor: chat, citas, WebSocket, restricciones |
+| [docs/internal/FAMILY_FLOW.md](docs/internal/FAMILY_FLOW.md) | Flujo completo del familiar: chat, citas, WebSocket, restricciones |
 | [docs/internal/DB_GAPS.md](docs/internal/DB_GAPS.md) | Gaps de BD identificados durante el desarrollo (documento histórico) |
 | [docs/internal/FRONTEND_GAPS.md](docs/internal/FRONTEND_GAPS.md) | Estado de implementación del front-end (documento histórico) |
 | [docs/internal/n8n_guide.md](docs/internal/n8n_guide.md) | Configuración de n8n y flujo de invitación de usuarios |

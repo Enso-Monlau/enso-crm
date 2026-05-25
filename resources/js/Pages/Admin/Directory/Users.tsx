@@ -138,7 +138,7 @@ export default function Users({
         return res.json();
     };
 
-    const loadTutors = async (query: string): Promise<AsyncOption[]> => {
+    const loadGuardians = async (query: string): Promise<AsyncOption[]> => {
         const res = await fetch(`/api/users/search?q=${encodeURIComponent(query)}&role=family`);
         return res.json();
     };
@@ -231,7 +231,7 @@ export default function Users({
                     availableRoles={availableRoles}
                     availableRelationTypes={availableRelationTypes}
                     loadGroups={loadGroups}
-                    loadTutors={loadTutors}
+                    loadGuardians={loadGuardians}
                     loadStudents={loadStudents}
                     canManageAssignments={true}
                     canViewCollections={false}

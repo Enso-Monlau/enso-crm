@@ -8,7 +8,7 @@ export interface CalendarEvent {
     type?: 'appointment' | 'collection';
     theme?: EventTheme;
     status?: string;
-    rejectedByTutor?: string;
+    rejectedByFamily?: string;
     isOnline?: boolean;
     location?: string;
     meetingLink?: string;

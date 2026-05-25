@@ -30,7 +30,7 @@ class StudentReportController extends Controller
             'canManageTrackings'   => true,
             'canManageCollections' => false,
             'canReferral'          => true,
-            'academicTutors'       => $this->reportAcademicTutors($studentId),
+            'academicTeachers'     => $this->reportAcademicTeachers($studentId),
             'studentGroups'        => $this->reportStudentGroups($studentId),
             'backUrl'              => '/teacher/students',
         ]);

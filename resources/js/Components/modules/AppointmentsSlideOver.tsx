@@ -19,8 +19,8 @@ export interface AppointmentSlideOverData {
     location?: string;
     meetingLink?: string;
     outlookEventId?: string;
-    status?: 'pending_tutor' | 'approved' | 'rejected';
-    rejectedByTutor?: string;
+    status?: 'pending_family' | 'approved' | 'rejected';
+    rejectedByFamily?: string;
 }
 
 interface AppointmentSlideOverProps {
@@ -54,7 +54,7 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
 }) => {
     const isEditing  = !!appointment?.id;
     const isRejected = appointment?.status === 'rejected';
-    const isPending  = appointment?.status === 'pending_tutor';
+    const isPending  = appointment?.status === 'pending_family';
 
     const [draft, setDraft] = useState<AppointmentSlideOverData>(
         appointment ?? emptyAppointment
@@ -132,11 +132,11 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
                         <TriangleAlert size={20} className="text-state-error shrink-0 mt-0.5" />
                         <div className="flex flex-col gap-1">
                             <p className="text-sm font-bold text-state-error font-sans">
-                                Cita denegada por el tutor legal
+                                Cita denegada por el familiar legal
                             </p>
-                            {appointment?.rejectedByTutor && (
+                            {appointment?.rejectedByFamily && (
                                 <p className="text-sm text-state-error/80 font-sans">
-                                    Rechazada por <span className="font-bold">{appointment.rejectedByTutor}</span>.
+                                    Rechazada por <span className="font-bold">{appointment.rejectedByFamily}</span>.
                                 </p>
                             )}
                             <p className="text-xs text-state-error/70 font-sans mt-1">
@@ -154,7 +154,7 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
                                 Pendiente de autorización
                             </p>
                             <p className="text-xs text-state-warning/80 font-sans">
-                                Se ha notificado al tutor legal. La sesión no estará confirmada hasta su aprobación.
+                                Se ha notificado al familiar legal. La sesión no estará confirmada hasta su aprobación.
                             </p>
                         </div>
                     </div>

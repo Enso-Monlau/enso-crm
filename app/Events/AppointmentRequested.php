@@ -11,7 +11,7 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Se emite cuando un alumno o tutor crea una solicitud de cita con status=pending_sop.
+ * Se emite cuando un alumno o familiar crea una solicitud de cita con status=pending_sop.
  * Broadcast dirigido al canal colectivo del SOP para que cualquier miembro
  * del equipo de orientación pueda aceptar o rechazar desde las notificaciones.
  */
@@ -21,7 +21,7 @@ class AppointmentRequested implements ShouldBroadcastNow
 
     public function __construct(
         public EnsoAppointment $appointment,
-        public string $requestedBy, // 'student' | 'tutor'
+        public string $requestedBy, // 'student' | 'family'
     ) {
         $this->appointment->loadMissing('student');
     }

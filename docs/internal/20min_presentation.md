@@ -1,4 +1,4 @@
-# Guión de Presentación — Ensō CRM
+﻿# Guión de Presentación — Ensō CRM
 ## Tribunal Técnico · Duración máxima: 20 minutos (incluida demo)
 
 ---
@@ -51,11 +51,11 @@
 "Antes de Ensō, el equipo SOP de Monlau tenía la información del alumnado repartida entre distintas herramientas. No existía forma de correlacionar resultados cognitivos, notas de seguimiento y comunicaciones. Y la información sensible no estaba controlada por roles — cualquiera podía ver lo que no debía."
 
 **La solución:**
-"Ensō centraliza todo en un único sistema, organizado por cinco roles: administrador, SOP —orientación y psicología—, docente, alumno y tutor legal."
+"Ensō centraliza todo en un único sistema, organizado por cinco roles: administrador, SOP —orientación y psicología—, docente, alumno y familiar legal."
 
 > *Mostrar slide del diagrama de actores.*
 
-"Cada rol tiene un panel propio y accede únicamente a lo que le corresponde. El SOP tiene la visión completa. El alumno ve su dashboard gamificado. El tutor legal aprueba las interacciones de su hijo."
+"Cada rol tiene un panel propio y accede únicamente a lo que le corresponde. El SOP tiene la visión completa. El alumno ve su dashboard gamificado. El familiar legal aprueba las interacciones de su hijo."
 
 **El nombre:**
 "Ensō viene del japonés 円相, el círculo zen. Totalidad y ciclo continuo. Todo en un único sistema — y el seguimiento del alumno avanza sin interrupciones a lo largo del tiempo."
@@ -214,7 +214,7 @@
 ### 1. Login dual *(~30s)*
 > *Mostrar pantalla de login.*
 
-"Dos vías de acceso: OAuth con Microsoft 365 para el personal del centro, o credenciales locales para tutores externos. Hacemos login como SOP."
+"Dos vías de acceso: OAuth con Microsoft 365 para el personal del centro, o credenciales locales para familiares externos. Hacemos login como SOP."
 
 ---
 
@@ -255,9 +255,9 @@
 
 "El alumno solicita una sesión de apoyo psicológico."
 
-> *Cambiar a sesión de tutor legal en otra ventana.*
+> *Cambiar a sesión de familiar legal en otra ventana.*
 
-"El tutor legal recibe la solicitud en su dashboard y la aprueba."
+"El familiar legal recibe la solicitud en su dashboard y la aprueba."
 
 > *Volver al dashboard del SOP.*
 
@@ -268,7 +268,7 @@
 ### 7. Calendario SOP *(~30s)*
 > *Ir al calendario.*
 
-"El calendario del SOP muestra citas y fechas límite de colecciones activas en la misma vista. Las citas con alumnos menores pasan por aprobación del tutor — el mismo flujo que el chat."
+"El calendario del SOP muestra citas y fechas límite de colecciones activas en la misma vista. Las citas con alumnos menores pasan por aprobación del familiar — el mismo flujo que el chat."
 
 > *Volver a presentación.*
 
@@ -368,7 +368,7 @@
 - [ ] Base de datos con seeders aplicados (`make migrate`)
 - [ ] Sesión de SOP activa en ventana principal
 - [ ] Sesión de alumno activa en ventana incógnito
-- [ ] Sesión de tutor legal activa en segundo navegador
+- [ ] Sesión de familiar legal activa en segundo navegador
 - [ ] Reverb corriendo — verificar con `docker compose ps`
 - [ ] `npm run dev` activo (o build de producción)
 - [ ] Zoom/resolución del navegador al 100% para el proyector

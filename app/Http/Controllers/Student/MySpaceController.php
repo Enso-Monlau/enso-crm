@@ -13,15 +13,15 @@ class MySpaceController extends Controller
     public function index()
     {
         $student  = EnsoUser::with('user.userData')->findOrFail(Auth::id());
-        $hasTutor = $student->tutors()->exists();
-        $isMinor  = $student->isMinor();
+        $hasFamily = $student->guardians()->exists();
+        $isMinor   = $student->isMinor();
 
         $supportRequest = $student->activeSupportRequest()->with(['sop', 'messages.sender'])->first();
 
         if (!$supportRequest) {
             return Inertia::render('Student/MySpace', [
                 'status'          => 'none',
-                'hasTutor'        => $hasTutor,
+                'hasFamily'       => $hasFamily,
                 'isMinor'         => $isMinor,
                 'birthdateKnown'  => $isMinor !== null,
                 'conversationId'  => null,
@@ -45,7 +45,7 @@ class MySpaceController extends Controller
 
         return Inertia::render('Student/MySpace', [
             'status'         => $supportRequest->status,
-            'hasTutor'       => $hasTutor,
+            'hasFamily'      => $hasFamily,
             'isMinor'        => $isMinor,
             'birthdateKnown' => $isMinor !== null,
             'conversationId' => (string) $supportRequest->id,

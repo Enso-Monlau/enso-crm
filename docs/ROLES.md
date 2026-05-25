@@ -1,4 +1,4 @@
-# Sistema de Roles y Permisos — Enso CRM
+﻿# Sistema de Roles y Permisos — Enso CRM
 
 > Fuente de verdad para el sistema de control de acceso basado en roles (RBAC).
 > Los roles son fijos y se definen en `EnsoRolesSeeder`. Los permisos (slugs) se asignan en `EnsoSlugsSeeder`.
@@ -11,9 +11,9 @@
 |-----------|-----------------------------------------|--------------------------|
 | `admin`   | Administrador del sistema               | `/admin/dashboard`       |
 | `sop`     | Equipo de Orientación / Psicólogas      | `/sop/dashboard`         |
-| `teacher` | Docente / Tutor de clase                | `/teacher/dashboard`     |
+| `teacher` | Docente de clase                | `/teacher/dashboard`     |
 | `student` | Alumno                                  | `/student/dashboard`     |
-| `tutor`   | Tutor legal (padre/madre/guardián)      | `/family/dashboard`      |
+| `family`   | Familiar legal (padre/madre/guardián)      | `/family/dashboard`      |
 
 Los roles son **inmutables** — no se crean ni eliminan desde la UI. La tabla `Admin/Directory/Roles` es solo informativa.
 
@@ -50,7 +50,7 @@ El método `EnsoUser::activeRole()` resuelve el rol en tres niveles (prioridad d
 | `dashboard.admin`     | Acceso al panel de administración                |
 | `users.manage`        | Crear, editar y eliminar usuarios                |
 | `users.assign-role`   | Asignar roles a usuarios                         |
-| `users.assign-tutor`  | Asignar tutor legal a un alumno                  |
+| `users.assign-family`  | Asignar familiar legal a un alumno                  |
 | `groups.manage`       | Crear, editar y eliminar grupos                  |
 | `groups.assign-role`  | Asignar roles a grupos                           |
 | `groups.assign-staff` | Asignar docente/SOP a un grupo                   |
@@ -99,11 +99,11 @@ El método `EnsoUser::activeRole()` resuelve el rol en tres niveles (prioridad d
 | `support.request`     | Solicitar apoyo psicológico (Mi Espacio)         |
 | `chat.access`         | Chat en tiempo real con psicóloga (si aprobado) |
 
-### `tutor` — Tutor legal
+### `family` — Familiar legal
 
 | Slug                  | Descripción                                          |
 |-----------------------|------------------------------------------------------|
-| `dashboard.tutor`     | Acceso al panel del tutor legal                      |
+| `dashboard.family`     | Acceso al panel del familiar legal                      |
 | `children.view`       | Ver actividad e historial del hijo                   |
 | `support.approve`     | Aprobar solicitudes de apoyo psicológico del hijo    |
 | `mail.access`         | Acceso al correo interno                             |
@@ -198,9 +198,9 @@ POST  /student/support-request/{id}/messages       slug:support.request
 POST  /student/support-request/{id}/close          slug:support.request
 ```
 
-### Family/Tutor (`/family/*`)
+### Family/Familiar (`/family/*`)
 ```
-GET   /family/dashboard                            slug:dashboard.tutor
+GET   /family/dashboard                            slug:dashboard.family
 POST  /family/chat-requests/{id}/approve           slug:support.approve
 POST  /family/chat-requests/{id}/reject            slug:support.approve
 POST  /family/sessions/{id}/approve                slug:support.approve
@@ -275,7 +275,7 @@ Alumno (student)
   └─ Solicita apoyo en /student/my-space     [slug: support.request]
        │
        ▼
-Tutor legal (tutor)
+Familiar legal (familiar)
   └─ Aprueba la solicitud en /family/dashboard  [slug: support.approve]
        │
        ▼

@@ -2,9 +2,10 @@
 
 namespace Database\Seeders;
 
-use App\Models\EnsoRoleAssignation;
+use App\Models\EnsoGroup;
 use App\Models\EnsoUser;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class EnsoUsersSeeder extends Seeder
@@ -12,12 +13,18 @@ class EnsoUsersSeeder extends Seeder
     public function run(): void
     {
         $users = [
-            ['email' => 'admin@enso.local',   'name' => 'Admin',   'role_id' => 1],
-            ['email' => 'sop@enso.local',     'name' => 'SOP',     'role_id' => 2],
-            ['email' => 'teacher@enso.local', 'name' => 'Teacher', 'role_id' => 3],
-            ['email' => 'student@enso.local', 'name' => 'Student', 'role_id' => 4],
-            ['email' => 'tutor@enso.local',   'name' => 'Tutor',   'role_id' => 5],
+            ['email' => 'admin@enso.local',   'name' => 'Admin',    'role' => 'admin'],
+            ['email' => 'sop@enso.local',      'name' => 'SOP',      'role' => 'sop'],
+            ['email' => 'teacher@enso.local',  'name' => 'Teacher',  'role' => 'teacher'],
+            ['email' => 'student@enso.local',  'name' => 'Student',  'role' => 'student'],
+            ['email' => 'tutor@enso.local',    'name' => 'Familiar', 'role' => 'family'],
         ];
+
+        // Preload system groups indexed by role slug
+        $systemGroups = EnsoGroup::system()
+            ->with('roleAssignation.role')
+            ->get()
+            ->keyBy(fn ($g) => $g->roleAssignation?->role?->name);
 
         foreach ($users as $data) {
             $user = EnsoUser::firstOrCreate(
@@ -26,14 +33,17 @@ class EnsoUsersSeeder extends Seeder
                     'source'   => 'local',
                     'name'     => $data['name'],
                     'password' => Hash::make('password'),
-                    'status'=> 'active',
+                    'status'   => 'active',
                 ]
             );
 
-            EnsoRoleAssignation::firstOrCreate([
-                'enso_user_id' => $user->id,
-                'role_id'      => $data['role_id'],
-            ]);
+            $group = $systemGroups[$data['role']] ?? null;
+            if ($group && !$user->ensoGroups()->where('group_id', $group->id)->exists()) {
+                DB::table('enso_users_groups')->updateOrInsert(
+                    ['user_id' => $user->id, 'group_id' => $group->id],
+                    ['created_at' => now(), 'updated_at' => now()]
+                );
+            }
         }
     }
 }

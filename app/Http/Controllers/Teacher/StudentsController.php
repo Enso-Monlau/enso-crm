@@ -15,8 +15,8 @@ class StudentsController extends Controller
         $myGroupIds = $this->myManagedGroupIds();
 
         $query = EnsoUser::query()
-            ->with(['activeRoleAssignation.role', 'ensoGroups', 'todayMood', 'studentMetric'])
-            ->whereHas('ensoRoleAssignations.role', fn($q) => $q->where('name', 'student'))
+            ->with(['ensoGroups.roleAssignation.role', 'todayMood', 'studentMetric'])
+            ->whereHas('ensoGroups.roleAssignation.role', fn($q) => $q->where('name', 'student'))
             ->whereHas('ensoGroups', fn($q) => $q->whereIn('enso_groups.id', $myGroupIds))
             ->whereNull('deleted_at');
 
@@ -24,7 +24,6 @@ class StudentsController extends Controller
             $query->where(fn($q) => $q
                 ->whereRaw("CONCAT(COALESCE(name,''), ' ', COALESCE(last_name_1,'')) ILIKE ?", ["%{$search}%"])
                 ->orWhere('email', 'ilike', "%{$search}%")
-                ->orWhere('dni',   'ilike', "%{$search}%")
             );
         }
 
@@ -74,12 +73,11 @@ class StudentsController extends Controller
                 return [
                     'id'             => (string) $u->id,
                     'name'           => $u->fullName(),
-                    'dni'            => $u->dni   ?? '',
                     'email'          => $u->email ?? '',
-                    'role'           => $u->activeRoleAssignation?->role?->name ?? 'student',
+                    'role'           => $u->activeRole()?->name ?? 'student',
                     'source'         => $u->source,
                     'status'         => $u->deleted_at ? 'inactive' : 'active',
-                    'group'          => $u->ensoGroups->first()?->name,
+                    'group'          => $u->ensoGroups->first(fn($g) => !$g->is_system)?->name,
                     'risk'           => $u->studentMetric?->risk_level,
                     'mood'           => $u->todayMood?->mood,
                     'totalGames'     => $totalGames,

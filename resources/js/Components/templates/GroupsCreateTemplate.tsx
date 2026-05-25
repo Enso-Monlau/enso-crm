@@ -11,42 +11,42 @@ import { toast } from '@/lib/toast';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
-interface TutorOption { value: string; label: string; }
-interface RoleOption  { value: string; label: string; }
+interface TeacherOption { value: string; label: string; }
+interface RoleOption    { value: string; label: string; }
 
 export interface GroupsCreateTemplateProps {
-    availableTutors: TutorOption[];
-    availableRoles:  RoleOption[];
-    defaultRoleId?:  string;
-    backUrl:         string;
-    submitUrl:       string;
+    availableTeachers: TeacherOption[];
+    availableRoles:    RoleOption[];
+    defaultRoleId?:    string;
+    backUrl:           string;
+    submitUrl:         string;
 }
 
 interface FormData {
     name:        string;
     description: string;
     roleId:      string;
-    tutorIds:    string[];
+    teacherIds:  string[];
 }
 
 // ─── Template ─────────────────────────────────────────────────────────────────
 
 export default function GroupsCreateTemplate({
-    availableTutors, availableRoles, defaultRoleId = '', backUrl, submitUrl,
+    availableTeachers, availableRoles, defaultRoleId = '', backUrl, submitUrl,
 }: GroupsCreateTemplateProps) {
-    const [form, setForm]     = useState<FormData>({ name: '', description: '', roleId: defaultRoleId, tutorIds: [] });
+    const [form, setForm]     = useState<FormData>({ name: '', description: '', roleId: defaultRoleId, teacherIds: [] });
     const [errors, setErrors] = useState<{ name?: string }>({});
 
-    const selectedTutors   = availableTutors.filter((t) => form.tutorIds.includes(t.value));
-    const unselectedTutors = availableTutors.filter((t) => !form.tutorIds.includes(t.value));
+    const selectedTeachers   = availableTeachers.filter((t) => form.teacherIds.includes(t.value));
+    const unselectedTeachers = availableTeachers.filter((t) => !form.teacherIds.includes(t.value));
 
-    const addTutor = (value: string) => {
-        if (!value || form.tutorIds.includes(value)) return;
-        setForm((prev) => ({ ...prev, tutorIds: [...prev.tutorIds, value] }));
+    const addTeacher = (value: string) => {
+        if (!value || form.teacherIds.includes(value)) return;
+        setForm((prev) => ({ ...prev, teacherIds: [...prev.teacherIds, value] }));
     };
 
-    const removeTutor = (value: string) =>
-        setForm((prev) => ({ ...prev, tutorIds: prev.tutorIds.filter((id) => id !== value) }));
+    const removeTeacher = (value: string) =>
+        setForm((prev) => ({ ...prev, teacherIds: prev.teacherIds.filter((id) => id !== value) }));
 
     const validate = (): boolean => {
         if (!form.name.trim()) {
@@ -112,44 +112,46 @@ export default function GroupsCreateTemplate({
                             onChange={(e) => setForm({ ...form, description: e.target.value })}
                         />
 
-                        <SelectInput
-                            label="Rol del grupo"
-                            placeholder="Selecciona un rol..."
-                            options={availableRoles}
-                            value={form.roleId}
-                            onChange={(e) => setForm({ ...form, roleId: e.target.value })}
-                        />
+                        {availableRoles.length > 0 && (
+                            <SelectInput
+                                label="Rol del grupo"
+                                placeholder="Selecciona un rol..."
+                                options={availableRoles}
+                                value={form.roleId}
+                                onChange={(e) => setForm({ ...form, roleId: e.target.value })}
+                            />
+                        )}
                     </div>
 
                     {/* Sección: Responsables */}
                     <div className="bg-bg-card rounded-xl border border-border-line p-6 flex flex-col gap-4">
                         <div className="flex items-center justify-between pb-3 border-b border-border-line">
-                            <span className="text-sm font-semibold text-text-main">Tutores responsables</span>
+                            <span className="text-sm font-semibold text-text-main">Docentes responsables</span>
                             <span className="text-xs text-text-muted bg-bg-app px-2.5 py-1 rounded-full">
-                                {selectedTutors.length} seleccionados
+                                {selectedTeachers.length} seleccionados
                             </span>
                         </div>
 
-                        {unselectedTutors.length > 0 && (
+                        {unselectedTeachers.length > 0 && (
                             <SelectInput
                                 placeholder="Añadir responsable..."
                                 value=""
-                                options={unselectedTutors}
-                                onChange={(e) => addTutor(e.target.value)}
+                                options={unselectedTeachers}
+                                onChange={(e) => addTeacher(e.target.value)}
                             />
                         )}
 
-                        {selectedTutors.length > 0 ? (
+                        {selectedTeachers.length > 0 ? (
                             <div className="flex flex-col gap-1.5">
-                                {selectedTutors.map((tutor) => (
+                                {selectedTeachers.map((teacher) => (
                                     <div
-                                        key={tutor.value}
+                                        key={teacher.value}
                                         className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-bg-app border border-border-line"
                                     >
-                                        <span className="text-sm font-medium text-text-main">{tutor.label}</span>
+                                        <span className="text-sm font-medium text-text-main">{teacher.label}</span>
                                         <button
                                             type="button"
-                                            onClick={() => removeTutor(tutor.value)}
+                                            onClick={() => removeTeacher(teacher.value)}
                                             className="text-xs text-text-muted hover:text-state-error transition-colors"
                                         >
                                             Quitar

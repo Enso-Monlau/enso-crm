@@ -4,12 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
-class EnsoTutorStudent extends Pivot
+class EnsoFamilyStudent extends Pivot
 {
-    protected $table = 'enso_tutor_student';
+    protected $table = 'enso_family_student';
 
     protected $fillable = [
-        'tutor_id',
+        'family_id',
         'student_id',
         'relationship_type_id',
     ];

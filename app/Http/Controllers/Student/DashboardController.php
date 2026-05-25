@@ -113,7 +113,7 @@ class DashboardController extends Controller
             'upcomingSessions'    => $upcomingSessions,
             'hasPendingAppointment' => EnsoSopReferral::where('student_id', $student->id)
                 ->where('type', 'appointment')
-                ->where('status', 'pending')
+                ->whereIn('status', ['pending', 'pending_family'])
                 ->exists(),
         ]);
     }

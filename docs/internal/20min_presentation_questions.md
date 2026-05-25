@@ -1,4 +1,4 @@
-# Preguntas Posibles — Defensa Ensō CRM
+﻿# Preguntas Posibles — Defensa Ensō CRM
 ## Ronda de preguntas: ~20 minutos · Tribunal técnico
 
 > Formato: **Pregunta** → *Por qué la harían* → **Respuesta clave**
@@ -258,7 +258,7 @@ Hemos implementado las medidas técnicas que el RGPD requiere: aislamiento de da
 
 *Resiliencia ante fallos externos.*
 
-Los usuarios locales — tutores, psicólogas externas — pueden seguir accediendo con credenciales propias. Los usuarios internos — docentes, alumnos, SOP — dependen de Azure AD para autenticarse y no tienen mecanismo de fallback en la versión actual. Es una limitación conocida y documentada.
+Los usuarios locales — familiares, psicólogas externas — pueden seguir accediendo con credenciales propias. Los usuarios internos — docentes, alumnos, SOP — dependen de Azure AD para autenticarse y no tienen mecanismo de fallback en la versión actual. Es una limitación conocida y documentada.
 
 ---
 
@@ -318,7 +318,7 @@ Es un riesgo real y una limitación documentada. La integración actual es de le
 
 ---
 
-**¿Por qué el chat del alumno requiere aprobación del tutor pero los juegos no?**
+**¿Por qué el chat del alumno requiere aprobación del familiar pero los juegos no?**
 
 *Pregunta pedagógica y de diseño.*
 
@@ -342,7 +342,7 @@ El sistema ha sido validado con el equipo SOP de Monlau usando la estructura rea
 | ¿Cuántos contenedores Docker hay? | 6: nginx, app, postgres, reverb, queue, n8n |
 | ¿Qué puerto usa Reverb? | 8080 |
 | ¿Qué es un slug en vuestro RBAC? | Un permiso granular asignado a un rol (ej: `support.manage`, `users.manage`) |
-| ¿Cuántos roles hay? | 5: admin, sop, teacher, student, tutor |
+| ¿Cuántos roles hay? | 5: admin, sop, teacher, student, family |
 | ¿Qué es `LoadsStudentReport`? | Un trait de Laravel compartido entre los tres controladores que acceden a la ficha del alumno, para no duplicar lógica de carga de datos |
 | ¿Qué hace `syncWithoutDetaching()`? | Sincroniza la membresía en grupos Ensō preservando asignaciones manuales previas — solo añade o elimina las que han cambiado en Azure AD |
 | ¿Cuántos juegos cognitivos hay? | 21, en 7 dominios |

@@ -16,6 +16,7 @@ class EnsoSopReferral extends Model
         'urgency',
         'reason',
         'status',
+        'sender_role',
     ];
 
     public function teacher(): BelongsTo

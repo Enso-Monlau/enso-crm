@@ -1,4 +1,4 @@
-# ensō CRM — Arquitectura y decisiones técnicas
+﻿# ensō CRM — Arquitectura y decisiones técnicas
 
 > Documento de referencia para la entrega del proyecto. Contiene las decisiones de arquitectura, la estructura del código y los flujos principales del sistema.
 
@@ -59,7 +59,7 @@ Laravel Reverb gestiona los canales WebSocket. El cliente usa `window.Echo` (Lar
 | Canal | Tipo | Escucha |
 |---|---|---|
 | `notifications.user.{userId}` | Privado | Citas aprobadas/rechazadas |
-| `notifications.user.{userId}` | Privado | Mensajes de chat (tutor) |
+| `notifications.user.{userId}` | Privado | Mensajes de chat (familiar) |
 | `sop.inbox` | Privado | Cambios de estado de solicitudes de chat (SOP/admin) |
 
 ### Flujo de notificación
@@ -95,7 +95,7 @@ app/
 │   │   │   └── StudentReportController ← ficha completa del alumno
 │   │   ├── Sop/
 │   │   │   ├── DashboardController
-│   │   │   ├── CalendarController    ← citas + aprobaciones tutor
+│   │   │   ├── CalendarController    ← citas + aprobaciones familiar
 │   │   │   ├── StudentsController
 │   │   │   ├── GroupsController
 │   │   │   ├── ChatController        ← WebSocket chat con alumno
@@ -115,7 +115,7 @@ app/
 │   │   │   ├── MoodController
 │   │   │   ├── MySpaceController
 │   │   │   └── SupportRequestController ← solicitud de chat
-│   │   ├── Tutor/
+│   │   ├── Family/
 │   │   │   ├── DashboardController
 │   │   │   ├── SupportRequestController ← aprobar/rechazar chat
 │   │   │   └── SessionController     ← aprobar/rechazar citas
@@ -140,7 +140,7 @@ app/
 │       └── CheckEnsoSlug           ← middleware('slug:X')
 └── Models/
     ├── EnsoUser            ← Usuario del CRM (activeRole, dashboardPath)
-    ├── EnsoRole            ← Rol inmutable (admin, sop, teacher, student, tutor)
+    ├── EnsoRole            ← Rol inmutable (admin, sop, teacher, student, family)
     ├── EnsoSlug            ← Permiso granular
     ├── EnsoGroup           ← Grupo manual
     ├── AdGroup             ← Grupo de Azure AD (sincronizado)
@@ -149,7 +149,7 @@ app/
     ├── EnsoCollectionGame  ← Juego dentro de colección + parámetros + risk_rules
     ├── EnsoGameSession     ← Resultado de una partida (is_valid toggle por SOP)
     ├── EnsoSopTracking     ← Notas de seguimiento del SOP (con adjuntos PDF)
-    ├── EnsoAppointment     ← Cita (status: pending_tutor / approved / rejected)
+    ├── EnsoAppointment     ← Cita (status: pending_family / approved / rejected)
     ├── EnsoSupportRequest  ← Solicitud de chat alumno↔SOP
     ├── EnsoChatMessage     ← Mensajes de una conversación de apoyo
     ├── EnsoAdminRequest    ← Solicitudes de usuarios al admin
@@ -192,7 +192,7 @@ resources/js/
 │   ├── Student/
 │   │   ├── Dashboard.tsx            ← reproductor de juegos inline
 │   │   └── MySpace.tsx              ← chat y solicitud de apoyo
-│   ├── Tutor/
+│   ├── Family/
 │   │   └── Dashboard.tsx            ← aprobaciones de chat y citas
 │   └── Auth/
 │       ├── Login.tsx
@@ -231,9 +231,9 @@ resources/js/
 │   └── layout/      ← Header (suscripciones WebSocket), SideBar (navegación por rol)
 ├── Layouts/
 │   ├── MainLayout.tsx      ← Layout staff (sidebar colapsable + header con notificaciones)
-│   └── GamifiedLayout.tsx  ← Layout alumno/tutor (cabecera simplificada, sin sidebar)
+│   └── GamifiedLayout.tsx  ← Layout alumno/familiar (cabecera simplificada, sin sidebar)
 └── types/
-    └── index.d.ts          ← Role, User, PageProps, UpcomingNotification, ActionNotification, TutorStudent
+    └── index.d.ts          ← Role, User, PageProps, UpcomingNotification, ActionNotification, FamilyStudent
 ```
 
 ### Patrón de templates (Components/templates/)
@@ -259,7 +259,7 @@ export default function Exercises(props) {
 | `ExercisesPage` | `baseUrl` | `Admin/Library/Exercises`, `Sop/Library/Exercises`, `Teacher/Library/Exercises` |
 | `CollectionsPage` | `baseUrl` | `Admin/Library/Collections`, `Sop/Library/Collections`, `Teacher/Library/Collections` |
 | `CollectionFormPage` | `baseUrl` | `Admin/Library/CollectionForm`, `Sop/Library/CollectionForm`, `Teacher/Library/CollectionForm` |
-| `GroupsCreateTemplate` | `backUrl`, `availableTutors`, `availableRoles`, `defaultRoleId` | `Admin/Directory/GroupsCreate`, `Sop/Cases/GroupsCreate` |
+| `GroupsCreateTemplate` | `backUrl`, `availableTeachers`, `availableRoles`, `defaultRoleId` | `Admin/Directory/GroupsCreate`, `Sop/Cases/GroupsCreate` |
 | `StudentReportTemplate` | `student`, `trackings`, `sessions`, `baseUrl`, `canEdit` | `Admin/Directory/StudentReport`, `Sop/Cases/StudentReport`, `Teacher/MyClass/StudentReport` |
 | `TrackingCreateTemplate` | `student`, `baseUrl` | `Admin/Directory/TrackingCreate`, `Sop/Cases/TrackingCreate` |
 
@@ -288,7 +288,7 @@ Si necesitas ocultar una funcionalidad solo para un rol (p.ej. el botón "Nueva 
 | `sop` | `/sop/dashboard` | Orientación, seguimientos, chat, alertas |
 | `teacher` | `/teacher/dashboard` | Sus clases y alumnos |
 | `student` | `/student/dashboard` | Juegos gamificados, chat SOP |
-| `tutor` | `/family/dashboard` | Progreso del hijo, aprobación de solicitudes |
+| `family` | `/family/dashboard` | Progreso del hijo, aprobación de solicitudes |
 
 ### Resolución de rol (`EnsoUser::activeRole()`)
 
@@ -318,7 +318,7 @@ Route::middleware(['auth', 'role:sop', 'slug:support.manage'])->group(...)
 
 Los slugs principales por rol:
 
-| Slug | admin | sop | teacher | student | tutor |
+| Slug | admin | sop | teacher | student | family |
 |---|---|---|---|---|---|
 | `dashboard.{rol}` | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `users.manage` | ✓ | | | | |
@@ -504,7 +504,7 @@ import { usePage, router, Head } from '@inertiajs/react';
 
 ---
 
-## 11. Flujo de comunicación y notificaciones (Tutor, Alumno, SOP)
+## 11. Flujo de comunicación y notificaciones (Familiar, Alumno, SOP)
 
 ### Modelo de datos
 
@@ -516,7 +516,7 @@ import { usePage, router, Head } from '@inertiajs/react';
 | `student_id` | FK `enso_users` | Alumno que solicita o recibe la solicitud |
 | `sop_id` | FK nullable `enso_users` | SOP asignado (se asigna al entrar al chat) |
 | `requested_by` | `student` \| `sop` | Quién inició la solicitud |
-| `status` | `pending_tutor` \| `approved` \| `rejected` \| `closed` | Estado del flujo |
+| `status` | `pending_family` \| `approved` \| `rejected` \| `closed` | Estado del flujo |
 
 **`enso_chat_messages`** — Mensajes de una conversación de soporte
 
@@ -533,36 +533,36 @@ import { usePage, router, Head } from '@inertiajs/react';
 |---|---|---|
 | `student_id` | FK nullable `enso_users` | Alumno al que va dirigida |
 | `sop_id` | FK nullable `enso_users` | SOP que la creó |
-| `status` | `pending_tutor` \| `approved` \| `rejected` | Estado de aprobación |
+| `status` | `pending_family` \| `approved` \| `rejected` | Estado de aprobación |
 
-> Las citas con un alumno que **tiene tutor** se crean con `status = 'pending_tutor'`. Las citas internas del SOP o con alumnos sin tutor se crean directamente con `status = 'approved'`.
+> Las citas con un alumno que **tiene familiar** se crean con `status = 'pending_family'`. Las citas internas del SOP o con alumnos sin familiar se crean directamente con `status = 'approved'`.
 
 ---
 
 ### Flujo: Chat alumno ↔ SOP
 
 ```
-[Prerequisito] El alumno debe tener tutor legal asignado
+[Prerequisito] El alumno debe tener familiar legal asignado
 
 Alumno (MySpace) → POST /student/support-request
-    → crea EnsoSupportRequest { status: pending_tutor }
+    → crea EnsoSupportRequest { status: pending_family }
     → broadcast(SupportRequestUpdated) → sop.inbox
     ← SOP ve la nueva conversación en tiempo real sin recargar
 
-Tutor (Dashboard) aprueba → POST /family/chat-requests/{id}/approve
+Familiar (Dashboard) aprueba → POST /family/chat-requests/{id}/approve
     → status → approved
     → broadcast(SupportRequestUpdated) → sop.inbox + notifications.user.{student_id}
     ← SOP: inbox actualizado; campana verde
 
-Tutor rechaza → POST /family/chat-requests/{id}/reject
+Familiar rechaza → POST /family/chat-requests/{id}/reject
     → status → rejected
     → broadcast(SupportRequestUpdated) → sop.inbox + notifications.user.{student_id}
-    ← SOP: campana amarilla "Chat rechazado por el tutor"
+    ← SOP: campana amarilla "Chat rechazado por el familiar"
 
 Chat activo (status = approved):
   Alumno envía: POST /student/support-request/{id}/messages
       → broadcast(ChatMessageSent) → chat.{id}
-      → broadcast(StudentSentMessage) → notifications.user.{tutor_id}
+      → broadcast(StudentSentMessage) → notifications.user.{family_id}
   SOP envía: POST /sop/chat/{id}/messages
       → broadcast(ChatMessageSent) → chat.{id}
 
@@ -578,20 +578,20 @@ Cierre:
 
 ```
 SOP (Calendario) crea cita con alumno como asistente
-    → CalendarController comprueba si el alumno tiene tutor
-    → Tiene tutor:    EnsoAppointment { status: pending_tutor }
-    → No tiene tutor: EnsoAppointment { status: approved }
+    → CalendarController comprueba si el alumno tiene familiar
+    → Tiene familiar:    EnsoAppointment { status: pending_family }
+    → No tiene familiar: EnsoAppointment { status: approved }
 
-Tutor aprueba → POST /family/sessions/{id}/approve
+Familiar aprueba → POST /family/sessions/{id}/approve
     → status → approved
     → broadcast(AppointmentUpdated) → notifications.user.{sop_id}
     ← SOP: campana verde + calendario recarga datos (router.reload)
 
-Tutor rechaza → POST /family/sessions/{id}/reject
+Familiar rechaza → POST /family/sessions/{id}/reject
     → status → rejected
     → broadcast(AppointmentUpdated) → notifications.user.{sop_id}
     ← SOP: campana roja + badge warning en el calendario
-    ← Slide-over en modo lectura: banner "Sesión rechazada por el tutor"
+    ← Slide-over en modo lectura: banner "Sesión rechazada por el familiar"
 ```
 
 ---
@@ -607,9 +607,9 @@ Tutor rechaza → POST /family/sessions/{id}/reject
 | Evento | Canal(es) | Payload clave |
 |---|---|---|
 | `ChatMessageSent` | `chat.{id}` | Datos del mensaje |
-| `StudentSentMessage` | `notifications.user.{tutor_id}` | `{ studentName }` |
-| `SupportRequestUpdated` | `sop.inbox` + `notifications.user.{student_id}` | `{ conversation, tutorName }` |
-| `AppointmentUpdated` | `notifications.user.{sop_id}` | `{ id, title, status, tutorName, dateLabel }` |
+| `StudentSentMessage` | `notifications.user.{family_id}` | `{ studentName }` |
+| `SupportRequestUpdated` | `sop.inbox` + `notifications.user.{student_id}` | `{ conversation, familyName }` |
+| `AppointmentUpdated` | `notifications.user.{sop_id}` | `{ id, title, status, familyName, dateLabel }` |
 
 ### Comportamiento del inbox SOP en tiempo real
 
@@ -620,13 +620,13 @@ Tutor rechaza → POST /family/sessions/{id}/reject
 
 Si el alumno cierra el chat mientras el SOP lo tiene abierto, el panel pasa a "Cerrado" y el input se desactiva en cuestión de segundos.
 
-### Restricciones: alumno sin tutor
+### Restricciones: alumno sin familiar
 
 | Contexto | Comportamiento |
 |---|---|
-| `Student/MySpace` (status `none`) | Muestra `NoTutorScreen`; no hay botón de solicitud |
-| `POST /student/support-request` | `abort_unless(tutors()->exists(), 422)` |
-| Creación de cita en el calendario | Si el alumno no tiene tutor → `status = 'approved'` directamente |
+| `Student/MySpace` (status `none`) | Muestra `NoFamilyScreen`; no hay botón de solicitud |
+| `POST /student/support-request` | `abort_unless(guardians()->exists(), 422)` |
+| Creación de cita en el calendario | Si el alumno no tiene familiar → `status = 'approved'` directamente |
 
 ---
 
@@ -779,7 +779,7 @@ La dirección de dependencia es estricta: `modules/` y `templates/` pueden impor
 | Layout | Roles | Características |
 |---|---|---|
 | `MainLayout.tsx` | admin, sop, teacher | Sidebar colapsable + header con notificaciones persistentes |
-| `GamifiedLayout.tsx` | student, tutor | Cabecera simplificada, sin sidebar, fondo de juego |
+| `GamifiedLayout.tsx` | student, family | Cabecera simplificada, sin sidebar, fondo de juego |
 
 ---
 
@@ -1033,7 +1033,7 @@ A diferencia de la documentación tradicional (escrita una vez, desactualizada r
 | `internal/Context.md` | Contexto funcional completo del sistema |
 | `internal/ROUTING.md` | Referencia de controladores y endpoints |
 | `internal/GAME_PLAY_FLOW.md` | Flujo técnico del motor de juegos |
-| `internal/TUTOR_FLOW.md` | Flujo completo del tutor legal |
+| `internal/FAMILY_FLOW.md` | Flujo completo del familiar legal |
 
 ### Herramientas utilizadas
 

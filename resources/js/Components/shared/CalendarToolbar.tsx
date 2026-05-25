@@ -1,6 +1,11 @@
-import React from 'react';
-import { ChevronLeft, ChevronRight, CalendarPlus } from 'lucide-react';
-import { Button } from '../ui/Button';
+import React from "react";
+import {
+    ChevronLeft,
+    ChevronRight,
+    CalendarPlus,
+    ArrowLeft,
+} from "lucide-react";
+import { Button } from "../ui/Button";
 
 interface CalendarToolbarProps {
     currentDateLabel: string;
@@ -17,7 +22,7 @@ export const CalendarToolbar: React.FC<CalendarToolbarProps> = ({
     onPrevClick,
     onNextClick,
     onAddEventClick,
-    className = ''
+    className = "",
 }) => {
     return (
         <div
@@ -28,7 +33,11 @@ export const CalendarToolbar: React.FC<CalendarToolbarProps> = ({
             `}
         >
             <div className="flex-1 flex justify-start w-full sm:w-auto">
-                <Button variant="secondary" onClick={onTodayClick}>
+                <Button
+                    icon={<ArrowLeft size={16} />}
+                    variant="ghost"
+                    onClick={onTodayClick}
+                >
                     Hoy
                 </Button>
             </div>

@@ -1,4 +1,4 @@
-# ensō CRM — Guía de la Memoria Técnica
+﻿# ensō CRM — Guía de la Memoria Técnica
 
 > Documento de referencia para redactar la memoria técnica del proyecto. Para cada sección se indica de dónde proviene el contenido y qué diagramas son necesarios.
 
@@ -52,13 +52,13 @@
 → Sección 5 de `ARCHITECTURE.md` (Sistema de roles y permisos).
 → `docs/ROLES.md` (mapa de rutas por rol).
 
-Actores: **admin**, **sop**, **teacher**, **student**, **tutor**.
+Actores: **admin**, **sop**, **teacher**, **student**, **family**.
 
 #### 2.2 Casos de uso principales
 - Gestión de usuarios y grupos (admin)
 - Seguimiento de alumnos: sesiones de juego, SOP tracking, alertas de riesgo (sop, teacher)
 - Juego gamificado y chat SOP (student)
-- Aprobación de sesiones y solicitudes de chat (tutor)
+- Aprobación de sesiones y solicitudes de chat (familiar)
 - Gestión de colecciones y ejercicios (sop, teacher)
 
 #### 2.3 Requerimientos no funcionales
@@ -134,7 +134,7 @@ Actores: **admin**, **sop**, **teacher**, **student**, **tutor**.
 
 **Diagrama necesario ★**: Jerarquía de roles — cascada de resolución en 3 niveles (directa → grupo Enso → grupo AD → fallback student).
 
-- Cinco roles inmutables: `admin`, `sop`, `teacher`, `student`, `tutor`.
+- Cinco roles inmutables: `admin`, `sop`, `teacher`, `student`, `family`.
 - Middleware `role:X` + `slug:X` en cada ruta protegida.
 - `EnsoUser::activeRole()` evalúa los tres niveles de asignación; el primero que aplica gana.
 
@@ -152,14 +152,14 @@ Actores: **admin**, **sop**, **teacher**, **student**, **tutor**.
 > **Corrección factual pendiente en el Word**: VoiceFlow no es un módulo adicional a los 22 — es el juego 22 (7ª categoría). La frase "22 juegos... más un módulo VoiceFlow" implica 23 en total. Corregir a: "22 juegos: 21 en seis dominios cognitivos más VoiceFlow como categoría de reconocimiento de voz".
 
 #### 5.4 Flujo de Comunicación y Soporte
-→ `ARCHITECTURE.md` §11. → `docs/internal/TUTOR_FLOW.md`.
+→ `ARCHITECTURE.md` §11. → `docs/internal/FAMILY_FLOW.md`.
 
-**Diagrama necesario ★**: Flujo WebSocket del tutor legal — alumno solicita → tutor aprueba/rechaza → evento Reverb → inbox SOP actualizado en tiempo real.
+**Diagrama necesario ★**: Flujo WebSocket del familiar legal — alumno solicita → familiar aprueba/rechaza → evento Reverb → inbox SOP actualizado en tiempo real.
 
 **Sub-secciones** (contenido ya redactado en el Word, pendiente de numerar explícitamente):
-- **5.4.1** Chat de apoyo psicológico (alumno ↔ SOP con supervisión del tutor legal) — `enso_support_requests`, `enso_chat_messages`, canal `chat.{id}`.
-- **5.4.2** Sistema de citas y Calendario SOP — `enso_appointments`, flujo `pending_tutor` si hay tutor asignado.
-- **5.4.3** Mensajería interna (Inbox) — `enso_messages` con To/CC/BCC, accesible para admin, sop, teacher y tutor.
+- **5.4.1** Chat de apoyo psicológico (alumno ↔ SOP con supervisión del familiar legal) — `enso_support_requests`, `enso_chat_messages`, canal `chat.{id}`.
+- **5.4.2** Sistema de citas y Calendario SOP — `enso_appointments`, flujo `pending_family` si hay familiar asignado.
+- **5.4.3** Mensajería interna (Inbox) — `enso_messages` con To/CC/BCC, accesible para admin, sop, teacher y familiar.
 
 #### 5.5 Procesamiento Asíncrono e Inteligencia Artificial (ensō·Insight y ensō·Report)
 → `ARCHITECTURE.md` §14 (Procesamiento asíncrono y jobs).
@@ -225,7 +225,7 @@ Entidades: `enso_users`, `enso_groups`, `ad_groups`, `enso_roles`, `enso_collect
 
 #### 7.3 Aislamiento de datos entre roles
 - Los controladores filtran explícitamente por `user_id` o por grupos del rol autenticado.
-- Un alumno no puede leer datos de otro alumno; un tutor solo ve a sus hijos.
+- Un alumno no puede leer datos de otro alumno; un familiar solo ve a sus hijos.
 - Las rutas `/api/*` (SlideOvers) aplican el mismo middleware de rol.
 
 #### 7.4 Validación de entrada
@@ -265,7 +265,7 @@ Los siguientes 6 diagramas son obligatorios para la memoria. Todos los flujos es
 | 3 | **Flujo de autenticación mixto** — Azure AD (OAuth) vs. login local + activación vía n8n | ★★★ | `ARCHITECTURE.md` §6, §12 |
 | 4 | **Jerarquía de roles (RBAC)** — cascada de resolución: directa → grupo Enso → grupo AD → fallback | ★★★ | `ARCHITECTURE.md` §5 |
 | 5 | **Flujo de sesión de juego y alertas** — colección → reproducción (nativo/iframe) → resultado → risk_rules → alerta | ★★★ | `ARCHITECTURE.md` §7–8 |
-| 6 | **Flujo WebSocket del tutor legal** — alumno solicita → tutor aprueba/rechaza → evento Reverb → inbox SOP | ★★★ | `ARCHITECTURE.md` §11 |
+| 6 | **Flujo WebSocket del familiar legal** — alumno solicita → familiar aprueba/rechaza → evento Reverb → inbox SOP | ★★★ | `ARCHITECTURE.md` §11 |
 
 ---
 
@@ -286,7 +286,7 @@ Los siguientes 6 diagramas son obligatorios para la memoria. Todos los flujos es
 | `internal/ROUTING.md` | Todos los controladores con queries, validaciones y shapes de respuesta |
 | `internal/Context.md` | Contexto funcional completo: módulos, modelo de datos, integraciones |
 | `internal/GAME_PLAY_FLOW.md` | Detalle técnico del reproductor: slugs, registry, controladores |
-| `internal/TUTOR_FLOW.md` | Flujo completo del tutor: chat, citas, WebSocket, restricciones |
+| `internal/FAMILY_FLOW.md` | Flujo completo del familiar: chat, citas, WebSocket, restricciones |
 | `internal/DB_GAPS.md` | Gaps del esquema de BD identificados durante el desarrollo (histórico) |
 | `internal/FRONTEND_GAPS.md` | Estado de implementación del front-end (histórico) |
 | `internal/n8n_guide.md` | Configuración de n8n y flujo de invitación de usuarios |

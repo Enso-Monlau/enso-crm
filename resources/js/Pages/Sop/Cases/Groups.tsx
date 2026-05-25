@@ -24,12 +24,12 @@ interface Props {
     pagination: PaginationMeta;
     filters: { search?: string; mine?: string; climates?: string };
     availableRoles: { value: string; label: string }[];
-    availableTutors: { value: string; label: string }[];
+    availableTeachers: { value: string; label: string }[];
 }
 
 // ─── Página ───────────────────────────────────────────────────────────────────
 
-export default function Groups({ groups, pagination, filters, availableRoles, availableTutors }: Props) {
+export default function Groups({ groups, pagination, filters, availableRoles, availableTeachers }: Props) {
     const [search, setSearch]               = useState(filters.search ?? '');
     const [editOpen, setEditOpen]           = useState(false);
     const [selectedGroup, setSelectedGroup] = useState<GroupSlideOverData | null>(null);
@@ -57,8 +57,8 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const payload: any = {
             name:          data.name,
-            roleId:        data.roleId || null,
-            tutorIds:      data.tutorIds,
+            type:          data.type ?? null,
+            teacherIds:    data.teacherIds,
             adGroupIds:    data.adGroupIds,
             members:       data.members,
             collectionIds: data.collectionIds,
@@ -146,12 +146,12 @@ export default function Groups({ groups, pagination, filters, availableRoles, av
                     onClose={() => setEditOpen(false)}
                     group={selectedGroup}
                     availableRoles={availableRoles}
-                    availableTutors={availableTutors}
+                    availableTeachers={availableTeachers}
                     loadUsers={loadUsers}
                     loadAdGroups={loadAdGroups}
                     onSave={handleSave}
                     onDelete={handleDeleteGroup}
-                    canRemoveAllTutors={false}
+                    canRemoveAllTeachers={false}
                     canManageCollections
                 />
             )}

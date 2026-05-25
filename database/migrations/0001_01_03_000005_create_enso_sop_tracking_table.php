@@ -15,8 +15,13 @@ return new class extends Migration
             $table->id();
             $table->foreignId('student_id')
                 ->constrained('enso_users', 'id', 'fk_enso_sop_tracking_student');
+            $table->foreignId('author_id')
+                ->nullable()
+                ->constrained('enso_users', 'id', 'fk_enso_sop_tracking_author')
+                ->nullOnDelete();
             $table->timestamp('tracking_date', 0);
             $table->text('notes')->nullable();
+            $table->boolean('is_private')->default(true);
             $table->timestamps(0);
             $table->softDeletes('deleted_at', 0);
         });

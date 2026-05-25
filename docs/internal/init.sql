@@ -1,4 +1,4 @@
-CREATE TABLE "centers" (
+﻿CREATE TABLE "centers" (
   "id" bigint PRIMARY KEY,
   "name" varchar(30) NOT NULL,
   "address" varchar(100) NOT NULL,
@@ -170,9 +170,9 @@ CREATE TABLE "enso_relation_types" (
   "type" varchar(50)
 );
 
-CREATE TABLE "enso_tutor_student" (
+CREATE TABLE "enso_family_student" (
   "student_id" bigint NOT NULL,
-  "tutor_id" bigint NOT NULL,
+  "family_id" bigint NOT NULL,
   "relationship_type_id" bigint NOT NULL,
   "created_at" timestamp(0),
   "updated_at" timestamp(0)
@@ -448,9 +448,9 @@ ALTER TABLE "enso_messages_recipients" ADD CONSTRAINT "fk_enso_messages_recipien
 
 ALTER TABLE "enso_users" ADD CONSTRAINT "fk_enso_users_external" FOREIGN KEY ("external_user_id") REFERENCES "users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "enso_tutor_student" ADD CONSTRAINT "fk_enso_tutor_student_child" FOREIGN KEY ("student_id") REFERENCES "enso_users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "enso_family_student" ADD CONSTRAINT "fk_enso_family_student_child" FOREIGN KEY ("student_id") REFERENCES "enso_users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "enso_tutor_student" ADD CONSTRAINT "fk_enso_tutor_student_tutor" FOREIGN KEY ("tutor_id") REFERENCES "enso_users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "enso_family_student" ADD CONSTRAINT "fk_enso_family_student_family" FOREIGN KEY ("family_id") REFERENCES "enso_users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "enso_games_sessions" ADD CONSTRAINT "fk_enso_users_games_student" FOREIGN KEY ("student_id") REFERENCES "enso_users" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
@@ -464,7 +464,7 @@ ALTER TABLE "enso_appt_user" ADD CONSTRAINT "fk_enso_appt_user_user" FOREIGN KEY
 
 ALTER TABLE "enso_tag_relations" ADD CONSTRAINT "fk_enso_tags_relation" FOREIGN KEY ("tag_id") REFERENCES "enso_tags" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
-ALTER TABLE "enso_tutor_student" ADD FOREIGN KEY ("relationship_type_id") REFERENCES "enso_relation_types" ("id") DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE "enso_family_student" ADD FOREIGN KEY ("relationship_type_id") REFERENCES "enso_relation_types" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
 ALTER TABLE "enso_slugs_roles" ADD CONSTRAINT "fk_slugs_roles_role" FOREIGN KEY ("role_id") REFERENCES "enso_roles" ("id") DEFERRABLE INITIALLY IMMEDIATE;
 
@@ -512,7 +512,7 @@ VALUES
   (1, 'SOP', 'Miembro del Soporte de Orientación Pedagógica'),
   (2, 'Teacher', 'Docente'),
   (3, 'Student', 'Alumno'),
-  (4, 'Tutor', 'Tutor legal del alumno');
+  (4, 'Familiar', 'Familiar legal del alumno');
 INSERT INTO "enso_relation_types" ("id", "type")
 VALUES
   (0, 'Father'),
@@ -521,7 +521,7 @@ VALUES
   (3, 'Brother'),
   (4, 'Aunt'),
   (5, 'Uncle'),
-  (6, 'Legal Tutor');
+  (6, 'Legal Guardian');
 INSERT INTO "enso_recipient_types" ("id", "name")
 VALUES
   (0, 'To'),

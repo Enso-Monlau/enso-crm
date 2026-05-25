@@ -23,7 +23,7 @@ class SearchController extends Controller
             );
 
         if ($role) {
-            $query->whereHas('activeRoleAssignation.role', fn ($q2) => $q2->where('name', $role));
+            $query->whereHas('ensoGroups.roleAssignation.role', fn ($q2) => $q2->where('name', $role));
         }
 
         $results = $query->limit(10)->get();
@@ -43,18 +43,20 @@ class SearchController extends Controller
         $role = $request->input('role');
 
         $query = EnsoGroup::whereNull('deleted_at')
+            ->where('is_system', false)
             ->where('name', 'ilike', "%{$q}%");
 
         if ($role) {
             $query->whereHas('roleAssignation.role', fn ($q2) => $q2->where('name', $role));
         }
 
-        $results = $query->limit(10)->get();
+        $results = $query->withCount('ensoUsers')->limit(10)->get();
 
         return response()->json(
             $results->map(fn ($g) => [
                 'value' => (string) $g->id,
                 'label' => $g->name,
+                'meta'  => ['studentsCount' => $g->enso_users_count],
             ])
         );
     }

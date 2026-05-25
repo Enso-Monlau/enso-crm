@@ -127,7 +127,6 @@ export const UsersTable: React.FC<UsersTableProps> = ({
 
                     {isSop && (
                         <>
-                            <TableHead className="w-[15%]">Grupo</TableHead>
                             <TableHead className="w-[11%] text-center">Riesgo</TableHead>
                             <TableHead className="w-[9%] text-center">Ánimo</TableHead>
                             <TableHead className="w-[27%]">Progreso</TableHead>
@@ -136,7 +135,6 @@ export const UsersTable: React.FC<UsersTableProps> = ({
 
                     {isTeacher && (
                         <>
-                            <TableHead className="w-[19%]">Grupo</TableHead>
                             <TableHead className="w-[13%] text-center">Riesgo</TableHead>
                             <TableHead className="w-[10%] text-center">Ánimo</TableHead>
                             <TableHead className="w-[17%]">Progreso</TableHead>
@@ -177,7 +175,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
                             <>
                                 <TableCell>
                                     <div className="flex gap-1">
-                                        <RoleBadge role={user.role || 'User'} />
+                                        {user.role && (<Badge label={user.role} withDot={false} />)}
                                         {user.source === 'ad' && <Badge label="Azure AD" withDot={false} />}
                                     </div>
                                 </TableCell>
@@ -190,9 +188,7 @@ export const UsersTable: React.FC<UsersTableProps> = ({
 
                         {isSop && (
                             <>
-                                <TableCell>
-                                    <Badge label={user.group || '—'} variant="gray" withDot={false} />
-                                </TableCell>
+                                
                                 <TableCell className="text-center">
                                     <Badge label={riskLabel(user.risk)} variant={riskVariant(user.risk)} withDot={false} />
                                 </TableCell>
@@ -211,9 +207,6 @@ export const UsersTable: React.FC<UsersTableProps> = ({
 
                         {isTeacher && (
                             <>
-                                <TableCell>
-                                    <Badge label={user.group || '—'} variant="gray" withDot={false} />
-                                </TableCell>
                                 <TableCell className="text-center">
                                     <Badge label={riskLabel(user.risk)} variant={riskVariant(user.risk)} withDot={false} />
                                 </TableCell>

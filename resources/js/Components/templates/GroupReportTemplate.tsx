@@ -33,7 +33,7 @@ export interface GroupReportGroup {
     id: string;
     name: string;
     roleName?: string | null;
-    tutors: { id: string; name: string }[];
+    teachers: { id: string; name: string }[];
     studentsCount: number;
     climate?: "sunny" | "cloudy" | null;
     risk?: { low: number; medium: number; high: number };
@@ -262,12 +262,12 @@ export default function GroupReportTemplate({
                         </span>
                     </div>
 
-                    {group.tutors.length > 0 && (
+                    {group.teachers.length > 0 && (
                         <>
                             <div className="w-px h-6 bg-border-line" />
                             <div className="flex items-center gap-2">
                                 <GraduationCap size={16} className="text-text-muted" />
-                                <span>{group.tutors.map(t => t.name).join(", ")}</span>
+                                <span>{group.teachers.map(t => t.name).join(", ")}</span>
                             </div>
                         </>
                     )}

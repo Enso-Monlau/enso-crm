@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\EnsoGroup;
 use App\Models\EnsoRole;
-use App\Models\EnsoRoleAssignation;
 use App\Models\EnsoUser;
 use App\Services\ActivationService;
 use App\Support\Phone;
@@ -19,21 +19,20 @@ class UsersController extends Controller
     public function index(Request $request)
     {
         $query = EnsoUser::query()
-            ->with(['activeRoleAssignation.role']);
+            ->with(['ensoGroups.roleAssignation.role']);
 
         if ($search = $request->search) {
             $query->where(fn ($q) => $q
                 ->whereRaw("CONCAT(COALESCE(name,''), ' ', COALESCE(last_name_1,'')) ILIKE ?", ["%{$search}%"])
                 ->orWhere('email', 'ilike', "%{$search}%")
-                ->orWhere('dni',   'ilike', "%{$search}%")
             );
         }
 
         if ($roles = $request->roles) {
             $roleList = array_filter(explode(',', $roles));
-            $query->whereHas('activeRoleAssignation.role', fn ($q) => $q->whereIn('name', $roleList));
+            $query->whereHas('ensoGroups.roleAssignation.role', fn ($q) => $q->whereIn('name', $roleList));
         } elseif ($role = $request->role) {
-            $query->whereHas('activeRoleAssignation.role', fn ($q) => $q->where('name', $role));
+            $query->whereHas('ensoGroups.roleAssignation.role', fn ($q) => $q->where('name', $role));
         }
 
         if ($statuses = $request->input('statuses')) {
@@ -51,17 +50,19 @@ class UsersController extends Controller
             'users'          => $users->map(fn ($u) => [
                 'id'         => (string) $u->id,
                 'name'       => $u->fullName(),
-                'dni'        => $u->dni ?? '',
                 'email'      => $u->email ?? '',
-                'role'       => $u->activeRoleAssignation?->role?->name,
+                'role'       => $u->activeRole()?->name,
                 'source'     => $u->source,
                 'status'     => $u->status,
                 'lastAccess' => null,
             ]),
             'pagination'     => $this->paginationMeta($users),
             'filters'        => $request->only(['search', 'roles', 'statuses']),
-            // value = slug para que coincida con lo que devuelve la API y el front compare correctamente
-            'availableRoles'        => EnsoRole::orderBy('name')->get()->map(fn ($r) => ['value' => $r->name, 'label' => $r->name]),
+            // value = role slug, label = system group name for the role picker
+            'availableRoles'        => EnsoGroup::system()->with('roleAssignation.role')->orderBy('name')->get()
+                ->map(fn ($g) => ['value' => $g->roleAssignation?->role?->name ?? '', 'label' => $g->name])
+                ->filter(fn ($r) => $r['value'] !== '')
+                ->values(),
             'availableRelationTypes' => DB::table('enso_relation_types')->orderBy('type')->get()->map(fn ($rt) => ['value' => (string) $rt->id, 'label' => $rt->type]),
         ]);
     }
@@ -69,7 +70,10 @@ class UsersController extends Controller
     public function create()
     {
         return Inertia::render('Admin/Directory/UsersCreate', [
-            'availableRoles'        => EnsoRole::orderBy('name')->get()->map(fn ($r) => ['value' => $r->name, 'label' => $r->name]),
+            'availableRoles'        => EnsoGroup::system()->with('roleAssignation.role')->orderBy('name')->get()
+                ->map(fn ($g) => ['value' => $g->roleAssignation?->role?->name ?? '', 'label' => $g->name])
+                ->filter(fn ($r) => $r['value'] !== '')
+                ->values(),
             'availableRelationTypes' => DB::table('enso_relation_types')->orderBy('type')->get()->map(fn ($rt) => ['value' => (string) $rt->id, 'label' => $rt->type]),
         ]);
     }
@@ -111,13 +115,7 @@ class UsersController extends Controller
                     'status'       => 'pending',
                 ]);
 
-                $role = EnsoRole::where('name', $data['roleId'])->firstOrFail();
-                EnsoRoleAssignation::where('enso_user_id', $deleted->id)->delete();
-                EnsoRoleAssignation::create([
-                    'role_id'      => $role->id,
-                    'enso_user_id' => $deleted->id,
-                ]);
-
+                $this->assignSystemGroup($deleted->id, $data['roleId']);
                 app(ActivationService::class)->createActivationFlow($deleted);
             });
 
@@ -137,12 +135,7 @@ class UsersController extends Controller
                 'status'       => 'pending',
             ]);
 
-            $role = EnsoRole::where('name', $data['roleId'])->firstOrFail();
-            EnsoRoleAssignation::create([
-                'role_id'      => $role->id,
-                'enso_user_id' => $user->id,
-            ]);
-
+            $this->assignSystemGroup($user->id, $data['roleId']);
             app(ActivationService::class)->createActivationFlow($user);
         });
 
@@ -158,14 +151,13 @@ class UsersController extends Controller
             'roleId'      => 'sometimes|exists:enso_roles,name',
             'phone_number'=> 'sometimes|nullable|string|max:20',
             'birthdate'   => 'sometimes|nullable|date|before:today',
-            'location'    => 'sometimes|nullable|string|max:100',
             'groups'               => 'sometimes|array',
             'groups.*.id'          => 'exists:enso_groups,id',
             'managedGroups'        => 'sometimes|array',
             'managedGroups.*.id'   => 'exists:enso_groups,id',
-            'tutors'                    => 'sometimes|array',
-            'tutors.*.id'               => 'exists:enso_users,id',
-            'tutors.*.relationTypeId'   => 'required_with:tutors|exists:enso_relation_types,id',
+            'guardians'                    => 'sometimes|array',
+            'guardians.*.id'               => 'exists:enso_users,id',
+            'guardians.*.relationTypeId'   => 'required_with:guardians|exists:enso_relation_types,id',
             'students'                  => 'sometimes|array',
             'students.*.id'             => 'exists:enso_users,id',
             'students.*.relationTypeId' => 'required_with:students|exists:enso_relation_types,id',
@@ -186,11 +178,6 @@ class UsersController extends Controller
                 'birthdate'    => $data['birthdate']    ?? null,
             ], fn ($v) => $v !== null);
 
-            // location puede no existir como columna; lo intentamos de forma segura
-            if (array_key_exists('location', $data)) {
-                $fields['location'] = $data['location'];
-            }
-
             if ($fields) {
                 $user->update($fields);
             }
@@ -204,24 +191,25 @@ class UsersController extends Controller
                 }
             }
 
-            // Rol
+            // Rol: move user between system groups
             if (isset($data['roleId'])) {
-                $role = EnsoRole::where('name', $data['roleId'])->firstOrFail();
-                EnsoRoleAssignation::where('enso_user_id', $id)->delete();
-                EnsoRoleAssignation::create(['role_id' => $role->id, 'enso_user_id' => $id]);
+                $this->assignSystemGroup($id, $data['roleId']);
             }
 
-            // Grupos
+            // Grupos (non-system, source='direct' only — AD memberships are managed by SSO)
             if (isset($data['groups'])) {
-                $groupIds = collect($data['groups'])->pluck('id');
-                DB::table('enso_users_groups')->where('user_id', $id)->delete();
+                $groupIds  = collect($data['groups'])->pluck('id');
+                $systemIds = EnsoGroup::system()->pluck('id');
+                DB::table('enso_users_groups')
+                    ->where('user_id', $id)
+                    ->whereNotIn('group_id', $systemIds)
+                    ->where('source', 'direct')
+                    ->delete();
                 foreach ($groupIds as $gid) {
-                    DB::table('enso_users_groups')->insert([
-                        'user_id'    => $id,
-                        'group_id'   => $gid,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
+                    DB::table('enso_users_groups')->updateOrInsert(
+                        ['user_id' => $id, 'group_id' => $gid],
+                        ['source' => 'direct', 'created_at' => now(), 'updated_at' => now()]
+                    );
                 }
             }
 
@@ -231,27 +219,27 @@ class UsersController extends Controller
                 $user->managedGroups()->sync($managedIds);
             }
 
-            // Tutores (el usuario editado es alumno)
-            if (isset($data['tutors'])) {
-                DB::table('enso_tutor_student')->where('student_id', $id)->delete();
-                foreach ($data['tutors'] as $tutor) {
-                    DB::table('enso_tutor_student')->insert([
+            // Familiares legales (el usuario editado es alumno)
+            if (isset($data['guardians'])) {
+                DB::table('enso_family_student')->where('student_id', $id)->delete();
+                foreach ($data['guardians'] as $guardian) {
+                    DB::table('enso_family_student')->insert([
                         'student_id'           => $id,
-                        'tutor_id'             => $tutor['id'],
-                        'relationship_type_id' => $tutor['relationTypeId'],
+                        'family_id'            => $guardian['id'],
+                        'relationship_type_id' => $guardian['relationTypeId'],
                         'created_at'           => now(),
                         'updated_at'           => now(),
                     ]);
                 }
             }
 
-            // Alumnos (el usuario editado es tutor)
+            // Alumnos (el usuario editado es familiar legal)
             if (isset($data['students'])) {
-                DB::table('enso_tutor_student')->where('tutor_id', $id)->delete();
+                DB::table('enso_family_student')->where('family_id', $id)->delete();
                 foreach ($data['students'] as $student) {
-                    DB::table('enso_tutor_student')->insert([
+                    DB::table('enso_family_student')->insert([
                         'student_id'           => $student['id'],
-                        'tutor_id'             => $id,
+                        'family_id'            => $id,
                         'relationship_type_id' => $student['relationTypeId'],
                         'created_at'           => now(),
                         'updated_at'           => now(),
@@ -266,6 +254,31 @@ class UsersController extends Controller
     public function destroy(string $id)
     {
         EnsoUser::findOrFail($id)->delete();
+    }
+
+    private function assignSystemGroup(int|string $userId, string $roleSlug): void
+    {
+        $role = EnsoRole::where('name', $roleSlug)->first();
+        if (!$role) return;
+
+        $newGroup = EnsoGroup::system()
+            ->whereHas('roleAssignation', fn ($q) => $q->where('role_id', $role->id))
+            ->first();
+        if (!$newGroup) return;
+
+        // Remove user from all system groups, then join the new one
+        $systemIds = EnsoGroup::system()->pluck('id');
+        DB::table('enso_users_groups')
+            ->where('user_id', $userId)
+            ->whereIn('group_id', $systemIds)
+            ->delete();
+
+        DB::table('enso_users_groups')->insert([
+            'user_id'    => $userId,
+            'group_id'   => $newGroup->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 
     protected function paginationMeta($paginator): array

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 trait LoadsStudentReport
 {
-    protected function reportAcademicTutors(string $studentId): array
+    protected function reportAcademicTeachers(string $studentId): array
     {
         $teachers = DB::table('enso_users_groups as ug')
             ->join('enso_group_teachers as gt', 'ug.group_id', '=', 'gt.group_id')
@@ -55,10 +55,10 @@ trait LoadsStudentReport
     {
         $student = EnsoUser::with('studentMetric')->findOrFail($studentId);
 
-        $familyRelations = DB::table('enso_tutor_student')
-            ->join('enso_users as tu', 'enso_tutor_student.tutor_id', '=', 'tu.id')
-            ->join('enso_relation_types', 'enso_tutor_student.relationship_type_id', '=', 'enso_relation_types.id')
-            ->where('enso_tutor_student.student_id', $studentId)
+        $familyRelations = DB::table('enso_family_student')
+            ->join('enso_users as tu', 'enso_family_student.family_id', '=', 'tu.id')
+            ->join('enso_relation_types', 'enso_family_student.relationship_type_id', '=', 'enso_relation_types.id')
+            ->where('enso_family_student.student_id', $studentId)
             ->select('tu.id', 'tu.name', 'tu.last_name_1', 'tu.email', 'enso_relation_types.type')
             ->orderBy('tu.name')
             ->get()
@@ -151,6 +151,14 @@ trait LoadsStudentReport
 
     protected function reportStudentGroups(string $studentId): array
     {
+        // Enso group IDs that the student has via their AD groups (for viaAd flag)
+        $adLinkedGroupIds = DB::table('enso_user_ad_groups as uag')
+            ->join('enso_groups_ad as ga', 'uag.ad_group_id', '=', 'ga.ad_group_id')
+            ->where('uag.user_id', $studentId)
+            ->pluck('ga.enso_group_id')
+            ->unique()
+            ->toArray();
+
         return DB::table('enso_users_groups as ug')
             ->join('enso_groups as g', 'ug.group_id', '=', 'g.id')
             ->leftJoin('enso_roles_group_assignations as rga', 'rga.enso_group_id', '=', 'g.id')
@@ -160,7 +168,7 @@ trait LoadsStudentReport
             ->select('g.id', 'g.name', 'g.year', 'r.name as role_name')
             ->orderBy('g.name')
             ->get()
-            ->map(function ($g) {
+            ->map(function ($g) use ($adLinkedGroupIds) {
                 $teachers = DB::table('enso_group_teachers as gt')
                     ->join('enso_users as u', 'gt.teacher_id', '=', 'u.id')
                     ->where('gt.group_id', $g->id)
@@ -175,6 +183,7 @@ trait LoadsStudentReport
                     'year'     => $g->year,
                     'roleName' => $g->role_name,
                     'teachers' => $teachers ?: null,
+                    'viaAd'    => in_array($g->id, $adLinkedGroupIds),
                 ];
             })
             ->toArray();

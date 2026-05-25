@@ -43,8 +43,8 @@ export interface TrackingEntry { id: string; date: string; notes: string; files:
 export interface InsightEntry { id: string; content: string; date: string; type?: string; }
 export interface GameSession { id: string; game: string; collection: string; time: number; errors: number; date: string; is_valid: boolean; }
 export interface FamilyRelation { id: string; name: string; email: string; relationshipType: string; }
-export interface AcademicTutor { id: string; name: string; email: string; role: "teacher" | "sop"; group?: string | null; }
-export interface StudentGroup { id: string; name: string; year?: string | null; roleName?: string | null; teachers?: string | null; }
+export interface AcademicTeacher { id: string; name: string; email: string; role: "teacher" | "sop"; group?: string | null; }
+export interface StudentGroup { id: string; name: string; year?: string | null; roleName?: string | null; teachers?: string | null; viaAd?: boolean; }
 
 export interface ReportStudent {
     id: string;
@@ -60,7 +60,7 @@ export interface StudentReportTemplateProps {
     trackings: TrackingEntry[];
     insights: InsightEntry[];
     gameSessions: GameSession[];
-    academicTutors?: AcademicTutor[];
+    academicTeachers?: AcademicTeacher[];
     studentGroups?: StudentGroup[];
     canEdit: boolean;
     canManageTrackings: boolean;
@@ -182,7 +182,7 @@ export default function StudentReportTemplate({
     trackings,
     insights,
     gameSessions,
-    academicTutors = [],
+    academicTeachers = [],
     studentGroups = [],
     canEdit,
     canManageTrackings,
@@ -191,7 +191,7 @@ export default function StudentReportTemplate({
     backUrl,
     baseUrl,
 }: StudentReportTemplateProps) {
-    type ReportTab = "trackings" | "insights" | "sessions" | "family" | "tutors" | "groups" | "collections";
+    type ReportTab = "trackings" | "insights" | "sessions" | "family" | "teachers" | "groups" | "collections";
 
     const [activeTab, setActiveTab] = useState<ReportTab>("trackings");
     const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -267,7 +267,7 @@ export default function StudentReportTemplate({
         { label: "Insights IA",  value: "insights" },
         { label: "Sesiones",     value: "sessions" },
         { label: "Familiares",   value: "family" },
-        { label: "Docentes",     value: "tutors" },
+        { label: "Docentes",     value: "teachers" },
         { label: "Grupos",       value: "groups" },
         { label: "Colecciones",  value: "collections" },
     ];
@@ -592,16 +592,16 @@ export default function StudentReportTemplate({
                         </div>
                     )}
 
-                    {/* ── Tab Familia y Tutores (Mismo diseño de cards) ── */}
-                    {(activeTab === "family" || activeTab === "tutors") && (
+                    {/* ── Tab Familia y Docentes (Mismo diseño de cards) ── */}
+                    {(activeTab === "family" || activeTab === "teachers") && (
                         <div className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 bg-bg-app/20 w-full">
-                            {(activeTab === "family" ? familyRelations : academicTutors).length === 0 ? (
+                            {(activeTab === "family" ? familyRelations : academicTeachers).length === 0 ? (
                                 <div className="col-span-full py-12 flex flex-col items-center gap-2 text-text-muted">
                                     <AlertTriangle size={24} className="opacity-40" />
                                     <p className="text-sm italic">Sin registros</p>
                                 </div>
                             ) : (
-                                (activeTab === "family" ? familyRelations : academicTutors).map((person: any) => (
+                                (activeTab === "family" ? familyRelations : academicTeachers).map((person: any) => (
                                     <div key={person.id} className="flex items-center gap-4 px-5 py-4 bg-bg-card rounded-xl outline-1 -outline-offset-1 outline-border-line shadow-sm">
                                         <div className="w-10 h-10 rounded-full bg-brand-surface flex items-center justify-center shrink-0">
                                             {person.role === "teacher" ? <GraduationCap size={18} className="text-brand-primary" /> : <User size={18} className="text-brand-primary" />}
@@ -641,11 +641,11 @@ export default function StudentReportTemplate({
                                                 <span className="text-xs text-text-muted truncate font-sans">{g.teachers}</span>
                                             )}
                                         </div>
-                                        <div className="flex items-center gap-2 shrink-0">
-                                            {g.roleName && (
-                                                <Badge label={g.roleName} variant="blue" withDot={false} />
-                                            )}
-                                        </div>
+                                        {g.viaAd && (
+                                            <div className="shrink-0">
+                                                <Badge label="via Microsoft" variant="gray" withDot={false} />
+                                            </div>
+                                        )}
                                     </div>
                                 ))
                             )}
@@ -681,9 +681,7 @@ export default function StudentReportTemplate({
                                                     <div className="flex items-center justify-between">
                                                         <span className="text-xs text-text-muted font-sans">{c.groupName}</span>
                                                         {c.dueDate && (
-                                                            <span className="text-[10px] font-semibold text-state-warning bg-state-warning-subtle px-2 py-0.5 rounded font-sans">
-                                                                Límite: {new Date(c.dueDate).toLocaleDateString("es-ES")}
-                                                            </span>
+                                                            <Badge label={ `Límite: ${new Date(c.dueDate).toLocaleDateString("es-ES")}`} variant="yellow" withDot={false} />
                                                         )}
                                                     </div>
                                                 </div>

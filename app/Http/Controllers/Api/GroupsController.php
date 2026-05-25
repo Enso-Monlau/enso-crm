@@ -13,24 +13,30 @@ class GroupsController extends Controller
     {
         $numericId = str_starts_with($id, 'enso-') ? substr($id, 5) : $id;
 
-        $group = EnsoGroup::with(['ensoUsers', 'teachers.activeRoleAssignation.role', 'adGroups', 'roleAssignation.role'])
-            ->findOrFail($numericId);
+        $group = EnsoGroup::with([
+            'ensoUsers' => fn($q) => $q->withPivot('source'),
+            'teachers.ensoGroups.roleAssignation.role',
+            'adGroups',
+            'roleAssignation.role',
+        ])->findOrFail($numericId);
+
+        $directMembers = $group->ensoUsers->filter(fn($u) => $u->pivot->source === 'direct');
+        $adMembers     = $group->ensoUsers->filter(fn($u) => $u->pivot->source === 'ad');
+
+        $mapUser = fn($u) => ['id' => (string) $u->id, 'name' => $u->fullName(), 'email' => $u->email ?? ''];
 
         return response()->json([
             'id'         => "enso-{$group->id}",
             'name'       => $group->name,
             'year'       => $group->year  ?? '',
-            'tutorIds'   => $group->teachers->pluck('id')->map(fn($id) => (string) $id)->values(),
-            'tutors'     => $group->teachers->map(fn($u) => [
+            'teacherIds' => $group->teachers->pluck('id')->map(fn($id) => (string) $id)->values(),
+            'teachers'   => $group->teachers->map(fn($u) => [
                 'id'       => (string) $u->id,
                 'name'     => $u->fullName(),
-                'roleName' => $u->activeRoleAssignation?->role?->name ?? null,
+                'roleName' => $u->activeRole()?->name ?? null,
             ]),
-            'members'    => $group->ensoUsers->map(fn($u) => [
-                'id'    => (string) $u->id,
-                'name'  => $u->fullName(),
-                'email' => $u->email ?? '',
-            ]),
+            'members'    => $directMembers->map($mapUser)->values(),
+            'adMembers'  => $adMembers->map($mapUser)->values(),
             'adGroupIds' => $group->adGroups->pluck('id')->map(fn($id) => (string) $id)->values(),
             'adGroups'   => $group->adGroups->map(fn($g) => [
                 'id'   => (string) $g->id,
@@ -38,6 +44,8 @@ class GroupsController extends Controller
             ]),
             'roleId'     => $group->roleAssignation ? (string) $group->roleAssignation->role_id : '',
             'roleName'   => $group->roleAssignation?->role?->name ?? '',
+            'isSystem'   => (bool) $group->is_system,
+            'type'       => $group->type ?? null,
             'source'     => 'local',
         ]);
     }

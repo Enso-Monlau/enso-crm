@@ -18,12 +18,12 @@ return new class extends Migration
                 ->constrained('enso_users', 'id', 'fk_enso_sr_sop')
                 ->nullOnDelete();
             $table->string('requested_by', 10);
-            $table->string('status', 20)->default('pending_tutor');
+            $table->string('status', 20)->default('pending_family');
             $table->timestamps(0);
         });
 
-        DB::statement("ALTER TABLE enso_support_requests ADD CONSTRAINT chk_sr_requested_by CHECK (requested_by IN ('student', 'sop', 'tutor'))");
-        DB::statement("ALTER TABLE enso_support_requests ADD CONSTRAINT chk_sr_status CHECK (status IN ('pending_tutor', 'approved', 'rejected', 'closed'))");
+        DB::statement("ALTER TABLE enso_support_requests ADD CONSTRAINT chk_sr_requested_by CHECK (requested_by IN ('student', 'sop', 'family'))");
+        DB::statement("ALTER TABLE enso_support_requests ADD CONSTRAINT chk_sr_status CHECK (status IN ('pending_family', 'approved', 'rejected', 'closed'))");
     }
 
     public function down(): void

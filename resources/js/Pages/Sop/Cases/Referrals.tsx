@@ -27,13 +27,14 @@ import {
 
 interface Referral {
     id: string;
-    teacherName: string;
+    senderName: string;
+    senderRole: "teacher" | "family" | "student";
     studentName: string;
     studentId: string;
     type: "chat" | "appointment" | "general";
     urgency: "normal" | "high";
     reason: string;
-    status: "pending" | "resolved" | "dismissed";
+    status: "pending" | "pending_family" | "resolved" | "dismissed";
     createdAt: string;
 }
 
@@ -65,10 +66,11 @@ const typeLabel = (t: Referral["type"]) =>
     ({ chat: "Chat", appointment: "Cita", general: "General" })[t];
 const statusMeta = (s: Referral["status"]) =>
     ({
-        pending: { label: "Pendiente", variant: "yellow" as const },
-        resolved: { label: "Resuelta", variant: "green" as const },
-        dismissed: { label: "Desestimada", variant: "gray" as const },
-    })[s];
+        pending:        { label: "Pendiente",      variant: "yellow" as const },
+        pending_family: { label: "En aprobación",  variant: "yellow" as const },
+        resolved:       { label: "Resuelta",       variant: "green"  as const },
+        dismissed:      { label: "Desestimada",    variant: "gray"   as const },
+    })[s] ?? { label: s, variant: "gray" as const };
 
 const STATUS_FILTERS = [
     { key: "all", label: "Todas" },
@@ -195,14 +197,16 @@ export default function Referrals({ referrals, pagination, filters }: Props) {
                                                         >
                                                             {ref.studentName}
                                                         </button>
-                                                        <span className="text-xs text-text-muted truncate font-sans">
-                                                            De:{" "}
-                                                            <span className="font-medium">
-                                                                {
-                                                                    ref.teacherName
-                                                                }
+                                                        <div className="flex items-center gap-1.5">
+                                                            <Badge
+                                                                label={ref.senderRole === "family" ? "Familia" : ref.senderRole === "student" ? "Alumno" : "Docente"}
+                                                                variant={ref.senderRole === "family" ? "yellow" : ref.senderRole === "student" ? "green" : "blue"}
+                                                                withDot={false}
+                                                            />
+                                                            <span className="text-xs text-text-muted truncate font-sans">
+                                                                {ref.senderName}
                                                             </span>
-                                                        </span>
+                                                        </div>
                                                     </div>
                                                 </TableCell>
 

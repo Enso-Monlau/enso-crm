@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\EnsoFile;
 use App\Models\EnsoGameMetric;
+use App\Models\EnsoGroup;
 use App\Models\EnsoInsight;
+use App\Models\EnsoRole;
+use App\Models\EnsoRoleGroupAssignation;
 use App\Models\EnsoSopTracking;
 use App\Models\EnsoUser;
 use Illuminate\Http\Request;
@@ -22,16 +25,23 @@ class StudentsController extends Controller
      */
     public function searchForChat(Request $request)
     {
-        $q = $request->input('q', '');
+        $search = $request->input('q', '');
 
         $activeStudentIds = \App\Models\EnsoSupportRequest::whereNotIn('status', ['rejected', 'closed'])
             ->pluck('student_id');
 
-        $students = EnsoUser::whereHas('ensoRoleAssignations.role', fn($qr) => $qr->where('name', 'student'))
+        $studentRole    = EnsoRole::where('name', 'student')->first();
+        $studentGroupId = $studentRole
+            ? EnsoRoleGroupAssignation::where('role_id', $studentRole->id)->value('enso_group_id')
+            : null;
+
+        $students = EnsoUser::when($studentGroupId, fn($q) =>
+                $q->whereHas('ensoGroups', fn($gq) => $gq->where('enso_groups.id', $studentGroupId))
+            )
             ->whereNotIn('id', $activeStudentIds)
-            ->where(fn($qr) => $qr
-                ->whereRaw("CONCAT(COALESCE(name,''), ' ', COALESCE(last_name_1,'')) ILIKE ?", ["%{$q}%"])
-                ->orWhere('email', 'ilike', "%{$q}%")
+            ->where(fn($q) => $q
+                ->whereRaw("CONCAT(COALESCE(name,''), ' ', COALESCE(last_name_1,'')) ILIKE ?", ["%{$search}%"])
+                ->orWhere('email', 'ilike', "%{$search}%")
             )
             ->orderByRaw("COALESCE(last_name_1,'') ASC")
             ->limit(10)
@@ -47,7 +57,7 @@ class StudentsController extends Controller
 
     public function show(string $id)
     {
-        $student = EnsoUser::findOrFail($id);
+        $student = EnsoUser::with('studentMetric')->findOrFail($id);
 
         $trackingEntries = EnsoSopTracking::where('student_id', $id)
             ->whereNull('deleted_at')
@@ -75,10 +85,10 @@ class StudentsController extends Controller
                 'url'             => Storage::url($f->path),
             ]);
 
-        $familyRelations = DB::table('enso_tutor_student')
-            ->join('enso_users as tu', 'enso_tutor_student.tutor_id', '=', 'tu.id')
-            ->join('enso_relation_types', 'enso_tutor_student.relationship_type_id', '=', 'enso_relation_types.id')
-            ->where('enso_tutor_student.student_id', $id)
+        $familyRelations = DB::table('enso_family_student')
+            ->join('enso_users as tu', 'enso_family_student.family_id', '=', 'tu.id')
+            ->join('enso_relation_types', 'enso_family_student.relationship_type_id', '=', 'enso_relation_types.id')
+            ->where('enso_family_student.student_id', $id)
             ->select('tu.id', 'tu.name', 'tu.last_name_1', 'tu.email', 'enso_relation_types.type')
             ->orderBy('tu.name')
             ->get()
@@ -94,10 +104,8 @@ class StudentsController extends Controller
                 'id'        => (string) $student->id,
                 'name'      => $student->fullName(),
                 'email'     => $student->email ?? '',
-                'dni'       => $student->dni ?? '',
                 'birthdate' => $student->birthdate?->toDateString() ?? '',
-                'group'     => $student->primaryGroup()?->name ?? '—',
-                'risk'      => null,
+                'risk'      => $student->studentMetric?->risk_level,
             ],
             'trackingEntries' => $trackingEntries,
             'files'           => $files,

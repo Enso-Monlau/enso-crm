@@ -21,7 +21,7 @@ export interface ChatConversation {
     lastMessage: string;
     lastMessageAt: string;
     unreadCount: number;
-    status: 'pending_tutor' | 'pending_sop' | 'approved' | 'closed';
+    status: 'pending_family' | 'pending_sop' | 'approved' | 'closed';
 }
 
 export interface ChatMessage {
@@ -33,7 +33,7 @@ export interface ChatMessage {
     sentAt: string;
 }
 
-type StatusFilter = 'all' | 'approved' | 'pending_tutor' | 'closed';
+type StatusFilter = 'all' | 'approved' | 'pending_family' | 'closed';
 
 interface Props {
     conversations: ChatConversation[];
@@ -46,21 +46,31 @@ interface Props {
 
 const InitiateChatSlideOver = ({ isOpen, onClose, loadStudents, onInitiate }: any) => {
     const [studentId, setStudentId] = useState('');
+    const [selectKey, setSelectKey] = useState(0);
+
+    const handleChange = (value: string) => setStudentId(value);
+
+    const handleSubmit = () => {
+        onInitiate(studentId);
+        setStudentId('');
+        setSelectKey((k) => k + 1);
+    };
 
     return (
         <SlideOver isOpen={isOpen} onClose={onClose} title="Nueva conversación">
-            <div className="flex flex-col gap-6 p-2">
+            <div className="flex flex-col gap-6 p-2 overflow-visible">
                 <AsyncSelect
+                    key={selectKey}
                     label="Seleccionar estudiante"
                     placeholder="Buscar estudiante..."
                     loadOptions={loadStudents}
                     value={studentId}
-                    onChange={setStudentId}
+                    onChange={handleChange}
                 />
-                <Button 
-                    className="w-full" 
-                    disabled={!studentId} 
-                    onClick={() => { onInitiate(studentId); setStudentId(''); }}
+                <Button
+                    className="w-full"
+                    disabled={!studentId}
+                    onClick={handleSubmit}
                 >
                     Crear conversación
                 </Button>
@@ -157,7 +167,7 @@ export default function SopChat({
     const statusBadge = (status: ChatConversation['status']) => {
         switch (status) {
             case 'pending_sop':   return <Badge label="Revisión" variant="yellow" withDot />;
-            case 'pending_tutor': return <Badge label="Espera tutor" variant="yellow" withDot />;
+            case 'pending_family': return <Badge label="Espera familiar" variant="yellow" withDot />;
             case 'approved':      return <Badge label="Activo" variant="green" withDot />;
             case 'closed':        return <Badge label="Cerrado" variant="gray" withDot />;
         }
@@ -180,9 +190,9 @@ export default function SopChat({
                     <SearchBar variant="compact" placeholder="Buscar alumno..." value={search} onChange={e => setSearch(e.target.value)} className="w-full bg-bg-app" />
 
                     <div className="flex gap-1 overflow-x-auto pb-1 scrollbar-hide">
-                        {(['all', 'approved', 'pending_tutor', 'closed'] as StatusFilter[]).map(f => (
+                        {(['all', 'approved', 'pending_family', 'closed'] as StatusFilter[]).map(f => (
                             <button key={f} onClick={() => setStatusFilter(f)} className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${statusFilter === f ? 'bg-brand-primary text-white' : 'bg-bg-app text-text-muted hover:bg-border-line'}`}>
-                                {f === 'pending_tutor' ? 'Espera Tutor' : f}
+                                {f === 'pending_family' ? 'Espera Familiar' : f}
                             </button>
                         ))}
                     </div>
@@ -226,7 +236,7 @@ export default function SopChat({
                                         onClick={() => toast.confirm(
                                             '¿Cerrar esta conversación?',
                                             () => router.post(`/sop/chat/${liveActive.id}/close`),
-                                            { description: 'El alumno y su tutor serán notificados del cierre.' },
+                                            { description: 'El alumno y su familiar serán notificados del cierre.' },
                                         )}
                                     />
                                 )}

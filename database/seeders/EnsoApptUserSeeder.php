@@ -25,15 +25,15 @@ class EnsoApptUserSeeder extends Seeder
                 );
             }
 
-            // For approved appointments with a student, also add their tutor if linked
+            // For approved appointments with a student, also add their family member if linked
             if ($appt->student_id) {
-                $tutorId = DB::table('enso_tutor_student')
+                $familyId = DB::table('enso_family_student')
                     ->where('student_id', $appt->student_id)
-                    ->value('tutor_id');
+                    ->value('family_id');
 
-                if ($tutorId) {
+                if ($familyId) {
                     DB::table('enso_appt_user')->updateOrInsert(
-                        ['appt_id' => $appt->id, 'user_id' => $tutorId]
+                        ['appt_id' => $appt->id, 'user_id' => $familyId]
                     );
                 }
             }
