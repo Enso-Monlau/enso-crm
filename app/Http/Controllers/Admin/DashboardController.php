@@ -25,7 +25,7 @@ class DashboardController extends Controller
                 'students' => (int) ($usersByRole['student'] ?? 0),
                 'teachers' => (int) ($usersByRole['teacher'] ?? 0),
                 'sops'     => (int) ($usersByRole['sop']     ?? 0),
-                'tutors'   => (int) ($usersByRole['tutor']   ?? 0),
+                'family'   => (int) ($usersByRole['family'] ?? 0),
             ],
             'pendingAdminRequests' => $pendingAdminRequests,
         ]);

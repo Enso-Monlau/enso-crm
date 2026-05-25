@@ -1,4 +1,4 @@
-# ensō — Pendientes de implementación (final_gaps)
+﻿# ensō — Pendientes de implementación (final_gaps)
 
 > Recopilación de funcionalidades proyectadas en la memoria técnica que aún no están
 > completamente implementadas. Generado durante la revisión del TFG (2026-05-18).
@@ -12,17 +12,17 @@
 La matriz de acceso basada en edad y tutela debe aplicarse tanto en el chat de apoyo
 psicológico como en la creación de citas del calendario SOP:
 
-| Edad | Tutor | Chat | Cita |
+| Edad | family | Chat | Cita |
 |---|---|---|---|
-| Menor (<18) | Sin tutor | ❌ Bloqueado (NoTutorScreen + 422) | ❌ No elegible como asistente |
-| Menor (<18) | Con tutor | ✅ Requiere aprobación del tutor | ✅ Requiere aprobación del tutor |
-| Adulto (≥18) | Sin tutor | ✅ Auto-aprobado (directo) | ✅ Auto-aprobado (directo) |
-| Adulto (≥18) | Con tutor | ✅ Requiere aprobación del tutor | ✅ Requiere aprobación del tutor |
+| Menor (<18) | Sin familiar | ❌ Bloqueado (NoFamilyScreen + 422) | ❌ No elegible como asistente |
+| Menor (<18) | Con familiar | ✅ Requiere aprobación del familiar | ✅ Requiere aprobación del familiar |
+| Adulto (≥18) | Sin familiar | ✅ Auto-aprobado (directo) | ✅ Auto-aprobado (directo) |
+| Adulto (≥18) | Con familiar | ✅ Requiere aprobación del familiar | ✅ Requiere aprobación del familiar |
 
 **Archivos a modificar**:
 - `app/Http/Controllers/Student/SupportRequestController.php` — añadir comprobación de edad antes del `abort_unless`
-- `app/Http/Controllers/Sop/CalendarController.php` — extender `studentHasTutor()` con `isMinor()` para bloquear o aprobar directamente
-- `resources/js/Pages/Student/MySpace.tsx` — adaptar la UI de `NoTutorScreen` para distinguir los dos casos de bloqueo
+- `app/Http/Controllers/Sop/CalendarController.php` — extender `studentHasFamily()` con `isMinor()` para bloquear o aprobar directamente
+- `resources/js/Pages/Student/MySpace.tsx` — adaptar la UI de `NoFamilyScreen` para distinguir los dos casos de bloqueo
 
 ---
 
@@ -73,14 +73,14 @@ El job `ensō·Report` está implementado en backend. Falta la página que lo di
 
 ---
 
-## 5. Tutor/Chat — Vista de lectura del chat (frontend)
+## 5. Familiar/Chat — Vista de lectura del chat (frontend)
 
 **Estado**: Pendiente de implementar (gap conocido)
 
-El tutor legal puede aprobar/rechazar chats pero no puede leer los mensajes intercambiados entre el alumno y el SOP una vez el chat está activo o cerrado.
+El familiar legal puede aprobar/rechazar chats pero no puede leer los mensajes intercambiados entre el alumno y el SOP una vez el chat está activo o cerrado.
 
 **Archivos a crear**:
-- `resources/js/Pages/Tutor/Chat.tsx` (o sección dentro de `Tutor/Dashboard.tsx`) — vista de solo lectura del historial de mensajes
+- `resources/js/Pages/Family/Chat.tsx` (o sección dentro de `Family/Dashboard.tsx`) — vista de solo lectura del historial de mensajes
 
 ---
 

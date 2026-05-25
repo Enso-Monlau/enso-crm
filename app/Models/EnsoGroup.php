@@ -17,7 +17,24 @@ class EnsoGroup extends Model
     protected $fillable = [
         'name',
         'description',
+        'year',
+        'is_system',
+        'type',
     ];
+
+    protected $casts = [
+        'is_system' => 'boolean',
+    ];
+
+    public function scopeSystem($query)
+    {
+        return $query->where('is_system', true);
+    }
+
+    public function scopeNotSystem($query)
+    {
+        return $query->where('is_system', false);
+    }
 
     public $timestamps = true;
 

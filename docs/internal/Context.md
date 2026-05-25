@@ -1,4 +1,4 @@
-# ensō CRM — Contexto técnico y funcional
+﻿# ensō CRM — Contexto técnico y funcional
 
 ## 1. Qué es ensō
 
@@ -34,7 +34,7 @@ Existen **dos tipos de usuario** en el sistema, gestionados en tablas separadas:
 ### 3.1 Usuarios Monlau (`users` + `users_data`)
 
 
-- Son los **usuarios del colegio**: alumnos, profesores, tutores legales, personal.
+- Son los **usuarios del colegio**: alumnos, profesores, familiares legales, personal.
 - Se **sincronizan automáticamente** con la base de datos del centro (Alexia, ERP escolar). Campo clave: `alexia_guid_persona`.
 - Se autentican mediante **Azure AD** (Microsoft). Sus grupos de AD se importan automáticamente en `ad_groups`.
 - Tienen datos completos: nombre, apellidos, DNI, dirección, NS, fecha de nacimiento, cursos matriculados (`users_courses`), etc.
@@ -110,9 +110,9 @@ Los roles son **fijos e inmutables** (no se pueden crear nuevos). Están seedado
 | --- | --- | --- |
 | 0 | Admin | Administrador del sistema |
 | 1 | SOP | Equipo de orientación/psicólogas |
-| 2 | Teacher | Docente/tutor de clase |
+| 2 | Teacher | Docente de clase |
 | 3 | Student | Alumno |
-| 4 | Tutor | Tutor legal (familia) |
+| 4 | family | Familiar legal (familia) |
 
 ### 5.2 Slugs de permisos
 
@@ -217,11 +217,11 @@ Sistema de mensajería entre usuarios con soporte para To, CC y BCC (`enso_recip
 Canal de comunicación directo entre el SOP y un alumno. Flujo:
 
 1. El alumno solicita el chat desde `Alumn/MySpace`.
-2. La solicitud queda en estado `pending_tutor`: el tutor legal debe aprobarla desde `Tutor/Dashboard`.
+2. La solicitud queda en estado `pending_family`: el familiar legal debe aprobarla desde `Family/Dashboard`.
 3. Una vez aprobada (`approved`), SOP y alumno pueden chatear.
 4. El SOP puede cerrar el chat (`closed`).
 
-Estados posibles: `none` → `pending_tutor` → `pending_sop` → `approved` → `closed`.
+Estados posibles: `none` → `pending_family` → `pending_sop` → `approved` → `closed`.
 
 ---
 
@@ -279,4 +279,4 @@ Ambas IA operan en **segundo plano** (jobs de Laravel Queue), nunca bloquean la 
 | `courses` | Cursos dentro de un centro y área formativa |
 | `countries` / `provinces` / `cities` | Geografía para datos personales |
 | `document_types` | Tipos de documento (DNI, NIE, pasaporte…) |
-| `enso_relation_types` | Tipos de relación familiar (padre, madre, tutor legal…) |
+| `enso_relation_types` | Tipos de relación familiar (padre, madre, familiar legal…) |

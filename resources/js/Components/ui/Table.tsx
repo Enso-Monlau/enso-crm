@@ -24,13 +24,15 @@ interface TableHeadProps extends React.ThHTMLAttributes<HTMLTableCellElement> {
 }
 
 export const TableHead: React.FC<TableHeadProps> = ({ className = '', children, sortable, ...props }) => (
-  // Se asegura la alineación a la izquierda por defecto
-  <th className={`px-5 py-4 font-medium align-middle text-left ${className}`} {...props}>
-    {/* Se cambió 'justify-center' por 'justify-start' para alinear con las celdas */}
-    <div className={`flex items-center justify-start gap-2 ${sortable ? 'cursor-pointer hover:text-brand-primary transition-colors group-hover:text-brand-primary' : ''}`}>
+  <th className={`px-5 py-4 font-medium align-middle ${className}`} {...props}>
+    {sortable ? (
+      <div className="flex items-center justify-start gap-2 cursor-pointer hover:text-brand-primary transition-colors">
+        <span className="truncate">{children}</span>
+        <ChevronDown size={14} className="text-text-muted shrink-0 transition-transform" strokeWidth={2.5} />
+      </div>
+    ) : (
       <span className="truncate">{children}</span>
-      {sortable && <ChevronDown size={14} className="text-text-muted shrink-0 transition-transform" strokeWidth={2.5} />}
-    </div>
+    )}
   </th>
 );
 

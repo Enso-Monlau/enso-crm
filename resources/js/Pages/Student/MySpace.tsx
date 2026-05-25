@@ -6,7 +6,7 @@ import GamifiedLayout from '@/Layouts/GamifiedLayout';
 import { Button } from '@/Components/ui/Button';
 import { Badge } from '@/Components/ui/Badge';
 
-type SpaceStatus = 'none' | 'pending_tutor' | 'pending_sop' | 'approved' | 'closed' | 'rejected';
+type SpaceStatus = 'none' | 'pending_family' | 'pending_sop' | 'approved' | 'closed' | 'rejected';
 
 interface ChatMessage {
     id: string;
@@ -19,7 +19,7 @@ interface ChatMessage {
 
 interface Props {
     status: SpaceStatus;
-    hasTutor: boolean;
+    hasFamily: boolean;
     isMinor: boolean | null;
     birthdateKnown: boolean;
     conversationId: string | null;
@@ -46,16 +46,16 @@ const NoBirthdateScreen: React.FC = () => (
     </div>
 );
 
-const NoTutorScreen: React.FC = () => (
+const NoFamilyScreen: React.FC = () => (
     <div className="flex flex-col items-center justify-center py-16 px-6 gap-8 text-center max-w-md mx-auto bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-4xl shadow-sm mt-8">
         <div className="w-24 h-24 rounded-full bg-bg-app flex items-center justify-center">
             <UserX size={40} className="text-text-muted" />
         </div>
         <div className="flex flex-col gap-3 items-center">
-            <Badge label="Sin tutor asignado" variant="gray" />
+            <Badge label="Sin familiar asignado" variant="gray" />
             <h2 className="text-xl font-bold text-text-main font-sans">Función no disponible</h2>
             <p className="text-sm text-text-body font-sans leading-relaxed max-w-xs">
-                Para poder solicitar ayuda al equipo de orientación necesitas tener un tutor legal registrado en el sistema. Habla con tu centro para que lo den de alta.
+                Para poder solicitar ayuda al equipo de orientación necesitas tener un familiar legal registrado en el sistema. Habla con tu centro para que lo den de alta.
             </p>
         </div>
     </div>
@@ -84,21 +84,21 @@ const NoneScreen: React.FC<{ onRequest: () => void }> = ({ onRequest }) => (
     </div>
 );
 
-const PendingScreen: React.FC<{ pendingTutor: boolean }> = ({ pendingTutor }) => (
+const PendingScreen: React.FC<{ pendingFamily: boolean }> = ({ pendingFamily }) => (
     <div className="flex flex-col items-center justify-center py-16 px-6 gap-8 text-center max-w-md mx-auto bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-4xl shadow-sm mt-8">
         <div className="w-24 h-24 rounded-full bg-state-warning-subtle flex items-center justify-center relative">
             <div className="absolute inset-0 rounded-full border-4 border-state-warning/20 border-t-state-warning animate-spin pointer-events-none" />
             <Clock size={40} className="text-state-warning" />
         </div>
         <div className="flex flex-col gap-3 items-center">
-            <Badge label={pendingTutor ? 'Autorización pendiente' : 'Revisión en curso'} variant="yellow" withDot />
+            <Badge label={pendingFamily ? 'Autorización pendiente' : 'Revisión en curso'} variant="yellow" withDot />
             <h2 className="text-xl font-bold text-text-main font-sans">
-                {pendingTutor ? 'Esperando a tu tutor' : 'Esperando al equipo'}
+                {pendingFamily ? 'Esperando a tu familiar' : 'Esperando al equipo'}
             </h2>
             <p className="text-sm text-text-body font-sans leading-relaxed">
-                {pendingTutor
-                    ? 'Tu solicitud está siendo revisada por tu tutor legal. Te avisaremos en cuanto la apruebe.'
-                    : 'Tu tutor ya ha aprobado la solicitud. El equipo de orientación se pondrá en contacto contigo pronto.'
+                {pendingFamily
+                    ? 'Tu solicitud está siendo revisada por tu familiar legal. Te avisaremos en cuanto la apruebe.'
+                    : 'Tu familiar ya ha aprobado la solicitud. El equipo de orientación se pondrá en contacto contigo pronto.'
                 }
             </p>
         </div>
@@ -114,7 +114,7 @@ const RejectedScreen: React.FC = () => (
             <Badge label="Solicitud rechazada" variant="red" withDot />
             <h2 className="text-xl font-bold text-text-main font-sans">No se pudo autorizar</h2>
             <p className="text-sm text-text-body font-sans leading-relaxed">
-                Tu tutor legal ha denegado esta solicitud. Si sigues necesitando ayuda, habla con alguien de confianza en persona o vuelve a intentarlo más tarde.
+                Tu familiar legal ha denegado esta solicitud. Si sigues necesitando ayuda, habla con alguien de confianza en persona o vuelve a intentarlo más tarde.
             </p>
         </div>
         <Button onClick={() => router.post('/student/support-request', {}, { preserveState: false, onSuccess: () => toast.success('Solicitud enviada') })} className="w-full sm:w-auto">
@@ -175,10 +175,14 @@ const ChatScreen: React.FC<{
     };
 
     const handleClose = () => {
-        router.post(`/student/support-request/${conversationId}/close`, {}, {
-            preserveState: false,
-            onSuccess: () => toast.info('Conversación cerrada'),
-        });
+        toast.confirm(
+            '¿Cerrar esta conversación?',
+            () => router.post(`/student/support-request/${conversationId}/close`, {}, {
+                preserveState: false,
+                onSuccess: () => toast.info('Conversación cerrada'),
+            }),
+            { description: 'Podrás abrir una nueva solicitud cuando lo necesites.' },
+        );
     };
 
     const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -281,7 +285,7 @@ const ChatScreen: React.FC<{
 
 export default function StudentSpace({
     status,
-    hasTutor,
+    hasFamily,
     isMinor,
     birthdateKnown,
     conversationId,
@@ -290,9 +294,19 @@ export default function StudentSpace({
     sopName,
 }: Props) {
 
-    // Polling para detectar cambios de estado (aprobación / rechazo del tutor)
+    // Echo: near-instant status updates from SOP (close, approve, etc.)
     useEffect(() => {
-        if (status === 'approved' || status === 'closed' || status === 'rejected') return;
+        if (!window.Echo || !currentUserId) return;
+        const channel = window.Echo.private(`notifications.user.${currentUserId}`);
+        channel.listen('.SupportRequestUpdated', () => {
+            router.reload({ only: ['status', 'conversationId', 'messages', 'sopName'] });
+        });
+        return () => window.Echo.leaveChannel(`private-notifications.user.${currentUserId}`);
+    }, [currentUserId]);
+
+    // Polling fallback for any non-terminal state (pending approval OR active chat)
+    useEffect(() => {
+        if (status === 'closed' || status === 'rejected' || status === 'none') return;
         const interval = setInterval(() => {
             router.reload({ only: ['status', 'conversationId', 'messages', 'sopName'] });
         }, 5000);
@@ -317,13 +331,13 @@ export default function StudentSpace({
                     <NoBirthdateScreen />
                 )}
 
-                {/* Menor sin tutor: bloqueado */}
-                {status === 'none' && birthdateKnown && isMinor === true && !hasTutor && (
-                    <NoTutorScreen />
+                {/* Menor sin familiar: bloqueado */}
+                {status === 'none' && birthdateKnown && isMinor === true && !hasFamily && (
+                    <NoFamilyScreen />
                 )}
 
-                {/* Puede solicitar: adulto (con o sin tutor) o menor con tutor */}
-                {status === 'none' && birthdateKnown && (hasTutor || isMinor !== true) && (
+                {/* Puede solicitar: adulto (con o sin familiar) o menor con familiar */}
+                {status === 'none' && birthdateKnown && (hasFamily || isMinor !== true) && (
                     <NoneScreen onRequest={handleRequest} />
                 )}
 
@@ -331,8 +345,8 @@ export default function StudentSpace({
                     <RejectedScreen />
                 )}
 
-                {(status === 'pending_tutor' || status === 'pending_sop') && (
-                    <PendingScreen pendingTutor={status === 'pending_tutor'} />
+                {(status === 'pending_family' || status === 'pending_sop') && (
+                    <PendingScreen pendingFamily={status === 'pending_family'} />
                 )}
 
                 {(status === 'approved' || status === 'closed') && conversationId && (

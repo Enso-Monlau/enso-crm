@@ -15,13 +15,13 @@ class StudentSentMessage implements ShouldBroadcastNow
 
     public function __construct(
         public EnsoUser $student,
-        public EnsoUser $tutor,
+        public EnsoUser $guardian,
     ) {}
 
     public function broadcastOn(): array
     {
         return [
-            new PrivateChannel('notifications.user.' . $this->tutor->id),
+            new PrivateChannel('notifications.user.' . $this->guardian->id),
         ];
     }
 

@@ -12,9 +12,9 @@ use App\Http\Controllers\Sop\ChatController as SopChatController;
 use App\Http\Controllers\Student\MySpaceController as StudentMySpaceController;
 use App\Http\Controllers\Student\AppointmentController as StudentAppointmentController;
 use App\Http\Controllers\Student\SupportRequestController as StudentSupportRequestController;
-use App\Http\Controllers\Tutor\DashboardController as TutorDashboardController;
-use App\Http\Controllers\Tutor\SessionController as TutorSessionController;
-use App\Http\Controllers\Tutor\SupportRequestController as TutorSupportRequestController;
+use App\Http\Controllers\Family\DashboardController as FamilyDashboardController;
+use App\Http\Controllers\Family\SessionController as FamilySessionController;
+use App\Http\Controllers\Family\SupportRequestController as FamilySupportRequestController;
 use App\Http\Controllers\Sop\StudentReportController as SopStudentReportController;
 use App\Http\Controllers\Teacher\StudentReportController as TeacherStudentReportController;
 use App\Http\Controllers\Sop\CollectionsController as SopCollectionsController;
@@ -36,11 +36,13 @@ use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\StudentsController as ApiStudentsController;
 use App\Http\Controllers\Api\UsersController as ApiUsersController;
 use App\Http\Controllers\Sop\GroupsController as SopGroupsController;
+use App\Http\Controllers\Sop\GroupReportController as SopGroupReportController;
 use App\Http\Controllers\Sop\StudentsController as SopStudentsController;
 use App\Http\Controllers\Student\DashboardController as StudentDashboardController;
 use App\Http\Controllers\Student\GamesController as StudentGamesController;
 use App\Http\Controllers\Student\MoodController as StudentMoodController;
 use App\Http\Controllers\Teacher\ClassesController as TeacherClassesController;
+use App\Http\Controllers\Teacher\ClassReportController as TeacherClassReportController;
 use App\Http\Controllers\Teacher\ReferralController as TeacherReferralController;
 use App\Http\Controllers\Teacher\StudentsController as TeacherStudentsController;
 use App\Http\Controllers\Sop\ReferralController as SopReferralController;
@@ -164,11 +166,12 @@ Route::prefix('/sop')->name('sop.')->middleware(['auth', 'role:sop', 'slug:dashb
     Route::prefix('/cases')->name('cases.')->middleware('slug:support.manage')->group(function () {
         Route::get('/students',    [SopStudentsController::class, 'index'])->name('students');
         Route::get('/referrals',   [SopReferralController::class, 'index'])->name('referrals');
-        Route::get('/groups',              [SopGroupsController::class, 'index']  )->name('groups');
-        Route::get('/groups/create',       [SopGroupsController::class, 'create'] )->name('groups.create');
-        Route::post('/groups',             [SopGroupsController::class, 'store']  )->name('groups.store');
-        Route::put('/groups/{id}',         [SopGroupsController::class, 'update'] )->name('groups.update');
-        Route::delete('/groups/{id}',      [SopGroupsController::class, 'destroy'])->name('groups.destroy');
+        Route::get('/groups',              [SopGroupsController::class,      'index']  )->name('groups');
+        Route::get('/groups/create',       [SopGroupsController::class,      'create'] )->name('groups.create');
+        Route::get('/groups/{id}',         [SopGroupReportController::class, 'show']   )->name('groups.show');
+        Route::post('/groups',             [SopGroupsController::class,      'store']  )->name('groups.store');
+        Route::put('/groups/{id}',         [SopGroupsController::class,      'update'] )->name('groups.update');
+        Route::delete('/groups/{id}',      [SopGroupsController::class,      'destroy'])->name('groups.destroy');
     });
 
     Route::post('/referrals/{id}/resolve', [SopReferralController::class, 'resolve'])->name('referrals.resolve');
@@ -205,7 +208,9 @@ Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher',
     Route::get('/dashboard', [TeacherDashboardController::class, 'index'])->name('dashboard');
 
     Route::prefix('/classes')->name('classes')->middleware('slug:students.view')->group(function () {
-        Route::get('/',  [TeacherClassesController::class,  'index'])->name('classes');
+        Route::get('/',        [TeacherClassesController::class,     'index'] )->name('classes');
+        Route::put('/{id}',    [TeacherClassesController::class,     'update'])->name('classes.update');
+        Route::get('/{id}',    [TeacherClassReportController::class, 'show']  )->name('classes.show');
     });
 
     Route::prefix('/students')->name('students')->middleware('slug:students.view')->group(function () {
@@ -259,25 +264,30 @@ Route::prefix('/student')->name('student.')->middleware(['auth', 'role:student',
         ->middleware('slug:support.request')->name('support-request.close');
 });
 
-// ─── Family (Tutor legal) ─────────────────────────────────────────────────────
+// ─── Family (Familiar legal) ──────────────────────────────────────────────────
 
-Route::prefix('/family')->name('family.')->middleware(['auth', 'role:tutor', 'slug:dashboard.tutor'])->group(function () {
+Route::prefix('/family')->name('family.')->middleware(['auth', 'role:family', 'slug:dashboard.family'])->group(function () {
 
-    Route::get('/dashboard', [TutorDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [FamilyDashboardController::class, 'index'])->name('dashboard');
 
-    Route::post('/chat-requests',            [TutorSupportRequestController::class, 'store'])
+    Route::post('/chat-requests',              [FamilySupportRequestController::class, 'store'])
         ->name('chat-requests.store');
-    Route::post('/chat-requests/{id}/approve', [TutorSupportRequestController::class, 'approve'])
+    Route::post('/chat-requests/{id}/approve', [FamilySupportRequestController::class, 'approve'])
         ->name('chat-requests.approve');
-    Route::post('/chat-requests/{id}/reject', [TutorSupportRequestController::class, 'reject'])
+    Route::post('/chat-requests/{id}/reject',  [FamilySupportRequestController::class, 'reject'])
         ->name('chat-requests.reject');
 
-    Route::post('/sessions',              [TutorSessionController::class, 'store'])
+    Route::post('/sessions',              [FamilySessionController::class, 'store'])
         ->name('sessions.store');
-    Route::post('/sessions/{id}/approve', [TutorSessionController::class, 'approve'])
+    Route::post('/sessions/{id}/approve', [FamilySessionController::class, 'approve'])
         ->name('sessions.approve');
-    Route::post('/sessions/{id}/reject', [TutorSessionController::class, 'reject'])
+    Route::post('/sessions/{id}/reject',  [FamilySessionController::class, 'reject'])
         ->name('sessions.reject');
+
+    Route::post('/appointment-requests/{id}/approve', [FamilySessionController::class, 'approveReferral'])
+        ->name('appointment-requests.approve');
+    Route::post('/appointment-requests/{id}/reject',  [FamilySessionController::class, 'rejectReferral'])
+        ->name('appointment-requests.reject');
 });
 
 
@@ -296,6 +306,12 @@ Route::prefix('/api')->name('api.')->middleware(['auth'])->group(function () {
     Route::get('/groups/{id}/collections',         [ApiGroupsController::class,   'collections'])->name('groups.collections');
     Route::put('/groups/{id}/collections',         [ApiGroupsController::class,   'updateCollections'])->name('groups.collections.update');
     Route::get('/roles/{id}',                      [ApiRolesController::class,    'show'])->name('roles.show');
+    Route::get('/roles/{id}/members',              [ApiRolesController::class,    'members'])->name('roles.members');
+    Route::post('/roles/{id}/members',             [ApiRolesController::class,    'addMember'])->name('roles.members.store');
+    Route::delete('/roles/{id}/members/{userId}',  [ApiRolesController::class,    'removeMember'])->name('roles.members.destroy');
+    Route::get('/roles/{id}/ad-groups',                      [ApiRolesController::class,    'adGroups'])->name('roles.adGroups.index');
+    Route::post('/roles/{id}/ad-groups',                     [ApiRolesController::class,    'addAdGroup'])->name('roles.adGroups.store');
+    Route::delete('/roles/{id}/ad-groups/{adGroupId}',       [ApiRolesController::class,    'removeAdGroup'])->name('roles.adGroups.destroy');
     Route::get('/students/search-for-chat',        [ApiStudentsController::class, 'searchForChat'])->name('students.search-for-chat');
     Route::get('/students/{id}',                   [ApiStudentsController::class, 'show'])->name('students.show');
     Route::post('/students/{id}/tracking',         [ApiStudentsController::class, 'storeTracking'])->name('students.tracking.store');

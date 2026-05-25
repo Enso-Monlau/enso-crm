@@ -15,6 +15,7 @@ import type { GameParams, RiskRule } from '@/Components/games/registry';
 export interface CollectionGroup {
   id: string;
   name: string;
+  studentsCount?: number;
 }
 
 export interface CollectionMeta {
@@ -50,7 +51,7 @@ interface CollectionEditorCardProps {
 
 // ─── Buscador de grupos (inline) ──────────────────────────────────────────────
 
-interface GroupSearchResult { id: string; name: string; }
+interface GroupSearchResult { id: string; name: string; studentsCount?: number; }
 
 function GroupSearch({ selected, onAdd }: {
   selected: CollectionGroup[];
@@ -68,8 +69,8 @@ function GroupSearch({ selected, onAdd }: {
     setLoading(true);
     try {
       const res  = await fetch(`/api/groups/search?role=student&q=${encodeURIComponent(q)}`);
-      const data: { value: string; label: string }[] = await res.json();
-      setResults(data.map(d => ({ id: d.value, name: d.label })));
+      const data: { value: string; label: string; meta?: { studentsCount?: number } }[] = await res.json();
+      setResults(data.map(d => ({ id: d.value, name: d.label, studentsCount: d.meta?.studentsCount })));
       setOpen(true);
     } finally {
       setLoading(false);
@@ -324,7 +325,7 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
                 className={`flex items-center gap-1.5 pl-2 pr-1.5 py-1 rounded-md border text-xs font-medium font-sans bg-brand-surface border-brand-primary/20 text-brand-primary ${!readOnly && isEditing ? 'cursor-default' : ''}`}
               >
                 <Users size={11} className="shrink-0" />
-                <span>{group.name}</span>
+                <span>{group.name}{group.studentsCount !== undefined ? ` · ${group.studentsCount} alumnos` : ''}</span>
                 {!readOnly && isEditing && (
                   <button
                     type="button"

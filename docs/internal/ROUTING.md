@@ -1,4 +1,4 @@
-# Routing & Controllers — Guía de Back-end
+﻿# Routing & Controllers — Guía de Back-end
 
 > **Nota**: Este documento fue redactado como guía de implementación durante el desarrollo. Las secciones 3–12 describen la lógica de los controladores tal como fue diseñada (con algunos TODO que ya han sido resueltos). Para el estado actual de rutas y controladores implementados, ver la sección §13 y `routes/web.php`.
 
@@ -50,7 +50,7 @@ public function share(Request $request): array
                 'id'          => (string) $user->id,
                 'name'        => $user->fullName(),        // name + last_name_1
                 'email'       => $user->email,
-                'role'        => $user->activeRole()?->name, // 'admin'|'sop'|'teacher'|'student'|'tutor'
+                'role'        => $user->activeRole()?->name, // 'admin'|'sop'|'teacher'|'student'|'family'
                 'avatar_path' => null,                     // pendiente
             ] : null,
         ],
@@ -78,7 +78,7 @@ match($user->activeRole()->name) {
     'sop'     => '/sop/dashboard',
     'teacher' => '/teacher/dashboard',
     'student' => '/student/dashboard',
-    'tutor'   => '/family/dashboard',
+    'family'   => '/family/dashboard',
 };
 ```
 
@@ -196,10 +196,10 @@ return Inertia::render('Admin/Dashboard', [
         'students' => (int) ($usersByRole['student'] ?? 0),
         'teachers' => (int) ($usersByRole['teacher'] ?? 0),
         'sops'     => (int) ($usersByRole['sop']     ?? 0),
-        'tutors'   => (int) ($usersByRole['tutor']   ?? 0),
+        'family'   => (int) ($usersByRole['family']   ?? 0),
     ],
-    'openSopCases'         => EnsoSupportRequest::whereIn('status', ['pending_tutor', 'approved'])->count(),
-    'pendingAppointments'  => EnsoAppointment::where('status', 'pending_tutor')->count(),
+    'openSopCases'         => EnsoSupportRequest::whereIn('status', ['pending_family', 'approved'])->count(),
+    'pendingAppointments'  => EnsoAppointment::where('status', 'pending_family')->count(),
     'pendingAdminRequests' => EnsoAdminRequest::where('status', 'pending')->count(),
     'adminRequests'        => [...], // últimas 20, con sender info
 ]);
@@ -388,19 +388,19 @@ return Inertia::render('Admin/Directory/Groups', [
         'id'            => (string) $g->id,
         'name'          => $g->name,
         'studentsCount' => $g->members_count,
-        'tutor'         => null,   // TODO: relación tutor en enso_groups (no existe en esquema actual)
+        'family'         => null,   // TODO: relación familiar en enso_groups (no existe en esquema actual)
         'stage'         => null,   // TODO: añadir columna stage a enso_groups
         'year'          => null,   // TODO: añadir columna year a enso_groups
     ]),
     'pagination'      => paginationMeta($groups),
     'filters'         => $request->only(['search', 'stage']),
     'availableRoles'  => EnsoRole::all()->map(fn($r) => ['value' => (string)$r->id, 'label' => $r->name]),
-    'availableTutors' => EnsoUser::whereHas('activeRoleAssignation.role', fn($q) => $q->where('name', 'teacher'))
+    'availableTeachers' => EnsoUser::whereHas('activeRoleAssignation.role', fn($q) => $q->where('name', 'teacher'))
                             ->get()->map(fn($u) => ['value' => (string)$u->id, 'label' => $u->fullName()]),
 ]);
 ```
 
-> **Nota BD:** `enso_groups` no tiene columnas `stage`, `year` ni `tutor_id`. Añadir migración o devolver `null` por ahora.
+> **Nota BD:** `enso_groups` no tiene columnas `stage`, `year` ni `family_id`. Añadir migración o devolver `null` por ahora.
 
 ---
 
@@ -408,7 +408,7 @@ return Inertia::render('Admin/Directory/Groups', [
 ```php
 return Inertia::render('Admin/Directory/GroupsCreate', [
     'availableRoles'  => EnsoRole::all()->map(fn($r) => ['value' => (string)$r->id, 'label' => $r->name]),
-    'availableTutors' => EnsoUser::whereHas('activeRoleAssignation.role', fn($q) => $q->where('name', 'teacher'))
+    'availableTeachers' => EnsoUser::whereHas('activeRoleAssignation.role', fn($q) => $q->where('name', 'teacher'))
                             ->get()->map(fn($u) => ['value' => (string)$u->id, 'label' => $u->fullName()]),
 ]);
 ```
@@ -417,7 +417,7 @@ return Inertia::render('Admin/Directory/GroupsCreate', [
 
 ### `POST /admin/groups` → `Admin\GroupsController@store()`
 
-**Body:** `name, description, stage, year, tutorId, roleId`
+**Body:** `name, description, stage, year, teacherId, roleId`
 
 ```php
 $data = $request->validate([
@@ -425,7 +425,7 @@ $data = $request->validate([
     'description' => 'nullable|string|max:255',
     'stage'       => 'nullable|in:eso,fp,brand',
     'year'        => 'nullable|string|max:20',
-    'tutorId'     => 'nullable|exists:enso_users,id',
+    'teacherId'   => 'nullable|exists:enso_users,id',
     'roleId'      => 'nullable|exists:enso_roles,id',
 ]);
 
@@ -433,7 +433,7 @@ DB::transaction(function () use ($data) {
     $group = EnsoGroup::create([
         'name'        => $data['name'],
         'description' => $data['description'] ?? null,
-        // stage, year, tutor_id → pendiente de migración en enso_groups
+        // stage, year, family_id → pendiente de migración en enso_groups
     ]);
 
     // TODO: asignar roleId al grupo cuando exista enso_roles_group_assignations (ver DB_GAPS.md #1)
@@ -449,7 +449,7 @@ return redirect('/admin/groups');
 Llamado desde `GroupSlideOver`. Body: `GroupSlideOverData`.
 
 ```php
-// Body: { id, name, stage, year, tutorId, tutorName, members:[{id,name,email}], roleId, roleName, source }
+// Body: { id, name, stage, year, teacherId, familyName, members:[{id,name,email}], roleId, roleName, source }
 $data = $request->validate([
     'name'    => 'sometimes|string|max:100',
     'roleId'  => 'sometimes|nullable|exists:enso_roles,id',
@@ -484,7 +484,7 @@ $roles = EnsoRole::withCount(['slugs', 'assignations'])->get();
 return Inertia::render('Admin/Directory/Roles', [
     'roles' => $roles->map(fn($r) => [
         'id'         => (string) $r->id,
-        'name'       => strtolower($r->name),  // 'admin','sop','teacher','student','tutor'
+        'name'       => strtolower($r->name),  // 'admin','sop','teacher','student','family'
         'label'      => $r->name,
         'slugs'      => $r->slugs->pluck('slug')->toArray(),
         'usersCount' => $r->assignations_count,
@@ -579,12 +579,12 @@ Tags CRUD (llamados desde la página de Settings vía fetch o Inertia):
 
 ### `GET /sop/dashboard` → `Sop\DashboardController@index()`
 
-Panel principal: **casos SOP activos** (solicitudes de chat `pending_tutor` + `approved`), ordenadas por actividad reciente.
+Panel principal: **casos SOP activos** (solicitudes de chat `pending_family` + `approved`), ordenadas por actividad reciente.
 
 ```php
 return Inertia::render('Sop/Dashboard', [
     'activeCases' => EnsoSupportRequest::with(['student', 'latestMessage'])
-        ->whereIn('status', ['pending_tutor', 'approved'])
+        ->whereIn('status', ['pending_family', 'approved'])
         ->orderByDesc('updated_at')
         ->limit(10)
         ->get()
@@ -707,7 +707,7 @@ return Inertia::render('Sop/Cases/Students', [
 $myGroupIds = Auth::user()->managedGroups()->pluck('enso_groups.id');
 $query = EnsoGroup::whereIn('id', $myGroupIds)->whereNull('deleted_at');
 // Mismo shape de props que Admin\GroupsController@index()
-// availableRoles y availableTutors se pasan vacíos (no puede editar)
+// availableRoles y availableTeachers se pasan vacíos (no puede editar)
 ```
 
 ---
@@ -855,7 +855,7 @@ return Inertia::render('Teacher/MyClass/MyClasses', [
     ]),
     'filters'         => $request->only(['search']),
     'availableRoles'  => [],
-    'availableTutors' => [],
+    'availableTeachers' => [],
 ]);
 ```
 
@@ -980,7 +980,7 @@ return back();
 // Por ahora devolver estado por defecto
 
 return Inertia::render('Alumn/MySpace', [
-    'status'         => 'none',  // 'none'|'pending_tutor'|'pending_sop'|'approved'|'closed'
+    'status'         => 'none',  // 'none'|'pending_family'|'pending_sop'|'approved'|'closed'
     'conversationId' => null,
     'messages'       => [],
     'currentUserId'  => (string) Auth::id(),
@@ -994,10 +994,10 @@ return Inertia::render('Alumn/MySpace', [
 ### `POST /student/chat/request` → `Student\ChatController@request()`
 ```php
 // El alumno solicita iniciar un chat con el SOP
-// Si tiene tutor legal → estado pasa a 'pending_tutor'
-// Si no tiene tutor → estado pasa directamente a 'pending_sop'
+// Si tiene familiar legal → estado pasa a 'pending_family'
+// Si no tiene familiar → estado pasa directamente a 'pending_sop'
 
-$hasTutor = DB::table('enso_tutor_student')
+$hasFamily = DB::table('enso_family_student')
     ->where('student_id', Auth::id())
     ->exists();
 
@@ -1042,34 +1042,34 @@ return back();
 
 ---
 
-## 8. Tutor — middleware: `['auth', 'role:tutor']`
+## 8. Familiar — middleware: `['auth', 'role:family']`
 
 ### `GET /family/dashboard` → `Family\DashboardController@index()`
 ```php
-$tutor   = Auth::user();
+$family  = Auth::user();
 
-// Alumno vinculado al tutor
-$relation = DB::table('enso_tutor_student')
-    ->where('tutor_id', $tutor->id)
+// Alumno vinculado al familiar
+$relation = DB::table('enso_family_student')
+    ->where('family_id', $family->id)
     ->first();
 
 $student = $relation ? EnsoUser::find($relation->student_id) : null;
 
-// Solicitudes de chat pendientes de aprobación por este tutor
+// Solicitudes de chat pendientes de aprobación por este familiar
 // TODO: cuando exista modelo de conversaciones
 $chatRequests = [];
 
-// Mensajes del inbox del tutor
+// Mensajes del inbox del familiar
 $messages = EnsoMessage::query()
-    ->whereHas('recipients', fn($q) => $q->where('recipient_id', $tutor->id))
-    ->orWhere('sender_id', $tutor->id)
+    ->whereHas('recipients', fn($q) => $q->where('recipient_id', $family->id))
+    ->orWhere('sender_id', $family->id)
     ->with('sender')
     ->orderByDesc('sent_at')
     ->get();
 
 $unreadCount = $messages->where('read', false)->count();
 
-return Inertia::render('Tutor/Dashboard', [
+return Inertia::render('Family/Dashboard', [
     'student'          => $student ? [
         'id'               => (string) $student->id,
         'name'             => $student->fullName(),
@@ -1409,8 +1409,8 @@ return response()->json([
     'name'      => $group->name,
     'stage'     => null,     // TODO: columna stage
     'year'      => null,     // TODO: columna year
-    'tutorId'   => '',       // TODO: columna tutor_id
-    'tutorName' => '',
+    'teacherId'  => '',       // TODO: columna family_id
+    'familyName' => '',
     'members'   => $group->members->map(fn($u) => [
         'id'    => (string) $u->id,
         'name'  => $u->fullName(),
@@ -1475,10 +1475,10 @@ $files = EnsoFile::where('table_name', 'enso_users')
         'url'             => Storage::url($f->path),
     ]);
 
-$familyRelations = DB::table('enso_tutor_student')
-    ->join('enso_users', 'enso_tutor_student.tutor_id', '=', 'enso_users.id')
-    ->join('enso_relation_types', 'enso_tutor_student.relationship_type_id', '=', 'enso_relation_types.id')
-    ->where('enso_tutor_student.student_id', $id)
+$familyRelations = DB::table('enso_family_student')
+    ->join('enso_users', 'enso_family_student.family_id', '=', 'enso_users.id')
+    ->join('enso_relation_types', 'enso_family_student.relationship_type_id', '=', 'enso_relation_types.id')
+    ->where('enso_family_student.student_id', $id)
     ->get()
     ->map(fn($r) => [
         'id'               => (string) $r->id,
@@ -1704,8 +1704,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/game/{id}/result',        [Student\GamesController::class,     'result']);
     });
 
-    // Family / Tutor
-    Route::prefix('family')->middleware('role:tutor')->group(function () {
+    // Family / Familiar
+    Route::prefix('family')->middleware('role:family')->group(function () {
         Route::get('/dashboard',                [Family\DashboardController::class,  'index']);
         Route::get('/chat',                     [Family\ChatController::class,       'index']);   // pendiente
         Route::post('/chat-requests/{id}/approve', [Family\ChatController::class,   'approve']);
@@ -1773,7 +1773,7 @@ app/Http/Controllers/
 │   ├── MoodController.php             ✅ store
 │   ├── MySpaceController.php          ✅ index (estado del chat)
 │   └── SupportRequestController.php   ✅ store, sendMessage, close
-├── Tutor/
+├── Family/
 │   ├── DashboardController.php        ✅
 │   ├── SupportRequestController.php   ✅ approve, reject (chat)
 │   └── SessionController.php          ✅ approve, reject (citas)
@@ -1793,7 +1793,7 @@ app/Http/Controllers/
 > **Notas sobre la reorganización respecto al ROUTING.md original:**
 > - `AuthController` se dividió en `AuthController` (login local) + `MicrosoftAuthController` (OAuth) + `ActivationController`.
 > - `ExercisesController` se implementó como `GamesController` en todos los roles.
-> - No hay `InboxController` — el inbox del tutor se gestiona desde `Tutor/DashboardController`.
+> - No hay `InboxController` — el inbox del familiar se gestiona desde `Family/DashboardController`.
 > - `CalendarController` (Sop) incluye los endpoints de citas que el routing original ponía en `Api/AppointmentsController`.
 > - `StudentReportController` es una adición posterior — no estaba en el diseño original.
 
@@ -1811,7 +1811,7 @@ Ver `docs/internal/DB_GAPS.md` para detalles de base de datos. Estado actual res
 | Historial de partidas múltiples | ✅ Resuelto (`enso_games_sessions` con id autoincremental) |
 | Modelo de conversaciones de chat (`enso_support_requests`, `enso_chat_messages`) | ✅ Implementado |
 | `Student/MySpaceController` y `Student/SupportRequestController` | ✅ Implementado |
-| `Tutor/SupportRequestController` y `Tutor/SessionController` | ✅ Implementado |
+| `Family/SupportRequestController` y `Family/SessionController` | ✅ Implementado |
 | `Sop/ChatController` | ✅ Implementado |
 | Ficha del alumno (`StudentReportController` en 3 roles) | ✅ Implementado |
 | `AdminRequestsController` | ✅ Implementado |

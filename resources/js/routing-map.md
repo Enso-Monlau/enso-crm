@@ -1,4 +1,4 @@
-# ROUTING_MAP.md — ensō CRM
+﻿# ROUTING_MAP.md — ensō CRM
 
 Referencia completa del mapeo URL → Componente Inertia.
 
@@ -96,11 +96,11 @@ y `Shared/Collections.tsx` acepten los props necesarios (ver BACKEND_PROPS.md).
 | `POST /student/mood` | POST | `Student\MoodController@store` | — (redirect) |
 | `POST /student/chat/request` | POST | `Student\ChatController@request` | — (redirect) |
 
-### Tutor Legal (middleware: `auth`, `role:tutor_legal`)
+### Familiar Legal (middleware: `auth`, `role:family`)
 
 | URL | Método | Controller | Inertia::render |
 |---|---|---|---|
-| `GET /family/dashboard` | GET | `Family\DashboardController@index` | `Tutor/Dashboard` |
+| `GET /family/dashboard` | GET | `Family\DashboardController@index` | `Family/Dashboard` |
 | `POST /family/chat-requests/{id}/approve` | POST | `Family\ChatController@approve` | — |
 | `POST /family/chat-requests/{id}/reject` | POST | `Family\ChatController@reject` | — |
 
@@ -130,10 +130,8 @@ y `Shared/Collections.tsx` acepten los props necesarios (ver BACKEND_PROPS.md).
 
 ## Sidebar — Paths actualizados
 
-Después del rename `tutor` → `teacher` para el docente:
-
 ```typescript
-case "teacher":  // antes era "tutor"
+case "teacher":
     return [
         { name: "Dashboard", path: "/teacher/dashboard", icon: Home },
         { name: "Mi Aula", icon: GraduationCap, subItems: [
@@ -151,5 +149,5 @@ case "teacher":  // antes era "tutor"
 Y `types/index.d.ts`:
 
 ```typescript
-export type Role = 'admin' | 'sop' | 'teacher' | 'student' | 'tutor_legal';
+export type Role = 'admin' | 'sop' | 'teacher' | 'student' | 'family';
 ```

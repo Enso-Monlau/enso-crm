@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Tutor;
+namespace App\Http\Controllers\Family;
 
 use App\Events\SupportRequestUpdated;
 use App\Http\Controllers\Controller;
@@ -11,15 +11,15 @@ use Illuminate\Support\Facades\Auth;
 class SupportRequestController extends Controller
 {
     /**
-     * El tutor inicia el chat directamente: es el propio aprobador,
+     * El familiar inicia el chat directamente: es el propio aprobador,
      * por lo que la solicitud se crea ya en estado 'approved'.
      */
     public function store(Request $request)
     {
-        $tutor = Auth::user();
-        $data  = $request->validate(['student_id' => 'required|exists:enso_users,id']);
+        $family = Auth::user();
+        $data   = $request->validate(['student_id' => 'required|exists:enso_users,id']);
 
-        $this->authorizeForTutor($tutor, (int) $data['student_id']);
+        $this->authorizeForFamily($family, (int) $data['student_id']);
 
         $existing = EnsoSupportRequest::where('student_id', $data['student_id'])
             ->whereNotIn('status', ['rejected', 'closed'])
@@ -29,7 +29,7 @@ class SupportRequestController extends Controller
         $supportRequest = EnsoSupportRequest::create([
             'student_id'   => (int) $data['student_id'],
             'sop_id'       => null,
-            'requested_by' => 'tutor',
+            'requested_by' => 'family',
             'status'       => 'approved',
         ]);
 
@@ -40,39 +40,39 @@ class SupportRequestController extends Controller
 
     public function approve(string $id)
     {
-        $tutor   = Auth::user();
+        $family  = Auth::user();
         $request = EnsoSupportRequest::findOrFail($id);
 
-        $this->authorizeForTutor($tutor, $request->student_id);
+        $this->authorizeForFamily($family, $request->student_id);
 
-        abort_unless($request->status === 'pending_tutor', 422, 'La solicitud no está pendiente de aprobación.');
+        abort_unless($request->status === 'pending_family', 422, 'La solicitud no está pendiente de aprobación.');
 
         $request->update(['status' => 'approved']);
 
-        broadcast(new SupportRequestUpdated($request->fresh(), $tutor->fullName()));
+        broadcast(new SupportRequestUpdated($request->fresh(), $family->fullName()));
 
         return back();
     }
 
     public function reject(string $id)
     {
-        $tutor   = Auth::user();
+        $family  = Auth::user();
         $request = EnsoSupportRequest::findOrFail($id);
 
-        $this->authorizeForTutor($tutor, $request->student_id);
+        $this->authorizeForFamily($family, $request->student_id);
 
-        abort_unless($request->status === 'pending_tutor', 422, 'La solicitud no está pendiente de aprobación.');
+        abort_unless($request->status === 'pending_family', 422, 'La solicitud no está pendiente de aprobación.');
 
         $request->update(['status' => 'rejected']);
 
-        broadcast(new SupportRequestUpdated($request->fresh(), $tutor->fullName()));
+        broadcast(new SupportRequestUpdated($request->fresh(), $family->fullName()));
 
         return back();
     }
 
-    private function authorizeForTutor($tutor, int $studentId): void
+    private function authorizeForFamily($family, int $studentId): void
     {
-        $isResponsible = $tutor->students()->where('enso_users.id', $studentId)->exists();
+        $isResponsible = $family->students()->where('enso_users.id', $studentId)->exists();
         abort_unless($isResponsible, 403, 'No eres responsable de este alumno.');
     }
 }

@@ -1,4 +1,4 @@
-# Gaps de base de datos — Documento histórico
+﻿# Gaps de base de datos — Documento histórico
 
 > **Nota importante**: Este documento recoge los gaps de base de datos identificados **durante el desarrollo** de ensō. Algunos de los problemas aquí listados ya han sido resueltos. El documento se conserva por su valor de referencia histórica y para la memoria técnica del proyecto.
 >
@@ -21,7 +21,7 @@ ALTER TABLE "enso_groups"
   ADD COLUMN "teacher_id" bigint REFERENCES "enso_users" ("id");
 ```
 
-**Impacto actual:** La asignación del tutor de clase a un grupo (campo `tutorId` en `GroupSlideOverData`) no se persiste.
+**Impacto actual:** La asignación del docente de clase a un grupo (campo `teacherId` en `GroupSlideOverData`) no se persiste.
 
 ---
 

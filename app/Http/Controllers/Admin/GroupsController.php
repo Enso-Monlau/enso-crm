@@ -17,14 +17,11 @@ class GroupsController extends Controller
     {
         $query = EnsoGroup::withCount('ensoUsers')
             ->with(['teachers', 'roleAssignation.role'])
+            ->where('is_system', false)
             ->whereNull('deleted_at');
 
         if ($search = $request->input('search')) {
             $query->where('name', 'ilike', "%{$search}%");
-        }
-
-        if ($stage = $request->input('stage')) {
-            $query->where('stage', $stage);
         }
 
         $groups = $query->orderBy('name')->paginate(10);
@@ -34,23 +31,24 @@ class GroupsController extends Controller
                 'id'            => "enso-{$g->id}",
                 'name'          => $g->name,
                 'source'        => 'local',
-                'tutorName'     => $g->teachers->map->fullName()->implode(', ') ?: null,
-                'stage'         => $g->stage ?? null,
+                'teacherName'   => $g->teachers->map->fullName()->implode(', ') ?: null,
                 'year'          => $g->year  ?? null,
                 'studentsCount' => $g->enso_users_count,
                 'roleName'      => $g->roleAssignation?->role?->name ?? null,
+                'isSystem'      => (bool) $g->is_system,
+                'type'          => $g->type ?? null,
             ]),
             'pagination'      => [
                 'currentPage' => $groups->currentPage(),
                 'totalItems'  => $groups->total(),
                 'pageSize'    => $groups->perPage(),
             ],
-            'filters'         => $request->only(['search', 'stage']),
-            'availableRoles'  => EnsoRole::orderBy('name')->get()->map(fn($r) => [
+            'filters'         => $request->only(['search']),
+            'availableRoles'  => EnsoRole::whereNotIn('name', ['sop', 'family'])->orderBy('name')->get()->map(fn($r) => [
                 'value' => (string) $r->id,
                 'label' => $r->name,
             ]),
-            'availableTutors' => $this->getTeachers(),
+            'availableTeachers' => $this->getTeachers(),
         ]);
     }
 
@@ -59,11 +57,11 @@ class GroupsController extends Controller
         $studentRole = EnsoRole::where('name', 'student')->first();
 
         return Inertia::render('Admin/Directory/GroupsCreate', [
-            'availableRoles'  => EnsoRole::orderBy('name')->get()->map(fn($r) => [
+            'availableRoles'  => EnsoRole::whereNotIn('name', ['sop', 'family'])->orderBy('name')->get()->map(fn($r) => [
                 'value' => (string) $r->id,
                 'label' => $r->name,
             ]),
-            'availableTutors' => $this->getTeachers(),
+            'availableTeachers' => $this->getTeachers(),
             'defaultRoleId'   => $studentRole ? (string) $studentRole->id : null,
         ]);
     }
@@ -73,10 +71,10 @@ class GroupsController extends Controller
         $data = $request->validate([
             'name'        => 'required|string|max:100',
             'description' => 'nullable|string|max:255',
-            'stage'       => 'nullable|in:eso,fp,brand',
             'year'        => 'nullable|string|max:20',
-            'tutorIds'    => 'nullable|array',
-            'tutorIds.*'  => 'exists:enso_users,id',
+            'type'        => 'nullable|in:class,intervention,cohort,other',
+            'teacherIds'    => 'nullable|array',
+            'teacherIds.*'  => 'exists:enso_users,id',
             'roleId'      => 'nullable|exists:enso_roles,id',
         ]);
 
@@ -84,12 +82,12 @@ class GroupsController extends Controller
             $group = EnsoGroup::create([
                 'name'        => $data['name'],
                 'description' => $data['description'] ?? null,
-                'stage'       => $data['stage']       ?? null,
                 'year'        => $data['year']         ?? null,
+                'type'        => $data['type']         ?? null,
             ]);
 
-            if (!empty($data['tutorIds'])) {
-                $group->teachers()->sync($data['tutorIds']);
+            if (!empty($data['teacherIds'])) {
+                $group->teachers()->sync($data['teacherIds']);
             }
 
             if (!empty($data['roleId'])) {
@@ -109,10 +107,10 @@ class GroupsController extends Controller
 
         $data = $request->validate([
             'name'         => 'sometimes|string|max:100',
-            'stage'        => 'sometimes|nullable|in:eso,fp,brand',
             'year'         => 'sometimes|nullable|string|max:20',
-            'tutorIds'       => 'sometimes|nullable|array',
-            'tutorIds.*'     => 'exists:enso_users,id',
+            'type'         => 'sometimes|nullable|in:class,intervention,cohort,other',
+            'teacherIds'       => 'sometimes|nullable|array',
+            'teacherIds.*'     => 'exists:enso_users,id',
             'adGroupIds'     => 'sometimes|nullable|array',
             'adGroupIds.*'   => 'exists:ad_groups,id',
             'roleId'         => 'sometimes|nullable|exists:enso_roles,id',
@@ -124,21 +122,41 @@ class GroupsController extends Controller
             $group = EnsoGroup::findOrFail($numericId);
 
             $updates = array_filter([
-                'name'  => $data['name']  ?? null,
-                'stage' => $data['stage'] ?? null,
-                'year'  => $data['year']  ?? null,
+                'name' => $group->is_system ? null : ($data['name'] ?? null),
+                'year' => $data['year'] ?? null,
+                'type' => $data['type'] ?? null,
             ], fn($v) => $v !== null);
 
             if (!empty($updates)) {
                 $group->update($updates);
             }
 
-            if (\array_key_exists('tutorIds', $data)) {
-                $group->teachers()->sync($data['tutorIds'] ?? []);
+            if (\array_key_exists('teacherIds', $data)) {
+                $group->teachers()->sync($data['teacherIds'] ?? []);
             }
 
             if (\array_key_exists('adGroupIds', $data)) {
                 $group->adGroups()->sync($data['adGroupIds'] ?? []);
+
+                // Retroactive sync: users already in those AD groups join this Enso group immediately,
+                // without waiting for their next SSO login.
+                $newAdGroupIds = $data['adGroupIds'] ?? [];
+                if (!empty($newAdGroupIds)) {
+                    $userIds = DB::table('enso_user_ad_groups')
+                        ->whereIn('ad_group_id', $newAdGroupIds)
+                        ->pluck('user_id')
+                        ->unique()
+                        ->toArray();
+
+                    if (!empty($userIds)) {
+                        foreach ($userIds as $uid) {
+                            DB::table('enso_users_groups')->updateOrInsert(
+                                ['user_id' => $uid, 'group_id' => $group->id],
+                                ['source' => 'ad', 'created_at' => now(), 'updated_at' => now()]
+                            );
+                        }
+                    }
+                }
             }
 
             if (isset($data['roleId'])) {
@@ -149,15 +167,16 @@ class GroupsController extends Controller
             }
 
             if (isset($data['members'])) {
-                $memberIds = collect($data['members'])->pluck('id');
-                DB::table('enso_users_groups')->where('group_id', $numericId)->delete();
+                $memberIds = collect($data['members'])->pluck('id')->toArray();
+                DB::table('enso_users_groups')
+                    ->where('group_id', $numericId)
+                    ->where('source', 'direct')
+                    ->delete();
                 foreach ($memberIds as $uid) {
-                    DB::table('enso_users_groups')->insert([
-                        'user_id'    => $uid,
-                        'group_id'   => $numericId,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
+                    DB::table('enso_users_groups')->updateOrInsert(
+                        ['user_id' => $uid, 'group_id' => $numericId],
+                        ['source' => 'direct', 'created_at' => now(), 'updated_at' => now()]
+                    );
                 }
             }
         });
@@ -167,7 +186,11 @@ class GroupsController extends Controller
 
     public function destroy(string $id)
     {
-        EnsoGroup::findOrFail($this->numericId($id))->delete();
+        $group = EnsoGroup::findOrFail($this->numericId($id));
+        if ($group->is_system) {
+            return redirect('/admin/groups')->withErrors(['error' => 'Los grupos de sistema no se pueden eliminar.']);
+        }
+        $group->delete();
         return redirect('/admin/groups');
     }
 
@@ -180,7 +203,7 @@ class GroupsController extends Controller
 
     private function getTeachers(): array
     {
-        return EnsoUser::whereHas('ensoRoleAssignations.role', fn($q) => $q->whereIn('name', ['teacher', 'sop']))
+        return EnsoUser::whereHas('ensoGroups.roleAssignation.role', fn($q) => $q->whereIn('name', ['teacher', 'sop']))
             ->whereNull('deleted_at')
             ->orderBy('name')
             ->get()

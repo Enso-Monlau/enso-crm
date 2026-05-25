@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { TriangleAlert, Trash2, Video, MapPin } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { TriangleAlert, Trash2, Video, MapPin, Clock } from 'lucide-react';
 import { SlideOver } from '../ui/SlideOver';
 import { TextInput } from '../ui/TextInput';
 import { Button } from '../ui/Button';
@@ -19,8 +19,8 @@ export interface AppointmentSlideOverData {
     location?: string;
     meetingLink?: string;
     outlookEventId?: string;
-    status?: 'pending_tutor' | 'approved' | 'rejected';
-    rejectedByTutor?: string;
+    status?: 'pending_family' | 'approved' | 'rejected';
+    rejectedByFamily?: string;
 }
 
 interface AppointmentSlideOverProps {
@@ -54,13 +54,13 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
 }) => {
     const isEditing  = !!appointment?.id;
     const isRejected = appointment?.status === 'rejected';
-    const isPending  = appointment?.status === 'pending_tutor';
+    const isPending  = appointment?.status === 'pending_family';
 
     const [draft, setDraft] = useState<AppointmentSlideOverData>(
         appointment ?? emptyAppointment
     );
 
-    React.useEffect(() => {
+    useEffect(() => {
         setDraft(appointment ?? emptyAppointment);
     }, [appointment, isOpen]);
 
@@ -80,24 +80,13 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
         }));
     };
 
-    const toggleOnline = () => {
-        setDraft((prev) => ({
-            ...prev,
-            isOnline:    !prev.isOnline,
-            location:    '',
-            meetingLink: '',
-        }));
-    };
-
     const handleSave = () => {
         if (!draft.title.trim() || !draft.startDate || !draft.startTime) return;
         onSave(draft);
-        onClose();
     };
 
     const handleDelete = () => {
         if (appointment?.id) onDelete?.(appointment.id);
-        onClose();
     };
 
     const isValid = draft.title.trim() && draft.startDate && draft.startTime && draft.endDate && draft.endTime;
@@ -106,215 +95,206 @@ export const AppointmentSlideOver: React.FC<AppointmentSlideOverProps> = ({
         <SlideOver
             isOpen={isOpen}
             onClose={onClose}
-            title={isEditing ? 'Editar cita' : 'Nueva cita'}
+            title={isEditing ? 'Detalles de la cita' : 'Nueva cita'}
             description={
                 appointment?.outlookEventId
-                    ? 'Sincronizado con Outlook'
-                    : 'Cita local de ensō'
+                    ? 'Sincronizada automáticamente con Outlook'
+                    : 'Gestión local de sesiones de orientación'
             }
             width="lg"
             footer={
                 <div className="flex items-center justify-between w-full">
-                    {isEditing && onDelete ? (
+                    {isEditing && onDelete && !appointment?.outlookEventId ? (
                         <Button
                             variant="danger-icon"
-                            icon={<Trash2 size={16} />}
+                            icon={<Trash2 size={18} />}
                             aria-label="Eliminar cita"
                             onClick={handleDelete}
                         />
-                    ) : (
-                        <div />
-                    )}
-                    <div className="flex gap-2">
-                        <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+                    ) : <div />}
+                    
+                    <div className="flex gap-3">
+                        <Button variant="secondary" onClick={onClose}>Cancelar</Button>
                         {!isRejected && (
                             <Button onClick={handleSave} disabled={!isValid}>
-                                {isEditing ? 'Guardar cambios' : 'Crear cita'}
+                                {isEditing ? 'Guardar cambios' : 'Agendar cita'}
                             </Button>
                         )}
                     </div>
                 </div>
             }
         >
-            <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-6">
 
-                {/* Status banners */}
+                {/* Status Banners */}
                 {isRejected && (
-                    <div className="flex items-start gap-3 px-4 py-3 bg-state-warning-subtle rounded-lg border border-state-warning/40">
-                        <TriangleAlert size={18} className="text-state-warning shrink-0 mt-0.5" />
-                        <div className="flex flex-col gap-0.5">
-                            <p className="text-sm font-semibold text-state-warning">
-                                Sesión rechazada por el tutor
+                    <div className="flex items-start gap-3 px-5 py-4 bg-state-error-subtle rounded-xl outline-1 -outline-offset-1 outline-state-error/30">
+                        <TriangleAlert size={20} className="text-state-error shrink-0 mt-0.5" />
+                        <div className="flex flex-col gap-1">
+                            <p className="text-sm font-bold text-state-error font-sans">
+                                Cita denegada por el familiar legal
                             </p>
-                            {appointment?.rejectedByTutor && (
-                                <p className="text-sm text-text-body">
-                                    Rechazada por{' '}
-                                    <span className="font-medium">{appointment.rejectedByTutor}</span>.
+                            {appointment?.rejectedByFamily && (
+                                <p className="text-sm text-state-error/80 font-sans">
+                                    Rechazada por <span className="font-bold">{appointment.rejectedByFamily}</span>.
                                 </p>
                             )}
-                            <p className="text-xs text-text-muted mt-0.5">
-                                Puedes eliminar esta cita y crear una nueva para reprogramarla.
+                            <p className="text-xs text-state-error/70 font-sans mt-1">
+                                Esta cita no se llevará a cabo. Debes eliminarla y proponer una nueva fecha.
                             </p>
                         </div>
                     </div>
                 )}
 
                 {isPending && (
-                    <div className="flex items-center gap-2 px-4 py-2.5 bg-state-warning-subtle/60 rounded-lg border border-state-warning/30">
-                        <span className="text-xs font-medium text-state-warning">
-                            Pendiente de aprobación del tutor legal
-                        </span>
+                    <div className="flex items-start gap-3 px-5 py-4 bg-state-warning-subtle rounded-xl outline-1 -outline-offset-1 outline-state-warning/30">
+                        <Clock size={20} className="text-state-warning shrink-0 mt-0.5" />
+                        <div className="flex flex-col gap-0.5">
+                            <p className="text-sm font-bold text-state-warning font-sans">
+                                Pendiente de autorización
+                            </p>
+                            <p className="text-xs text-state-warning/80 font-sans">
+                                Se ha notificado al familiar legal. La sesión no estará confirmada hasta su aprobación.
+                            </p>
+                        </div>
                     </div>
                 )}
 
-                {/* Title */}
-                <TextInput
-                    label="Título"
-                    placeholder="Ej: Sesión de seguimiento con Marc G."
-                    value={draft.title}
-                    onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                    required
-                    disabled={isRejected}
-                />
+                {/* Formulario */}
+                <div className="flex flex-col gap-5">
+                    <TextInput
+                        label="Título de la sesión"
+                        placeholder="Ej: Seguimiento trimestral con Marc G."
+                        value={draft.title}
+                        onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                        required
+                        disabled={isRejected}
+                    />
 
-                {/* Inicio */}
-                <div className="flex flex-col gap-1.5">
-                    <span className="text-sm font-medium text-text-body font-sans">Inicio</span>
-                    <div className="grid grid-cols-2 gap-3">
-                        <TextInput
-                            type="date"
-                            value={draft.startDate}
-                            onChange={(e) => setDraft({ ...draft, startDate: e.target.value })}
-                            disabled={isRejected}
-                        />
-                        <TextInput
-                            type="time"
-                            value={draft.startTime}
-                            onChange={(e) => setDraft({ ...draft, startTime: e.target.value })}
-                            disabled={isRejected}
-                        />
-                    </div>
-                </div>
-
-                {/* Fin */}
-                <div className="flex flex-col gap-1.5">
-                    <span className="text-sm font-medium text-text-body font-sans">Fin</span>
-                    <div className="grid grid-cols-2 gap-3">
-                        <TextInput
-                            type="date"
-                            value={draft.endDate}
-                            onChange={(e) => setDraft({ ...draft, endDate: e.target.value })}
-                            disabled={isRejected}
-                        />
-                        <TextInput
-                            type="time"
-                            value={draft.endTime}
-                            onChange={(e) => setDraft({ ...draft, endTime: e.target.value })}
-                            disabled={isRejected}
-                        />
-                    </div>
-                </div>
-
-                {/* Modalidad */}
-                <div className="flex flex-col gap-3">
-                    <span className="text-sm font-medium text-text-body font-sans">Modalidad</span>
-
-                    {/* Toggle is_online */}
-                    {!isRejected && (
-                        <SegmentedControl
-                            label="Modalidad de la sesión"
-                            fullWidth
-                            value={draft.isOnline ? 'online' : 'presencial'}
-                            onChange={(val) => setDraft({ ...draft, isOnline: val === 'online' })}
-                            options={[
-                                { label: 'Presencial', value: 'presencial', icon: <MapPin size={18} /> },
-                                { label: 'Videollamada', value: 'online', icon: <Video size={18} /> }
-                            ]}
-                        />
-                    )}
-
-                    {/* Show current mode readonly when rejected */}
-                    {isRejected && (
-                        <div className="flex items-center gap-2 px-4 py-2.5 bg-bg-app rounded-lg border border-border-line text-sm text-text-body">
-                            {draft.isOnline
-                                ? <><Video size={14} className="text-text-muted" /> Online</>
-                                : <><MapPin size={14} className="text-text-muted" /> Presencial</>
-                            }
+                    {/* Fechas en Grid */}
+                    <div className="grid grid-cols-1 gap-5">
+                        <div className="flex flex-col gap-2">
+                            <span className="text-sm font-bold text-text-main font-sans">Inicio</span>
+                            <div className="flex gap-2">
+                                <TextInput
+                                    type="date"
+                                    className="w-full"
+                                    value={draft.startDate}
+                                    onChange={(e) => setDraft({ ...draft, startDate: e.target.value })}
+                                    disabled={isRejected}
+                                />
+                                <TextInput
+                                    type="time"
+                                    className="w-full"
+                                    value={draft.startTime}
+                                    onChange={(e) => setDraft({ ...draft, startTime: e.target.value })}
+                                    disabled={isRejected}
+                                />
+                            </div>
                         </div>
-                    )}
 
-                    {/* Conditional field */}
-                    {draft.isOnline ? (
-                        <TextInput
-                            label="Enlace de la reunión (Teams, Meet…)"
-                            placeholder="https://teams.microsoft.com/..."
-                            value={draft.meetingLink ?? ''}
-                            onChange={(e) => setDraft({ ...draft, meetingLink: e.target.value })}
-                            disabled={isRejected}
-                        />
-                    ) : (
-                        <TextInput
-                            label="Ubicación"
-                            placeholder="Sala de reuniones B2, despacho 3…"
-                            value={draft.location ?? ''}
-                            onChange={(e) => setDraft({ ...draft, location: e.target.value })}
-                            disabled={isRejected}
-                        />
-                    )}
-                </div>
+                        <div className="flex flex-col gap-2">
+                            <span className="text-sm font-bold text-text-main font-sans">Fin</span>
+                            <div className="flex gap-2">
+                                <TextInput
+                                    type="date"
+                                    className="w-full"
+                                    value={draft.endDate}
+                                    onChange={(e) => setDraft({ ...draft, endDate: e.target.value })}
+                                    disabled={isRejected}
+                                />
+                                <TextInput
+                                    type="time"
+                                    className="w-full"
+                                    value={draft.endTime}
+                                    onChange={(e) => setDraft({ ...draft, endTime: e.target.value })}
+                                    disabled={isRejected}
+                                />
+                            </div>
+                        </div>
+                    </div>
 
-                {/* Asistentes */}
-                {!isRejected && (
-                    <div className="flex flex-col gap-3">
-                        <AsyncSelect
-                            label="Añadir asistente"
-                            placeholder="Buscar usuario por nombre o email..."
-                            loadOptions={loadUsers}
-                            value=""
-                            onChange={handleAttendeeSelect}
-                        />
-                        {draft.attendees.length > 0 && (
+                    {/* Modalidad */}
+                    <div className="flex flex-col gap-4 bg-bg-app p-4 rounded-2xl outline-1 -outline-offset-1 outline-border-line">
+                        {!isRejected ? (
+                            <SegmentedControl
+                                label="Modalidad"
+                                fullWidth
+                                value={draft.isOnline ? 'online' : 'presencial'}
+                                onChange={(val) => setDraft({ ...draft, isOnline: val === 'online' })}
+                                options={[
+                                    { label: 'Presencial', value: 'presencial', icon: <MapPin size={18} /> },
+                                    { label: 'Videollamada', value: 'online', icon: <Video size={18} /> }
+                                ]}
+                            />
+                        ) : (
                             <div className="flex flex-col gap-1.5">
-                                <p className="text-xs font-semibold text-text-muted uppercase tracking-wider">
+                                <span className="text-sm font-bold text-text-main font-sans">Modalidad</span>
+                                <div className="flex items-center gap-2 text-sm text-text-body font-sans px-2">
+                                    {draft.isOnline 
+                                        ? <><Video size={16} className="text-text-muted" /> Videollamada</>
+                                        : <><MapPin size={16} className="text-text-muted" /> Presencial</>
+                                    }
+                                </div>
+                            </div>
+                        )}
+
+                        {draft.isOnline ? (
+                            <TextInput
+                                label="Enlace de la reunión (Teams, Meet…)"
+                                placeholder="https://teams.microsoft.com/..."
+                                value={draft.meetingLink ?? ''}
+                                onChange={(e) => setDraft({ ...draft, meetingLink: e.target.value })}
+                                disabled={isRejected}
+                            />
+                        ) : (
+                            <TextInput
+                                label="Ubicación física"
+                                placeholder="Ej: Despacho de orientación, Aula B2..."
+                                value={draft.location ?? ''}
+                                onChange={(e) => setDraft({ ...draft, location: e.target.value })}
+                                disabled={isRejected}
+                            />
+                        )}
+                    </div>
+
+                    {/* Asistentes */}
+                    <div className="flex flex-col gap-3">
+                        {!isRejected && (
+                            <AsyncSelect
+                                label="Añadir asistentes"
+                                placeholder="Buscar por nombre o correo..."
+                                loadOptions={loadUsers}
+                                value=""
+                                onChange={handleAttendeeSelect}
+                            />
+                        )}
+                        
+                        {draft.attendees.length > 0 && (
+                            <div className="flex flex-col gap-2 mt-2">
+                                <p className="text-xs font-bold text-text-muted uppercase tracking-wider font-sans">
                                     Asistentes ({draft.attendees.length})
                                 </p>
-                                <div className="flex flex-col gap-1">
+                                <div className="flex flex-col gap-2">
                                     {draft.attendees.map((a) => (
-                                        <SelectedItem
-                                            key={a.id}
-                                            title={a.name}
-                                            onRemove={() => removeAttendee(a.id)}
-                                        />
+                                        !isRejected ? (
+                                            <SelectedItem
+                                                key={a.id}
+                                                title={a.name}
+                                                onRemove={() => removeAttendee(a.id)}
+                                            />
+                                        ) : (
+                                            <div key={a.id} className="px-4 py-2.5 bg-bg-app rounded-xl text-sm font-semibold text-text-main font-sans outline-1 -outline-offset-1 outline-border-line">
+                                                {a.name}
+                                            </div>
+                                        )
                                     ))}
                                 </div>
                             </div>
                         )}
                     </div>
-                )}
 
-                {isRejected && draft.attendees.length > 0 && (
-                    <div className="flex flex-col gap-1.5">
-                        <p className="text-xs font-semibold text-text-muted uppercase tracking-wider">
-                            Asistentes ({draft.attendees.length})
-                        </p>
-                        <div className="flex flex-col gap-1">
-                            {draft.attendees.map((a) => (
-                                <div key={a.id} className="px-3 py-2 bg-bg-app rounded-lg text-sm text-text-body">
-                                    {a.name}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
-
-                {appointment?.outlookEventId && (
-                    <div className="flex items-center gap-2 px-4 py-3 bg-state-info-subtle rounded-lg">
-                        <span className="text-sm text-state-info">
-                            Esta cita está sincronizada con Outlook ({appointment.outlookEventId})
-                        </span>
-                    </div>
-                )}
-
+                </div>
             </div>
         </SlideOver>
     );

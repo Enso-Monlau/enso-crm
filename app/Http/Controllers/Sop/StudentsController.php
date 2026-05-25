@@ -15,32 +15,43 @@ class StudentsController extends Controller
     {
         $myGroupIds = $this->myManagedGroupIds();
 
+        // IDs de alumnos en mis grupos gestionados (para filtro "mine" e isMine)
+        $myStudentIds = DB::table('enso_users_groups')
+            ->whereIn('group_id', $myGroupIds)
+            ->pluck('user_id')
+            ->map(fn($id) => (string) $id)
+            ->unique()
+            ->values();
+
         $query = EnsoUser::query()
             ->with([
-                'activeRoleAssignation.role',
-                'ensoGroups',
+                'ensoGroups.roleAssignation.role',
                 'ensoSopTracking' => fn($q) => $q->latest('tracking_date')->limit(1),
                 'todayMood',
                 'studentMetric',
             ])
-            ->whereHas('ensoRoleAssignations.role', fn($q) => $q->where('name', 'student'))
-            ->whereHas('ensoGroups', fn($q) => $q->whereIn('enso_groups.id', $myGroupIds))
+            ->whereHas('ensoGroups.roleAssignation.role', fn($q) => $q->where('name', 'student'))
             ->whereNull('deleted_at');
+
+        if ($request->input('mine') === '1') {
+            $query->whereIn('id', $myStudentIds);
+        }
 
         if ($search = $request->input('search')) {
             $query->where(fn($q) => $q
                 ->whereRaw("CONCAT(COALESCE(name,''), ' ', COALESCE(last_name_1,'')) ILIKE ?", ["%{$search}%"])
                 ->orWhere('email', 'ilike', "%{$search}%")
-                ->orWhere('dni',   'ilike', "%{$search}%")
             );
         }
 
-        if ($groupId = $request->input('group')) {
-            $query->whereHas('ensoGroups', fn($q) => $q->where('enso_groups.id', $groupId));
+        if ($groups = $request->input('groups')) {
+            $groupIds = array_filter(explode(',', $groups));
+            $query->whereHas('ensoGroups', fn($q) => $q->whereIn('enso_groups.id', $groupIds));
         }
 
-        if ($risk = $request->input('risk')) {
-            $query->whereHas('studentMetric', fn($q) => $q->where('risk_level', $risk));
+        if ($risks = $request->input('risks')) {
+            $riskList = array_filter(explode(',', $risks));
+            $query->whereHas('studentMetric', fn($q) => $q->whereIn('risk_level', $riskList));
         }
 
         $students = $query->orderByRaw("COALESCE(name,'') ASC")->paginate(10);
@@ -48,10 +59,13 @@ class StudentsController extends Controller
 
         // ── Datos de progreso (3 queries bulk, sin N+1) ───────────────────────────
 
-        // game_id por grupo (solo los grupos gestionados) — para poder filtrar per-alumno
+        // Todos los grupos de los alumnos paginados (no solo los gestionados)
+        $allStudentGroupIds = $students->flatMap(fn($u) => $u->ensoGroups->pluck('id'))->unique()->values();
+
+        // game_id por grupo (todos los grupos de los alumnos de la página)
         $gameIdsByGroup = DB::table('enso_collections_groups')
             ->join('enso_collections_games', 'enso_collections_games.collection_id', '=', 'enso_collections_groups.collection_id')
-            ->whereIn('enso_collections_groups.group_id', $myGroupIds)
+            ->whereIn('enso_collections_groups.group_id', $allStudentGroupIds)
             ->select('enso_collections_groups.group_id', 'enso_collections_games.id as game_id')
             ->get()
             ->groupBy('group_id')
@@ -81,7 +95,7 @@ class StudentsController extends Controller
             ->map(fn($g) => ['value' => (string) $g->id, 'label' => $g->name]);
 
         return Inertia::render('Sop/Cases/Students', [
-            'students' => $students->map(function ($u) use ($gameIdsByGroup, $directGamesByStudent, $completedByStudent) {
+            'students' => $students->map(function ($u) use ($gameIdsByGroup, $directGamesByStudent, $completedByStudent, $myStudentIds) {
                 $studentGroupIds = $u->ensoGroups->pluck('id')->map(fn($id) => (string) $id);
                 $groupGameIds    = $gameIdsByGroup->only($studentGroupIds->toArray())->flatten()->unique();
                 $directGameIds   = $directGamesByStudent->get((string) $u->id, collect())->pluck('game_id');
@@ -97,22 +111,22 @@ class StudentsController extends Controller
                 return [
                     'id'             => (string) $u->id,
                     'name'           => $u->fullName(),
-                    'dni'            => $u->dni   ?? '',
                     'email'          => $u->email ?? '',
-                    'role'           => $u->activeRoleAssignation?->role?->name ?? 'student',
+                    'role'           => $u->activeRole()?->name ?? 'student',
                     'source'         => $u->source,
                     'status'         => $u->deleted_at ? 'inactive' : 'active',
-                    'group'          => $u->ensoGroups->first()?->name,
+                    'group'          => $u->ensoGroups->first(fn($g) => !$g->is_system)?->name,
                     'risk'           => $u->studentMetric?->risk_level,
                     'mood'           => $u->todayMood?->mood,
                     'lastFollowUp'   => $u->ensoSopTracking->first()?->tracking_date?->toDateString(),
                     'totalGames'     => $totalGames,
                     'completedGames' => $completedGames,
                     'completionPct'  => $completionPct,
+                    'isMine'         => $myStudentIds->contains((string) $u->id),
                 ];
             }),
             'pagination'      => $this->paginationMeta($students),
-            'filters'         => $request->only(['search', 'group', 'risk']),
+            'filters'         => $request->only(['search', 'groups', 'risks', 'mine']),
             'availableGroups' => $availableGroups,
         ]);
     }

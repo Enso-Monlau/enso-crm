@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\EnsoAppointment;
 use App\Models\EnsoCollectionGame;
 use App\Models\EnsoGameSession;
+use App\Models\EnsoSopReferral;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -104,12 +105,16 @@ class DashboardController extends Controller
             ]);
 
         return Inertia::render('Student/Dashboard', [
-            'studentName'      => $student->fullName(),
-            'todayMood'        => $student->todayMood()->value('mood'),
-            'pendingGames'     => $pending,
-            'activities'       => $recentSessions->map($toEntry),
-            'totalXp'          => $totalXp,
-            'upcomingSessions' => $upcomingSessions,
+            'studentName'         => $student->fullName(),
+            'todayMood'           => $student->todayMood()->value('mood'),
+            'pendingGames'        => $pending,
+            'activities'          => $recentSessions->map($toEntry),
+            'totalXp'             => $totalXp,
+            'upcomingSessions'    => $upcomingSessions,
+            'hasPendingAppointment' => EnsoSopReferral::where('student_id', $student->id)
+                ->where('type', 'appointment')
+                ->whereIn('status', ['pending', 'pending_family'])
+                ->exists(),
         ]);
     }
 }

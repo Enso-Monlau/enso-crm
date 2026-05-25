@@ -114,7 +114,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
     const { url } = usePage();
     const navItems = getNavItems(userRole);
-    const [expandedItem, setExpandedItem] = useState<string | null>(null);
+    const [expandedItem, setExpandedItem] = useState<string | null>(() => {
+        const active = navItems.find(item =>
+            item.subItems?.some(sub => url.startsWith(sub.path))
+        );
+        return active?.name ?? null;
+    });
 
     const handleExpandMenu = (itemName: string) => {
         if (isCollapsed) onToggleCollapse();
@@ -216,7 +221,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                                 <Link
                                                     key={sub.path}
                                                     href={sub.path}
-                                                    className={`text-xs py-1.5 transition-colors ${url === sub.path ? "font-bold text-white" : "font-normal text-white/60 hover:text-white"}`}
+                                                    className={`text-xs py-1.5 transition-colors ${url.startsWith(sub.path) ? "font-bold text-white" : "font-normal text-white/60 hover:text-white"}`}
                                                 >
                                                     {sub.name}
                                                 </Link>

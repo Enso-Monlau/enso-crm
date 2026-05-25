@@ -14,6 +14,7 @@ class ReferralController extends Controller
         $status = $request->input('status', 'all');
 
         $query = EnsoSopReferral::with(['teacher', 'student'])
+            ->where('status', '!=', 'pending_family')
             ->orderByRaw("CASE WHEN urgency = 'high' AND status = 'pending' THEN 0 ELSE 1 END")
             ->orderByDesc('created_at');
 
@@ -26,7 +27,8 @@ class ReferralController extends Controller
         return Inertia::render('Sop/Cases/Referrals', [
             'referrals'  => $referrals->map(fn($r) => [
                 'id'          => (string) $r->id,
-                'teacherName' => $r->teacher?->fullName() ?? '—',
+                'senderName'  => $r->teacher?->fullName() ?? '—',
+                'senderRole'  => $r->sender_role ?? 'teacher',
                 'studentName' => $r->student?->fullName() ?? '—',
                 'studentId'   => (string) $r->student_id,
                 'type'        => $r->type,

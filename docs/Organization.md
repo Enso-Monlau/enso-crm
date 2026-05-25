@@ -1,4 +1,4 @@
-# Metodología de organización del proyecto — ensō CRM
+﻿# Metodología de organización del proyecto — ensō CRM
 
 > Este documento describe cómo se ha organizado el trabajo durante el desarrollo de ensō: qué herramientas se usaron, cómo se gestionaron las ramas y tareas, y qué metodología de documentación se aplicó.
 
@@ -88,7 +88,7 @@ docs/
     ├── Context.md      ← Contexto funcional completo
     ├── ROUTING.md      ← Referencia de controladores y endpoints
     ├── GAME_PLAY_FLOW.md ← Motor de juegos
-    ├── TUTOR_FLOW.md   ← Flujo del tutor legal
+    ├── FAMILY_FLOW.md   ← Flujo del familiar legal
     ├── DB_GAPS.md      ← Gaps de BD (histórico)
     ├── FRONTEND_GAPS.md ← Estado del front-end (histórico)
     └── n8n_guide.md    ← Configuración de n8n

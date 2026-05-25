@@ -5,8 +5,7 @@ import { TextInput } from '../ui/TextInput';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { AsyncSelect, AsyncOption } from '../shared/AsyncSelect';
-
-// ─── Tipos ────────────────────────────────────────────────────────────────────
+import { Lock, Key, X } from 'lucide-react';
 
 type RoleTab = 'info' | 'permissions';
 
@@ -27,8 +26,6 @@ interface RoleSlideOverProps {
     onSave: (data: RoleSlideOverData) => void;
 }
 
-// ─── Componente ───────────────────────────────────────────────────────────────
-
 export const RoleSlideOver: React.FC<RoleSlideOverProps> = ({
     isOpen,
     onClose,
@@ -45,8 +42,8 @@ export const RoleSlideOver: React.FC<RoleSlideOverProps> = ({
     }, [role.id, isOpen]);
 
     const tabs = [
-        { label: 'Info',     value: 'info'        },
-        { label: 'Permisos', value: 'permissions' },
+        { label: 'Información general', value: 'info' },
+        { label: 'Permisos del sistema', value: 'permissions' },
     ];
 
     const removeSlug = (slugId: string) => {
@@ -57,8 +54,7 @@ export const RoleSlideOver: React.FC<RoleSlideOverProps> = ({
     };
 
     const handleSlugSelect = (value: string, option?: AsyncOption) => {
-        if (!value || !option) return;
-        if (draft.slugs.some((s) => s.id === value)) return;
+        if (!value || !option || draft.slugs.some((s) => s.id === value)) return;
         setDraft((prev) => ({
             ...prev,
             slugs: [...prev.slugs, {
@@ -75,8 +71,14 @@ export const RoleSlideOver: React.FC<RoleSlideOverProps> = ({
     };
 
     const systemBanner = (
-        <div className="px-4 py-3 bg-state-info-subtle rounded-lg text-sm text-state-info">
-            Los roles del sistema no pueden modificarse.
+        <div className="flex items-start gap-3 px-5 py-4 bg-state-info-subtle rounded-xl outline-1 -outline-offset-1 outline-state-info/30 mb-2">
+            <Lock size={20} className="text-state-info shrink-0 mt-0.5" />
+            <div className="flex flex-col gap-1">
+                <p className="text-sm font-bold text-state-info font-sans">Rol protegido del sistema</p>
+                <p className="text-sm text-state-info/80 font-sans leading-relaxed">
+                    Este es un rol central para el funcionamiento de la plataforma. Su configuración interna y permisos no pueden ser alterados.
+                </p>
+            </div>
         </div>
     );
 
@@ -85,14 +87,11 @@ export const RoleSlideOver: React.FC<RoleSlideOverProps> = ({
             isOpen={isOpen}
             onClose={onClose}
             title={
-                <div className="flex items-center gap-2">
-                    <span>{draft.label}</span>
-                    {draft.isSystem && (
-                        <Badge label="Sistema" variant="gray" withDot={false} />
-                    )}
+                <div className="flex items-center gap-3">
+                    <span className="font-bold tracking-tight">{draft.label}</span>
+                    {draft.isSystem && <Badge label="Sistema" variant="gray" withDot={false} />}
                 </div>
             }
-            description={`Slug interno: ${draft.name}`}
             width="lg"
             headerTabs={
                 <Tabs
@@ -103,68 +102,82 @@ export const RoleSlideOver: React.FC<RoleSlideOverProps> = ({
             }
             footer={
                 !draft.isSystem ? (
-                    <>
-                        <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-                        <Button onClick={handleSave}>Guardar cambios</Button>
-                    </>
+                    <div className="flex justify-between w-full">
+                        <div />
+                        <div className="flex gap-3">
+                            <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+                            <Button onClick={handleSave}>Guardar configuración</Button>
+                        </div>
+                    </div>
                 ) : (
-                    <Button variant="ghost" onClick={onClose}>Cerrar</Button>
+                    <Button variant="secondary" onClick={onClose} className="w-full">Cerrar visualización</Button>
                 )
             }
         >
             {/* ── Tab Info ── */}
             {activeTab === 'info' && (
-                <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-6">
                     {draft.isSystem && systemBanner}
-                    <TextInput
-                        label="Nombre visible"
-                        value={draft.label}
-                        onChange={(e) => setDraft({ ...draft, label: e.target.value })}
-                        disabled={draft.isSystem}
-                    />
-                    <TextInput
-                        label="Slug interno"
-                        value={draft.name}
-                        disabled
-                        className="opacity-60"
-                    />
+                    
+                    <div className="flex flex-col gap-5 p-5 bg-bg-app/30 rounded-2xl outline-1 -outline-offset-1 outline-border-line">
+                        <TextInput
+                            label="Nombre visible"
+                            value={draft.label}
+                            onChange={(e) => setDraft({ ...draft, label: e.target.value })}
+                            disabled={draft.isSystem}
+                        />
+                        
+                        <div className="flex flex-col gap-1.5">
+                            <span className="text-sm font-bold text-text-main font-sans">Slug interno (Identificador)</span>
+                            <div className="px-4 py-3 bg-bg-app rounded-xl outline-1 -outline-offset-1 outline-border-line opacity-70">
+                                <span className="text-sm font-mono text-text-main">{draft.name}</span>
+                            </div>
+                            <span className="text-xs text-text-muted font-sans ml-1">Utilizado en el código fuente para validaciones (ej: @can('edit-users')). No modificable.</span>
+                        </div>
+                    </div>
                 </div>
             )}
 
             {/* ── Tab Permisos ── */}
             {activeTab === 'permissions' && (
-                <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-6">
                     {draft.isSystem && systemBanner}
 
-                    {/* Buscador asíncrono de slugs — solo roles no-sistema */}
-                    {!draft.isSystem && (
-                        <AsyncSelect
-                            label="Añadir permiso"
-                            placeholder="Buscar slug por nombre..."
-                            loadOptions={loadSlugs}
-                            value=""
-                            onChange={handleSlugSelect}
-                        />
-                    )}
+                    <div className="flex flex-col gap-5 p-5 bg-bg-app/30 rounded-2xl outline-1 -outline-offset-1 outline-border-line">
+                        <div className="flex flex-col gap-1">
+                            <span className="text-sm font-bold text-text-main font-sans flex items-center gap-2">
+                                <Key size={16} className="text-brand-primary" /> Permisos asignados ({draft.slugs.length})
+                            </span>
+                            <span className="text-xs text-text-muted font-sans">
+                                Define las acciones exactas que los usuarios con este rol pueden realizar.
+                            </span>
+                        </div>
 
-                    {/* Slugs asignados */}
-                    <div className="flex flex-col gap-2">
-                        <p className="text-xs font-semibold text-text-muted uppercase tracking-wider">
-                            Permisos asignados ({draft.slugs.length})
-                        </p>
-                        <div className="flex flex-col gap-1.5 max-h-96 overflow-y-auto">
+                        {!draft.isSystem && (
+                            <div className="z-10 relative">
+                                <AsyncSelect
+                                    label=""
+                                    placeholder="Buscar y añadir permiso por nombre..."
+                                    loadOptions={loadSlugs}
+                                    value=""
+                                    onChange={handleSlugSelect}
+                                />
+                            </div>
+                        )}
+
+                        <div className="flex flex-col gap-2 max-h-96 overflow-y-auto pr-1">
                             {draft.slugs.length > 0 ? (
                                 draft.slugs.map((slug) => (
                                     <div
                                         key={slug.id}
-                                        className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-bg-card border border-border-line"
+                                        className="flex items-center justify-between px-4 py-3 rounded-xl bg-bg-card outline-1 -outline-offset-1 outline-border-line shadow-sm"
                                     >
                                         <div className="flex flex-col min-w-0">
-                                            <span className="text-sm font-mono text-text-main truncate">
+                                            <span className="text-sm font-mono font-bold text-text-main truncate">
                                                 {slug.name}
                                             </span>
                                             {slug.description && (
-                                                <span className="text-xs text-text-muted truncate">
+                                                <span className="text-xs text-text-muted font-sans truncate mt-0.5">
                                                     {slug.description}
                                                 </span>
                                             )}
@@ -173,24 +186,25 @@ export const RoleSlideOver: React.FC<RoleSlideOverProps> = ({
                                             <button
                                                 type="button"
                                                 onClick={() => removeSlug(slug.id)}
-                                                className="text-xs text-text-muted hover:text-state-error transition-colors px-2 py-1 shrink-0"
+                                                className="text-text-muted hover:text-state-error hover:bg-state-error-subtle transition-colors p-2 rounded-lg shrink-0"
+                                                title="Eliminar permiso"
                                             >
-                                                Quitar
+                                                <X size={16} />
                                             </button>
                                         )}
                                     </div>
                                 ))
                             ) : (
-                                <p className="text-sm text-text-muted italic">
-                                    Sin permisos asignados
-                                </p>
+                                <div className="py-6 flex flex-col items-center justify-center bg-bg-card rounded-xl outline-1 -outline-offset-1 outline-border-line border-dashed">
+                                    <p className="text-sm text-text-muted italic font-sans">
+                                        Sin permisos asignados
+                                    </p>
+                                </div>
                             )}
                         </div>
                     </div>
-
                 </div>
             )}
-
         </SlideOver>
     );
 };

@@ -8,7 +8,7 @@ export interface SopActiveCase {
     id: string;
     studentName: string;
     studentEmail: string;
-    status: 'pending_tutor' | 'approved';
+    status: 'pending_family' | 'approved';
     lastMessage: string;
     lastMessageAt: string;
     href: string;
@@ -28,7 +28,7 @@ export const SopActiveCasesPanel: React.FC<SopActiveCasesPanelProps> = ({
     const statusBadge = (status: SopActiveCase['status']) =>
         status === 'approved'
             ? <Badge label="Activo" variant="green" withDot />
-            : <Badge label="Esperando tutor" variant="yellow" withDot />;
+            : <Badge label="Esperando familiar" variant="yellow" withDot />;
 
     return (
         <div className={`w-full bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-2xl overflow-hidden shadow-sm flex flex-col ${className}`}>

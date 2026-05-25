@@ -29,4 +29,15 @@ const confirmDelete = (
         cancel:  { label: 'Cancelar',     onClick: () => {}  },
     });
 
-export const toast = { success, error, warning, info, confirmDelete };
+const confirm = (
+    label: string,
+    onConfirm: () => void,
+    opts?: { description?: string; actionLabel?: string; cancelLabel?: string },
+) =>
+    sonner(label, {
+        description: opts?.description,
+        action:  { label: opts?.actionLabel ?? 'Sí',      onClick: onConfirm },
+        cancel:  { label: opts?.cancelLabel ?? 'Cancelar', onClick: () => {}  },
+    });
+
+export const toast = { success, error, warning, info, confirmDelete, confirm };

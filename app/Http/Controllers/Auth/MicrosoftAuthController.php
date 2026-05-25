@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdGroup;
+use App\Models\EnsoGroup;
+use App\Models\EnsoRoleAdGroupAssignation;
 use App\Models\EnsoUser;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -67,21 +69,56 @@ class MicrosoftAuthController extends Controller
             // Step 5: Sync membresías enso_user_ad_groups
             $user->adGroups()->sync($adGroupIds);
 
-            // Step 6: Añadir al usuario a los enso_groups vinculados a sus ad_groups
-            if (!empty($adGroupIds)) {
-                $ensoGroupIds = DB::table('enso_groups_ad')
+            // Step 6: Sync enso group memberships for AD-linked groups (add new, remove stale)
+            $targetEnsoGroupIds = !empty($adGroupIds)
+                ? DB::table('enso_groups_ad')
                     ->whereIn('ad_group_id', $adGroupIds)
                     ->pluck('enso_group_id')
                     ->unique()
-                    ->toArray();
+                    ->toArray()
+                : [];
 
-                if (!empty($ensoGroupIds)) {
-                    $user->ensoGroups()->syncWithoutDetaching($ensoGroupIds);
-                }
+            // Add/refresh memberships the user should have
+            foreach ($targetEnsoGroupIds as $groupId) {
+                DB::table('enso_users_groups')->updateOrInsert(
+                    ['user_id' => $user->id, 'group_id' => $groupId],
+                    ['source' => 'ad', 'created_at' => now(), 'updated_at' => now()]
+                );
+            }
+
+            // Remove stale AD-sourced memberships for groups the user no longer belongs to
+            $allAdLinkedGroupIds = DB::table('enso_groups_ad')
+                ->pluck('enso_group_id')
+                ->unique()
+                ->toArray();
+
+            $staleGroupIds = array_values(array_diff($allAdLinkedGroupIds, $targetEnsoGroupIds));
+            if (!empty($staleGroupIds)) {
+                DB::table('enso_users_groups')
+                    ->where('user_id', $user->id)
+                    ->whereIn('group_id', $staleGroupIds)
+                    ->where('source', 'ad')
+                    ->delete();
             }
         }
 
-        // Step 7: Login y redirección por rol
+        // Step 7: Si no tiene rol via grupo sistema o AD, asignar al grupo sistema "Alumnos"
+        $hasExplicitRole = $user->ensoGroups()->where('is_system', true)->exists()
+            || EnsoRoleAdGroupAssignation::whereIn(
+                'ad_group_id',
+                $user->adGroups()->pluck('ad_groups.id')
+            )->exists();
+
+        if (!$hasExplicitRole) {
+            $studentsGroup = EnsoGroup::system()
+                ->whereHas('roleAssignation.role', fn ($q) => $q->where('name', 'student'))
+                ->first();
+            if ($studentsGroup) {
+                $studentsGroup->ensoUsers()->syncWithoutDetaching([$user->id]);
+            }
+        }
+
+        // Step 8: Login y redirección por rol
         Auth::login($user);
 
         return redirect()->to($user->dashboardPath());

@@ -14,7 +14,8 @@ type DashView = 'chats' | 'alumnos' | 'derivaciones';
 
 interface Referral {
     id: string;
-    teacherName: string;
+    senderName: string;
+    senderRole: 'teacher' | 'family';
     studentName: string;
     studentId: string;
     type: 'chat' | 'appointment' | 'general';
@@ -124,7 +125,7 @@ export default function SopDashboard({ activeCases, pendingStudents, pendingRefe
                                                 <thead>
                                                     <tr className="border-b border-border-line">
                                                         <th className="text-left px-4 py-3 text-xs font-bold text-text-muted uppercase tracking-wider font-sans">Alumno</th>
-                                                        <th className="text-left px-4 py-3 text-xs font-bold text-text-muted uppercase tracking-wider font-sans">Profesor</th>
+                                                        <th className="text-left px-4 py-3 text-xs font-bold text-text-muted uppercase tracking-wider font-sans">Remitente</th>
                                                         <th className="text-left px-4 py-3 text-xs font-bold text-text-muted uppercase tracking-wider font-sans hidden sm:table-cell">Tipo</th>
                                                         <th className="px-4 py-3 text-xs font-bold text-text-muted uppercase tracking-wider font-sans w-24 text-right">Acciones</th>
                                                     </tr>
@@ -144,7 +145,16 @@ export default function SopDashboard({ activeCases, pendingStudents, pendingRefe
                                                                     </button>
                                                                 </div>
                                                             </td>
-                                                            <td className="px-4 py-3 text-text-muted font-sans">{ref.teacherName}</td>
+                                                            <td className="px-4 py-3">
+                                                                <div className="flex items-center gap-1.5">
+                                                                    <Badge
+                                                                        label={ref.senderRole === 'family' ? 'Familia' : 'Docente'}
+                                                                        variant={ref.senderRole === 'family' ? 'yellow' : 'blue'}
+                                                                        withDot={false}
+                                                                    />
+                                                                    <span className="text-xs text-text-muted font-sans truncate">{ref.senderName}</span>
+                                                                </div>
+                                                            </td>
                                                             <td className="px-4 py-3 hidden sm:table-cell">
                                                                 <Badge label={typeLabel(ref.type)} variant="gray" />
                                                             </td>
