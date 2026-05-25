@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Plus, FileText, Download, Trash2, User, BookOpen, Search, X, CalendarClock, Loader2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Plus, FileText, Download, Trash2, User, X } from 'lucide-react';
 import { SlideOver } from '../ui/SlideOver';
 import { Tabs } from '../shared/Tabs';
-import { TextInput } from '../ui/TextInput';
 import { TextArea } from '../ui/TextArea';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { CollectionSearch } from '../shared/CollectionSearch';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -82,80 +82,6 @@ const fileIcon: Record<string, string> = { pdf: '📄', docx: '📝', jpg: '🖼
 function xsrfToken(): string {
     return decodeURIComponent(
         document.cookie.split('; ').find(r => r.startsWith('XSRF-TOKEN='))?.split('=').slice(1).join('=') ?? ''
-    );
-}
-
-// ─── Buscador de colecciones ──────────────────────────────────────────────────
-
-function CollectionSearch({ onPick, excludeIds = [] }: { onPick: (c: CollectionEntry) => void; excludeIds?: string[] }) {
-    const [query, setQuery]     = useState('');
-    const [results, setResults] = useState<CollectionEntry[]>([]);
-    const [open, setOpen]       = useState(false);
-    const [loading, setLoading] = useState(false);
-    const hasTyped              = useRef(false);
-    const timeout               = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    const wrapRef               = useRef<HTMLDivElement>(null);
-
-    const fetchResults = async (q: string) => {
-        setLoading(true);
-        try {
-            const res  = await fetch(`/api/collections/search?q=${encodeURIComponent(q)}`);
-            const data: { value: string; label: string; meta?: { dueDate?: string } }[] = await res.json();
-            setResults(data.map(d => ({ id: d.value, name: d.label, dueDate: d.meta?.dueDate ?? null })));
-            setOpen(true);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        if (!hasTyped.current) return;
-        clearTimeout(timeout.current);
-        if (!query.trim()) { setResults([]); setOpen(false); return; }
-        timeout.current = setTimeout(() => fetchResults(query), 300);
-        return () => clearTimeout(timeout.current);
-    }, [query]);
-
-    useEffect(() => {
-        const h = (e: MouseEvent) => { if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false); };
-        document.addEventListener('mousedown', h);
-        return () => document.removeEventListener('mousedown', h);
-    }, []);
-
-    const available = results.filter(r => !excludeIds.includes(r.id));
-
-    return (
-        <div ref={wrapRef} className="relative">
-            <div className="flex items-center gap-2 bg-bg-card border border-border-line rounded-lg px-3 h-9 focus-within:ring-2 focus-within:ring-brand-primary/30">
-                {loading
-                    ? <Loader2 size={13} className="text-brand-primary animate-spin shrink-0" />
-                    : <Search size={13} className="text-text-muted shrink-0" />
-                }
-                <input type="text" value={query}
-                    onChange={e => { hasTyped.current = true; setQuery(e.target.value); }}
-                    onFocus={() => {
-                        if (results.length > 0) { setOpen(true); return; }
-                        fetchResults('');
-                    }}
-                    placeholder="Buscar colección..." className="flex-1 text-sm outline-none bg-transparent text-text-main placeholder:text-text-muted" />
-            </div>
-            {open && !loading && available.length > 0 && (
-                <div className="absolute z-50 top-full mt-1 w-full bg-bg-card border border-border-line rounded-lg shadow-lg overflow-hidden">
-                    {available.map(c => (
-                        <button key={c.id} type="button"
-                            onClick={() => { onPick(c); setQuery(''); setResults([]); setOpen(false); hasTyped.current = false; }}
-                            className="w-full text-left px-3 py-2.5 text-sm text-text-main hover:bg-bg-app flex items-center gap-2 transition-colors">
-                            <BookOpen size={13} className="text-text-muted shrink-0" /><span className="truncate">{c.name}</span>
-                        </button>
-                    ))}
-                </div>
-            )}
-            {open && !loading && query.trim() && available.length === 0 && (
-                <div className="absolute z-50 top-full mt-1 w-full bg-bg-card border border-border-line rounded-lg shadow-sm px-3 py-2 text-xs text-text-muted">
-                    Sin resultados
-                </div>
-            )}
-        </div>
     );
 }
 

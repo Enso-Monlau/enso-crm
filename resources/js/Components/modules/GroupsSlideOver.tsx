@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { SlideOver } from "../ui/SlideOver";
 import { Tabs } from "../shared/Tabs";
 import { TextInput } from "../ui/TextInput";
@@ -6,7 +6,9 @@ import { SelectInput } from "../shared/SelectInput";
 import { Button } from "../ui/Button";
 import { AsyncSelect, AsyncOption } from "../shared/AsyncSelect";
 import { SelectedItem } from "../shared/SelectedItem";
-import { Search, BookOpen, X, CalendarClock, Loader2, Eye, Trash2, Users, Shield,GraduationCap, Database } from "lucide-react";
+import { CollectionSearch } from "../shared/CollectionSearch";
+import { CollectionItem } from "../shared/CollectionItem";
+import { BookOpen, Eye, Trash2, Users, GraduationCap, Database } from "lucide-react";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -59,82 +61,6 @@ interface GroupSlideOverProps {
 
 function numericGroupId(id: string): string {
     return id.startsWith("enso-") ? id.slice(5) : id;
-}
-
-// ─── Buscador de colecciones ──────────────────────────────────────────────────
-
-function CollectionSearch({ onPick, excludeIds = [] }: { onPick: (c: CollectionSummary) => void; excludeIds?: string[]; }) {
-    const [query, setQuery] = useState("");
-    const [results, setResults] = useState<CollectionSummary[]>([]);
-    const [open, setOpen] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const hasTyped = useRef(false);
-    const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    const wrapRef = useRef<HTMLDivElement>(null);
-
-    const fetchResults = async (q: string) => {
-        setLoading(true);
-        try {
-            const res = await fetch(`/api/collections/search?q=${encodeURIComponent(q)}`);
-            const data: { value: string; label: string; meta?: { dueDate?: string } }[] = await res.json();
-            setResults(data.map((d) => ({ id: d.value, name: d.label, dueDate: d.meta?.dueDate ?? null, gamesCount: 0 })));
-            setOpen(true);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        if (!hasTyped.current) return;
-        clearTimeout(timeout.current);
-        if (!query.trim()) { setResults([]); setOpen(false); return; }
-        timeout.current = setTimeout(() => fetchResults(query), 300);
-        return () => clearTimeout(timeout.current);
-    }, [query]);
-
-    useEffect(() => {
-        const handler = (e: MouseEvent) => { if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false); };
-        document.addEventListener("mousedown", handler);
-        return () => document.removeEventListener("mousedown", handler);
-    }, []);
-
-    const available = results.filter((r) => !excludeIds.includes(r.id));
-
-    return (
-        <div ref={wrapRef} className="relative">
-            <div className="flex items-center gap-2 bg-bg-app outline-1 -outline-offset-1 outline-border-line rounded-xl px-4 h-11 focus-within:outline-brand-primary focus-within:bg-bg-card transition-all">
-                {loading ? <Loader2 size={16} className="text-brand-primary animate-spin shrink-0" /> : <Search size={16} className="text-text-muted shrink-0" />}
-                <input
-                    type="text"
-                    value={query}
-                    onChange={(e) => { hasTyped.current = true; setQuery(e.target.value); }}
-                    onFocus={() => { if (results.length > 0) { setOpen(true); return; } fetchResults(""); }}
-                    placeholder="Buscar colección para asignar..."
-                    className="flex-1 text-sm outline-none bg-transparent text-text-main placeholder:text-text-muted font-sans"
-                />
-            </div>
-            {open && !loading && available.length > 0 && (
-                <div className="absolute z-50 top-full mt-2 w-full bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-xl shadow-lg overflow-hidden flex flex-col p-1">
-                    {available.map((c) => (
-                        <button
-                            key={c.id}
-                            type="button"
-                            onClick={() => { onPick(c); setQuery(""); setResults([]); setOpen(false); hasTyped.current = false; }}
-                            className="w-full text-left px-3 py-2.5 rounded-lg text-sm text-text-main hover:bg-bg-app flex items-center gap-2.5 transition-colors font-sans"
-                        >
-                            <BookOpen size={16} className="text-text-muted shrink-0" />
-                            <span className="flex-1 truncate font-medium">{c.name}</span>
-                        </button>
-                    ))}
-                </div>
-            )}
-            {open && !loading && query.trim() && available.length === 0 && (
-                <div className="absolute z-50 top-full mt-2 w-full bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-xl shadow-sm px-4 py-3 text-sm text-text-muted font-sans text-center">
-                    Sin resultados
-                </div>
-            )}
-        </div>
-    );
 }
 
 // ─── Componente principal ─────────────────────────────────────────────────────
@@ -549,26 +475,13 @@ export const GroupSlideOver: React.FC<GroupSlideOverProps> = ({
                     ) : (
                         <div className="flex flex-col gap-2">
                             {collections.map((c) => (
-                                <div key={c.id} className="flex items-center justify-between px-5 py-4 bg-bg-card rounded-xl outline-1 -outline-offset-1 outline-border-line shadow-sm gap-4 transition-all hover:bg-bg-app/50">
-                                    <div className="flex flex-col min-w-0 flex-1 gap-1">
-                                        <span className="text-sm font-bold text-text-main truncate font-sans">{c.name}</span>
-                                        {c.dueDate && (
-                                            <span className="flex items-center gap-1.5 text-xs font-semibold text-text-muted">
-                                                <CalendarClock size={13} className="text-state-warning" />
-                                                Fecha límite: {new Date(c.dueDate).toLocaleString("es-ES", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-                                            </span>
-                                        )}
-                                    </div>
-                                    {!readOnly && (
-                                        <button
-                                            type="button"
-                                            onClick={() => removeCollection(c.id)}
-                                            className="text-text-muted hover:text-state-error hover:bg-state-error-subtle transition-colors shrink-0 p-2.5 rounded-lg"
-                                        >
-                                            <Trash2 size={16} />
-                                        </button>
-                                    )}
-                                </div>
+                                <CollectionItem
+                                    key={c.id}
+                                    name={c.name}
+                                    dueDate={c.dueDate}
+                                    showIcon={false}
+                                    onRemove={!readOnly ? () => removeCollection(c.id) : undefined}
+                                />
                             ))}
                         </div>
                     )}

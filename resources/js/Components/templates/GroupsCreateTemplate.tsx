@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { router } from '@inertiajs/react';
-import { ArrowLeft, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
+import { BackButton } from '@/Components/ui/BackButton';
 import MainLayout from '@/Layouts/MainLayout';
 import { TextInput } from '@/Components/ui/TextInput';
 import { TextArea } from '@/Components/ui/TextArea';
@@ -73,12 +74,7 @@ export default function GroupsCreateTemplate({
 
                 {/* Header */}
                 <div className="flex items-center gap-4">
-                    <button
-                        onClick={() => router.get(backUrl)}
-                        className="w-9 h-9 rounded-lg border border-border-line bg-bg-card flex items-center justify-center text-text-muted hover:text-text-main hover:border-text-muted transition-colors"
-                    >
-                        <ArrowLeft size={16} />
-                    </button>
+                    <BackButton onClick={() => router.get(backUrl)} />
                     <div className="flex flex-col gap-0.5">
                         <h1 className="text-xl font-bold text-text-main font-sans">Nuevo grupo</h1>
                         <p className="text-sm text-text-muted font-sans">Crea un grupo Enso en el sistema</p>

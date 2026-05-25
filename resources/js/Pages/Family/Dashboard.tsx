@@ -65,13 +65,11 @@ interface GameSession {
 }
 
 type MoodValue  = 'bad' | 'regular' | 'good' | 'great';
-type RiskLevel  = 'low' | 'medium' | 'high';
 
 interface Props {
     students: StudentSummary[];
     selectedStudent: StudentSummary | null;
     mood: MoodValue | null;
-    riskLevel: RiskLevel | null;
     hasPendingAppointment: boolean;
     hasPendingChatRequest: boolean;
     gameSessions: GameSession[];
@@ -89,18 +87,12 @@ const moodConfig: Record<MoodValue, { label: string; Icon: React.ElementType; co
     bad:     { label: 'Mal',      Icon: Frown,     color: 'text-state-error'   },
 };
 
-const riskConfig: Record<RiskLevel, { label: string; Icon: React.ElementType; color: string }> = {
-    low:    { label: 'Riesgo bajo',  Icon: ShieldCheck, color: 'text-state-success' },
-    medium: { label: 'Riesgo medio', Icon: ShieldAlert, color: 'text-state-warning' },
-    high:   { label: 'Riesgo alto',  Icon: ShieldAlert, color: 'text-state-error'   },
-};
 
 // ─── Componente principal ─────────────────────────────────────────────────────
 
 export default function FamilyDashboard({
     selectedStudent,
     mood,
-    riskLevel,
     hasPendingAppointment,
     hasPendingChatRequest,
     gameSessions,
@@ -222,15 +214,6 @@ export default function FamilyDashboard({
                             </span>
                             {selectedStudent && mood && (() => {
                                 const { label, Icon, color } = moodConfig[mood];
-                                return (
-                                    <span className={`flex items-center gap-1 text-sm font-medium font-sans ${color}`}>
-                                        <Icon size={15} />
-                                        {label}
-                                    </span>
-                                );
-                            })()}
-                            {selectedStudent && riskLevel && riskLevel !== 'low' && (() => {
-                                const { label, Icon, color } = riskConfig[riskLevel];
                                 return (
                                     <span className={`flex items-center gap-1 text-sm font-medium font-sans ${color}`}>
                                         <Icon size={15} />

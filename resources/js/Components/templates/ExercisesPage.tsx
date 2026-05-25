@@ -10,7 +10,8 @@ import { Play, PlayableGame } from '@/Components/modules/Play';
 import { GameSlideOver, GameSlideOverData } from '@/Components/modules/GameSlideOver';
 import { Head } from '@inertiajs/react';
 import { getGameIcon } from '@/Components/shared/gameIconMap';
-import {Package} from 'lucide-react';
+import { Package } from 'lucide-react';
+import { EmptyState } from '@/Components/shared/EmptyState';
 import { toast } from '@/lib/toast';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -145,10 +146,7 @@ export default function ExercisesPage({ games, categories, filters, baseUrl, can
                         ))}
                     </div>
                 ) : (
-                    <div className="flex flex-col items-center justify-center py-24 gap-3 text-text-muted">
-                        <Package size={40} className="opacity-30" />
-                        <p className="text-sm font-medium font-sans">No se encontraron juegos</p>
-                    </div>
+                    <EmptyState icon={<Package size={40} />} message="No se encontraron juegos" className="py-24" />
                 )}
 
             </div>

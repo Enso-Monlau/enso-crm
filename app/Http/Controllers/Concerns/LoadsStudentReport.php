@@ -48,6 +48,9 @@ trait LoadsStudentReport
             ])
             ->toArray();
 
+        $sopIds = array_column($sop, 'id');
+        $teachers = array_values(array_filter($teachers, fn($t) => !in_array($t['id'], $sopIds)));
+
         return [...$teachers, ...$sop];
     }
 

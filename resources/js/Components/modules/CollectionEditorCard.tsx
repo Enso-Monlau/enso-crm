@@ -241,8 +241,6 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
       {/* ── Metadatos ──────────────────────────────────────────────────────── */}
       <div className="w-full flex flex-col gap-4">
         <div className="flex justify-between items-start">
-          <Badge label="Colección" withDot={false} />
-
           {!readOnly && !initialEditing && (
             !isEditing ? (
               <Button variant="ghost" icon={<Pencil size={16} />} onClick={handleEdit}>
@@ -396,6 +394,7 @@ export const CollectionEditorCard: React.FC<CollectionEditorCardProps> = ({
                 className={isEditing ? 'cursor-pointer hover:bg-state-error-subtle hover:text-state-error' : ''}
                 onClick={() => isEditing && removeTag(tag)}
                 title={isEditing ? 'Clic para eliminar' : ''}
+                withDot={false}
               />
             ))}
             {localData.tags.length === 0 && (

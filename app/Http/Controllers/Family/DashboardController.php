@@ -29,7 +29,6 @@ class DashboardController extends Controller
                 'students'              => [],
                 'selectedStudent'       => null,
                 'mood'                  => null,
-                'riskLevel'             => null,
                 'hasPendingAppointment'       => false,
                 'hasPendingChatRequest'       => false,
                 'gameSessions'                => [],
@@ -45,7 +44,6 @@ class DashboardController extends Controller
         $group = $student->ensoGroups->first(fn($g) => !$g->is_system);
 
         $mood      = $student->todayMood?->mood;
-        $riskLevel = $student->studentMetric?->risk_level;
 
         $gameSessions = EnsoGameSession::with(['collectionGame.game'])
             ->where('student_id', $student->id)
@@ -114,7 +112,6 @@ class DashboardController extends Controller
                 'relationshipType' => $student->pivot->relationship_type_id ?? '',
             ],
             'mood'                  => $mood,
-            'riskLevel'             => $riskLevel,
             'hasPendingAppointment' => EnsoSopReferral::where('student_id', $student->id)
                 ->where('type', 'appointment')
                 ->where('sender_role', 'family')

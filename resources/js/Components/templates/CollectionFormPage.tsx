@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
 import { router } from "@inertiajs/react";
-import { ArrowLeft, Check, Save, Trash2 } from "lucide-react";
+import { Check, Save, Trash2 } from "lucide-react";
 import { toast } from "@/lib/toast";
 import MainLayout from "@/Layouts/MainLayout";
 import { Button } from "@/Components/ui/Button";
+import { BackButton } from "@/Components/ui/BackButton";
 import {
     CollectionEditorCard,
     CollectionMeta,
@@ -147,14 +148,7 @@ export default function CollectionFormPage({
                 {/* Cabecera */}
                 <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-2">
-                        <button
-                            onClick={() =>
-                                router.visit(`${baseUrl}/collections`)
-                            }
-                            className="w-9 h-9 rounded-lg border border-border-line bg-bg-card flex items-center justify-center text-text-muted hover:text-text-main hover:border-text-muted transition-colors"
-                        >
-                            <ArrowLeft size={16} />
-                        </button>
+                        <BackButton onClick={() => router.visit(`${baseUrl}/collections`)} />
                         <span className="text-xl font-bold font-sans text-text-main">
                             {isEditing ? collection!.name : "Nueva Colección"}
                         </span>

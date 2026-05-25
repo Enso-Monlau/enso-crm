@@ -1,26 +1,17 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { router } from "@inertiajs/react";
 import {
-    ChevronDown,
-    ChevronRight,
     Pencil,
     Trash2,
     Plus,
     Download,
     FileText,
     BarChart2,
-    AlertTriangle,
-    ArrowLeft,
-    Paperclip,
     X,
     Lock,
     LockOpen,
     User,
     BookOpen,
-    Search,
-    Loader2,
-    CalendarClock,
-    Share2,
     GraduationCap,
     Heart,
     Users,
@@ -35,6 +26,15 @@ import { Badge } from "@/Components/ui/Badge";
 import { Card } from "@/Components/ui/Card";
 import { SlideOver } from "@/Components/ui/SlideOver";
 import { TextArea } from "@/Components/ui/TextArea";
+import { BackButton } from "@/Components/ui/BackButton";
+import { EmptyState } from "@/Components/shared/EmptyState";
+import { CollectionSearch } from "@/Components/shared/CollectionSearch";
+import { CollectionItem } from "@/Components/shared/CollectionItem";
+import { EntityCard } from "@/Components/shared/EntityCard";
+import { VisibilityToggle } from "@/Components/shared/VisibilityToggle";
+import { FileUploader } from "@/Components/shared/FileUploader";
+import { Timeline, TimelineEntry } from "@/Components/shared/Timeline";
+import { InfoSection, InfoItem } from "@/Components/shared/InfoSection";
 import { toast } from "@/lib/toast";
 import { GenerateReportModal } from '@/Components/modules/GenerateReportModal';
 
@@ -96,83 +96,9 @@ function xsrfToken(): string {
     );
 }
 
-// ─── CollectionSearch ─────────────────────────────────────────────────────────
+// ─── Tipos locales ────────────────────────────────────────────────────────────
 
 interface CollectionEntry { id: string; name: string; dueDate: string | null; groupName?: string; }
-
-function CollectionSearch({ onPick, excludeIds = [] }: { onPick: (c: CollectionEntry) => void; excludeIds?: string[]; }) {
-    const [query, setQuery] = useState("");
-    const [results, setResults] = useState<CollectionEntry[]>([]);
-    const [open, setOpen] = useState(false);
-    const [loading, setLoading] = useState(false);
-    const hasTyped = useRef(false);
-    const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    const wrapRef = useRef<HTMLDivElement>(null);
-
-    const fetchResults = async (q: string) => {
-        setLoading(true);
-        try {
-            const res = await fetch(`/api/collections/search?q=${encodeURIComponent(q)}`);
-            const data: { value: string; label: string; meta?: { dueDate?: string } }[] = await res.json();
-            setResults(data.map((d) => ({ id: d.value, name: d.label, dueDate: d.meta?.dueDate ?? null })));
-            setOpen(true);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        if (!hasTyped.current) return;
-        clearTimeout(timeout.current);
-        if (!query.trim()) { setResults([]); setOpen(false); return; }
-        timeout.current = setTimeout(() => fetchResults(query), 300);
-        return () => clearTimeout(timeout.current);
-    }, [query]);
-
-    useEffect(() => {
-        const h = (e: MouseEvent) => { if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false); };
-        document.addEventListener("mousedown", h);
-        return () => document.removeEventListener("mousedown", h);
-    }, []);
-
-    const available = results.filter((r) => !excludeIds.includes(r.id));
-
-    return (
-        <div ref={wrapRef} className="relative">
-            <div className="flex items-center gap-2 bg-bg-app outline-1 -outline-offset-1 outline-border-line rounded-xl px-4 h-11 focus-within:outline-brand-primary focus-within:bg-bg-card transition-all">
-                {loading ? <Loader2 size={16} className="text-brand-primary animate-spin shrink-0" /> : <Search size={16} className="text-text-muted shrink-0" />}
-                <input
-                    type="text"
-                    value={query}
-                    onChange={(e) => { hasTyped.current = true; setQuery(e.target.value); }}
-                    onFocus={() => { if (results.length > 0) { setOpen(true); return; } fetchResults(""); }}
-                    placeholder="Buscar colección..."
-                    className="flex-1 text-sm outline-none bg-transparent text-text-main placeholder:text-text-muted font-sans"
-                />
-            </div>
-            {open && !loading && available.length > 0 && (
-                <div className="absolute z-50 top-full mt-2 w-full bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-xl shadow-lg overflow-hidden flex flex-col p-1">
-                    {available.map((c) => (
-                        <button
-                            key={c.id}
-                            type="button"
-                            onClick={() => { onPick(c); setQuery(""); setResults([]); setOpen(false); hasTyped.current = false; }}
-                            className="w-full text-left px-3 py-2.5 rounded-lg text-sm text-text-main hover:bg-bg-app flex items-center gap-2.5 transition-colors font-sans"
-                        >
-                            <BookOpen size={16} className="text-text-muted shrink-0" />
-                            <span className="truncate font-medium">{c.name}</span>
-                        </button>
-                    ))}
-                </div>
-            )}
-            {open && !loading && query.trim() && available.length === 0 && (
-                <div className="absolute z-50 top-full mt-2 w-full bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-xl shadow-sm px-4 py-3 text-sm text-text-muted font-sans text-center">
-                    Sin resultados
-                </div>
-            )}
-        </div>
-    );
-}
 
 // ─── Template ─────────────────────────────────────────────────────────────────
 
@@ -205,7 +131,6 @@ export default function StudentReportTemplate({
     const [editIsPrivate, setEditIsPrivate] = useState(true);
     const [editFile, setEditFile] = useState<File | null>(null);
     const [pendingDeleteIds, setPendingDeleteIds] = useState<string[]>([]);
-    const editFileRef = useRef<HTMLInputElement>(null);
     const [insightLoading, setInsightLoading] = useState(false);
     const [unchanged, setUnchanged] = useState(false);
     const [reportModalOpen, setReportModalOpen] = useState(false);
@@ -234,7 +159,7 @@ export default function StudentReportTemplate({
     const [colsLoaded, setColsLoaded] = useState(false);
 
     useEffect(() => {
-        if (activeTab !== "collections" || colsLoaded) return;
+        if (colsLoaded) return;
         fetch(`/api/students/${student.id}/collections`)
             .then((r) => r.json())
             .then((data: { groupCollections: CollectionEntry[]; individualCollections: CollectionEntry[]; }) => {
@@ -242,7 +167,7 @@ export default function StudentReportTemplate({
                 setIndividual(data.individualCollections);
                 setColsLoaded(true);
             });
-    }, [activeTab, colsLoaded, student.id]);
+    }, [colsLoaded, student.id]);
 
     const currentIndividual = pendingCols ?? individualCols;
     const hasPendingColChanges = pendingCols !== null;
@@ -293,16 +218,11 @@ export default function StudentReportTemplate({
         setEditIsPrivate(t.isPrivate);
         setEditFile(null);
         setPendingDeleteIds([]);
-        if (editFileRef.current) editFileRef.current.value = "";
         setEditOpen(true);
     };
 
     const markFileForDeletion = (id: string) => setPendingDeleteIds((prev) => [...prev, id]);
     const unmarkFileForDeletion = (id: string) => setPendingDeleteIds((prev) => prev.filter((i) => i !== id));
-    const clearEditFile = () => {
-        setEditFile(null);
-        if (editFileRef.current) editFileRef.current.value = "";
-    };
 
     const handleDelete = (trackingId: string) => {
         toast.confirmDelete("¿Eliminar este seguimiento?", () => {
@@ -380,15 +300,7 @@ export default function StudentReportTemplate({
                 <PageHeader
                     title="Informe del alumno"
                     description={`${student.name} · ${student.group}`}
-                    action={
-                             <button
-                                                        onClick={() => router.get(backUrl)}
-
-                            className="w-9 h-9 rounded-lg border border-border-line bg-bg-card flex items-center justify-center text-text-muted hover:text-text-main hover:border-text-muted transition-colors"
-                        >
-                            <ArrowLeft size={16} />
-                        </button>
-                    }
+                    action={<BackButton onClick={() => router.get(backUrl)} />}
                     actions={
                         canReferral ? (
                             <Button variant="primary" icon={<Heart size={16} />} iconPosition="left" onClick={() => setReferralOpen(true)}>
@@ -399,38 +311,18 @@ export default function StudentReportTemplate({
                 />
 
                 {/* ── Perfil del alumno ── */}
-                <div className="flex flex-wrap items-center gap-4 px-6 py-4 bg-bg-card rounded-2xl outline-1 -outline-offset-1 outline-border-line text-sm text-text-muted font-sans shadow-sm">
-                    <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-brand-surface flex items-center justify-center">
-                            <User size={14} className="text-brand-primary" />
-                        </div>
+                <InfoSection>
+                    <InfoItem icon={<div className="w-8 h-8 rounded-full bg-brand-surface flex items-center justify-center"><User size={14} className="text-brand-primary" /></div>}>
                         <span className="font-semibold text-text-main">{student.name}</span>
-                    </div>
-
-                    {risk && (
-                        <>
-                            <div className="w-px h-6 bg-border-line" />
-                            <Badge label={`Riesgo ${risk.label}`} variant={risk.variant} withDot />
-                        </>
-                    )}
-                    
-                    {student.email && (
-                        <>
-                            <div className="w-px h-6 bg-border-line" />
-                            <span>{student.email}</span>
-                        </>
-                    )}
-
+                    </InfoItem>
+                    {risk && <Badge label={`Riesgo ${risk.label}`} variant={risk.variant} withDot />}
+                    {student.email && <span>{student.email}</span>}
                     {familyRelations.length > 0 && (
-                        <>
-                            <div className="w-px h-6 bg-border-line" />
-                            <span className="flex items-center gap-1.5">
-                                <User size={14} />
-                                {familyRelations.length} {familyRelations.length === 1 ? "familiar" : "familiares"}
-                            </span>
-                        </>
+                        <InfoItem icon={<User size={14} />}>
+                            {familyRelations.length} {familyRelations.length === 1 ? "familiar" : "familiares"}
+                        </InfoItem>
                     )}
-                </div>
+                </InfoSection>
 
                 <Card noPadding className="overflow-hidden outline-1 -outline-offset-1 outline-border-line rounded-2xl">
                     <div className="px-6 pt-4 border-b border-border-line bg-bg-app/30 w-full">
@@ -449,65 +341,46 @@ export default function StudentReportTemplate({
                             )}
 
                             {trackings.length === 0 ? (
-                                <div className="py-12 flex flex-col items-center gap-3 text-text-muted">
-                                    <AlertTriangle size={32} className="opacity-40" />
-                                    <p className="text-sm italic font-sans">No hay seguimientos registrados.</p>
-                                </div>
+                                <EmptyState icon={<FileText size={32} />} message="No hay seguimientos registrados." />
                             ) : (
-                                <div className="relative pl-6 space-y-8 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-px before:bg-border-line">
-                                    {trackings.map((t) => {
-                                        const isOpen = expanded.has(t.id);
-                                        return (
-                                            <div key={t.id} className="relative group">
-                                                <div className="absolute -left-[30px] top-1 w-3.5 h-3.5 bg-brand-primary rounded-full border-2 border-bg-card shadow-sm" />
-                                                
-                                                <div className="flex flex-col gap-2">
-                                                    <div 
-                                                        className="flex items-center justify-between gap-4 cursor-pointer select-none"
-                                                        onClick={() => toggleExpand(t.id)}
-                                                    >
-                                                        <div className="flex items-center gap-2">
-                                                            <span className="text-sm font-bold text-text-main font-sans">{t.date}</span>
-                                                            <span className="text-xs text-text-muted font-sans">• {t.authorName}</span>
-                                                            {t.isPrivate ? <Lock size={12} className="text-text-muted"/> : <LockOpen size={12} className="text-brand-primary" />}
-                                                        </div>
-                                                        <div className="flex items-center gap-2">
-                                                            {t.canEdit && (
-                                                                <Button variant="ghost" className="h-8 w-8 p-0" onClick={(e) => { e.stopPropagation(); openEdit(t); }}>
-                                                                    <Pencil size={14} />
-                                                                </Button>
-                                                            )}
-                                                            {isOpen ? <ChevronDown size={16} className="text-text-muted" /> : <ChevronRight size={16} className="text-text-muted" />}
-                                                        </div>
-                                                    </div>
-                                                    
-                                                    {!isOpen ? (
-                                                        <p className="text-sm text-text-body font-sans truncate pr-10 cursor-pointer" onClick={() => toggleExpand(t.id)}>{t.notes}</p>
-                                                    ) : (
-                                                        <div className="bg-bg-app/50 p-4 rounded-xl outline-1 -outline-offset-1 outline-border-line flex flex-col gap-3 mt-1">
-                                                            <p className="text-sm text-text-main leading-relaxed whitespace-pre-wrap font-sans">{t.notes}</p>
-                                                            
-                                                            {t.files.length > 0 && (
-                                                                <div className="flex flex-col gap-2 mt-2 pt-3 border-t border-border-line">
-                                                                    <span className="text-[10px] uppercase font-bold text-text-muted tracking-wider">Archivos adjuntos</span>
-                                                                    {t.files.map(f => (
-                                                                        <div key={f.id} className="flex items-center justify-between px-3 py-2 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line">
-                                                                            <div className="flex items-center gap-2">
-                                                                                <FileText size={14} className="text-text-muted" />
-                                                                                <span className="text-xs font-semibold text-text-main">{f.name}</span>
-                                                                            </div>
-                                                                            <Button variant="ghost" className="h-6 w-6 p-0" onClick={() => window.open(f.url, "_blank")}><Download size={13}/></Button>
-                                                                        </div>
-                                                                    ))}
+                                <Timeline>
+                                    {trackings.map((t) => (
+                                        <TimelineEntry
+                                            key={t.id}
+                                            isOpen={expanded.has(t.id)}
+                                            onToggle={() => toggleExpand(t.id)}
+                                            headerLeft={<>
+                                                <span className="text-sm font-bold text-text-main font-sans">{t.date}</span>
+                                                <span className="text-xs text-text-muted font-sans">• {t.authorName}</span>
+                                                {t.isPrivate ? <Lock size={12} className="text-text-muted" /> : <LockOpen size={12} className="text-brand-primary" />}
+                                            </>}
+                                            headerActions={t.canEdit && (
+                                                <Button variant="ghost" className="h-8 w-8 p-0" onClick={(e) => { e.stopPropagation(); openEdit(t); }}>
+                                                    <Pencil size={14} />
+                                                </Button>
+                                            )}
+                                            preview={<p className="text-sm text-text-body font-sans truncate pr-10">{t.notes}</p>}
+                                        >
+                                            <div className="bg-bg-app/50 p-4 rounded-xl outline-1 -outline-offset-1 outline-border-line flex flex-col gap-3 mt-1">
+                                                <p className="text-sm text-text-main leading-relaxed whitespace-pre-wrap font-sans">{t.notes}</p>
+                                                {t.files.length > 0 && (
+                                                    <div className="flex flex-col gap-2 mt-2 pt-3 border-t border-border-line">
+                                                        <span className="text-[10px] uppercase font-bold text-text-muted tracking-wider">Archivos adjuntos</span>
+                                                        {t.files.map(f => (
+                                                            <div key={f.id} className="flex items-center justify-between px-3 py-2 bg-bg-card rounded-lg outline-1 -outline-offset-1 outline-border-line">
+                                                                <div className="flex items-center gap-2">
+                                                                    <FileText size={14} className="text-text-muted" />
+                                                                    <span className="text-xs font-semibold text-text-main">{f.name}</span>
                                                                 </div>
-                                                            )}
-                                                        </div>
-                                                    )}
-                                                </div>
+                                                                <Button variant="ghost" className="h-6 w-6 p-0" onClick={() => window.open(f.url, "_blank")}><Download size={13} /></Button>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
                                             </div>
-                                        );
-                                    })}
-                                </div>
+                                        </TimelineEntry>
+                                    ))}
+                                </Timeline>
                             )}
                         </div>
                     )}
@@ -529,39 +402,27 @@ export default function StudentReportTemplate({
                             )}
 
                             {insights.length === 0 ? (
-                                <div className="py-12 flex flex-col items-center gap-3 text-text-muted">
-                                    <AlertTriangle size={32} className="opacity-40" />
-                                    <p className="text-sm italic font-sans">No hay insights generados para este alumno.</p>
-                                </div>
+                                <EmptyState icon={<BarChart2 size={32} />} message="No hay insights generados para este alumno." />
                             ) : (
-                                <div className="relative pl-6 space-y-8 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-px before:bg-brand-primary/30">
-                                    {insights.map((i) => {
-                                        const isOpen = expanded.has(i.id);
-                                        return (
-                                            <div key={i.id} className="relative">
-                                                <div className="absolute -left-[28px] top-1 w-3 h-3 bg-brand-surface border-2 border-brand-primary rounded-full shadow-sm" />
-                                                
-                                                <div className="flex flex-col gap-2">
-                                                    <div className="flex items-center justify-between gap-4 cursor-pointer select-none" onClick={() => toggleExpand(i.id)}>
-                                                        <div className="flex items-center gap-2">
-                                                            <span className="text-sm font-bold text-brand-primary font-sans">{i.date}</span>
-                                                            <Badge label={i.type === "cognitive" ? "Cognitivo" : "Global"} variant="blue" withDot={false} />
-                                                        </div>
-                                                        {isOpen ? <ChevronDown size={16} className="text-text-muted" /> : <ChevronRight size={16} className="text-text-muted" />}
-                                                    </div>
-                                                    
-                                                    {!isOpen ? (
-                                                        <p className="text-sm text-text-body font-sans truncate pr-10 cursor-pointer" onClick={() => toggleExpand(i.id)}>{i.content}</p>
-                                                    ) : (
-                                                        <div className="bg-brand-surface/30 p-4 rounded-xl outline-1 -outline-offset-1 outline-brand-primary/20 mt-1">
-                                                            <p className="text-sm text-text-main leading-relaxed whitespace-pre-wrap font-sans">{i.content}</p>
-                                                        </div>
-                                                    )}
-                                                </div>
+                                <Timeline variant="brand">
+                                    {insights.map((i) => (
+                                        <TimelineEntry
+                                            key={i.id}
+                                            isOpen={expanded.has(i.id)}
+                                            onToggle={() => toggleExpand(i.id)}
+                                            dotVariant="surface"
+                                            headerLeft={<>
+                                                <span className="text-sm font-bold text-brand-primary font-sans">{i.date}</span>
+                                                <Badge label={i.type === "cognitive" ? "Cognitivo" : "Global"} variant="blue" withDot={false} />
+                                            </>}
+                                            preview={<p className="text-sm text-text-body font-sans truncate pr-10">{i.content}</p>}
+                                        >
+                                            <div className="bg-brand-surface/30 p-4 rounded-xl outline-1 -outline-offset-1 outline-brand-primary/20 mt-1">
+                                                <p className="text-sm text-text-main leading-relaxed whitespace-pre-wrap font-sans">{i.content}</p>
                                             </div>
-                                        );
-                                    })}
-                                </div>
+                                        </TimelineEntry>
+                                    ))}
+                                </Timeline>
                             )}
                         </div>
                     )}
@@ -612,30 +473,22 @@ export default function StudentReportTemplate({
                         </div>
                     )}
 
-                    {/* ── Tab Familia y Docentes (Mismo diseño de cards) ── */}
+                    {/* ── Tab Familia y Docentes ── */}
                     {(activeTab === "family" || activeTab === "teachers") && (
                         <div className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 bg-bg-app/20 w-full">
                             {(activeTab === "family" ? familyRelations : academicTeachers).length === 0 ? (
-                                <div className="col-span-full py-12 flex flex-col items-center gap-2 text-text-muted">
-                                    <AlertTriangle size={24} className="opacity-40" />
-                                    <p className="text-sm italic">Sin registros</p>
+                                <div className="col-span-full">
+                                    <EmptyState icon={<User size={24} />} message="Sin registros" />
                                 </div>
                             ) : (
                                 (activeTab === "family" ? familyRelations : academicTeachers).map((person: any) => (
-                                    <div key={person.id} className="flex items-center gap-4 px-5 py-4 bg-bg-card rounded-xl outline-1 -outline-offset-1 outline-border-line shadow-sm">
-                                        <div className="w-10 h-10 rounded-full bg-brand-surface flex items-center justify-center shrink-0">
-                                            {person.role === "teacher" ? <GraduationCap size={18} className="text-brand-primary" /> : <User size={18} className="text-brand-primary" />}
-                                        </div>
-                                        <div className="flex flex-col min-w-0 flex-1">
-                                            <span className="text-sm font-bold text-text-main truncate font-sans">{person.name}</span>
-                                            <span className="text-xs text-text-muted truncate font-sans">{person.email}</span>
-                                        </div>
-                                        <Badge 
-                                            label={activeTab === 'family' ? person.relationshipType : (person.role === "teacher" ? "Profesor" : "Orientador")} 
-                                            variant="gray" 
-                                            withDot={false} 
-                                        />
-                                    </div>
+                                    <EntityCard
+                                        key={person.id}
+                                        icon={person.role === "teacher" ? <GraduationCap size={18} /> : <User size={18} />}
+                                        name={person.name}
+                                        subtitle={person.email}
+                                        badge={<Badge label={activeTab === "family" ? person.relationshipType : (person.role === "teacher" ? "Profesor" : "Orientador")} variant="gray" withDot={false} />}
+                                    />
                                 ))
                             )}
                         </div>
@@ -645,28 +498,16 @@ export default function StudentReportTemplate({
                     {activeTab === "groups" && (
                         <div className="p-6 flex flex-col gap-3 bg-bg-app/20 w-full">
                             {studentGroups.length === 0 ? (
-                                <div className="py-12 flex flex-col items-center gap-2 text-text-muted">
-                                    <AlertTriangle size={24} className="opacity-40" />
-                                    <p className="text-sm italic font-sans">El alumno no pertenece a ningún grupo.</p>
-                                </div>
+                                <EmptyState icon={<Users size={24} />} message="El alumno no pertenece a ningún grupo." />
                             ) : (
                                 studentGroups.map((g) => (
-                                    <div key={g.id} className="flex items-center gap-4 px-5 py-4 bg-bg-card rounded-xl outline-1 -outline-offset-1 outline-border-line shadow-sm">
-                                        <div className="w-10 h-10 rounded-full bg-brand-surface flex items-center justify-center shrink-0">
-                                            <Users size={18} className="text-brand-primary" />
-                                        </div>
-                                        <div className="flex flex-col min-w-0 flex-1 gap-0.5">
-                                            <span className="text-sm font-bold text-text-main truncate font-sans">{g.name}</span>
-                                            {g.teachers && (
-                                                <span className="text-xs text-text-muted truncate font-sans">{g.teachers}</span>
-                                            )}
-                                        </div>
-                                        {g.viaAd && (
-                                            <div className="shrink-0">
-                                                <Badge label="via Microsoft" variant="gray" withDot={false} />
-                                            </div>
-                                        )}
-                                    </div>
+                                    <EntityCard
+                                        key={g.id}
+                                        icon={<Users size={18} />}
+                                        name={g.name}
+                                        subtitle={g.teachers ?? undefined}
+                                        badge={g.viaAd ? <Badge label="via Microsoft" variant="gray" withDot={false} /> : undefined}
+                                    />
                                 ))
                             )}
                         </div>
@@ -689,22 +530,17 @@ export default function StudentReportTemplate({
                                         Asignadas por el grupo
                                     </span>
                                     {groupCols.length === 0 ? (
-                                        <p className="text-sm text-text-muted italic py-2">Sin colecciones de grupo</p>
+                                        <EmptyState icon={<BookOpen size={24} />} message="Sin colecciones de grupo" />
                                     ) : (
                                         <div className="flex flex-col gap-2">
                                             {groupCols.map((c) => (
-                                                <div key={c.id} className="flex flex-col gap-1 px-4 py-3 bg-bg-card rounded-xl outline-1 -outline-offset-1 outline-border-line shadow-sm opacity-80">
-                                                    <div className="flex items-center gap-2">
-                                                        <BookOpen size={14} className="text-text-muted" />
-                                                        <span className="text-sm font-bold text-text-main truncate font-sans">{c.name}</span>
-                                                    </div>
-                                                    <div className="flex items-center justify-between">
-                                                        <span className="text-xs text-text-muted font-sans">{c.groupName}</span>
-                                                        {c.dueDate && (
-                                                            <Badge label={ `Límite: ${new Date(c.dueDate).toLocaleDateString("es-ES")}`} variant="yellow" withDot={false} />
-                                                        )}
-                                                    </div>
-                                                </div>
+                                                <CollectionItem
+                                                    key={c.id}
+                                                    name={c.name}
+                                                    dueDate={c.dueDate}
+                                                    subtitle={c.groupName}
+                                                    muted
+                                                />
                                             ))}
                                         </div>
                                     )}
@@ -720,24 +556,12 @@ export default function StudentReportTemplate({
                                     ) : (
                                         <div className="flex flex-col gap-2">
                                             {currentIndividual.map((c) => (
-                                                <div key={c.id} className="flex items-center justify-between px-4 py-3 bg-bg-card rounded-xl outline-1 -outline-offset-1 outline-border-line shadow-sm">
-                                                    <div className="flex flex-col gap-1 min-w-0">
-                                                        <div className="flex items-center gap-2">
-                                                            <BookOpen size={14} className="text-brand-primary" />
-                                                            <span className="text-sm font-bold text-text-main truncate font-sans">{c.name}</span>
-                                                        </div>
-                                                        {c.dueDate && (
-                                                            <span className="text-[10px] font-semibold text-state-warning bg-state-warning-subtle px-2 py-0.5 rounded w-fit font-sans">
-                                                                Límite: {new Date(c.dueDate).toLocaleDateString("es-ES")}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    {canManageCollections && (
-                                                        <button type="button" onClick={() => removeIndividual(c.id)} className="text-text-muted hover:text-state-error p-1 rounded transition-colors">
-                                                            <X size={16} />
-                                                        </button>
-                                                    )}
-                                                </div>
+                                                <CollectionItem
+                                                    key={c.id}
+                                                    name={c.name}
+                                                    dueDate={c.dueDate}
+                                                    onRemove={canManageCollections ? () => removeIndividual(c.id) : undefined}
+                                                />
                                             ))}
                                         </div>
                                     )}
@@ -838,10 +662,12 @@ export default function StudentReportTemplate({
 
                     <div className="flex flex-col gap-2 bg-bg-app/50 p-4 rounded-xl outline-1 -outline-offset-1 outline-border-line">
                         <span className="text-sm font-bold text-text-main font-sans">Visibilidad</span>
-                        <button type="button" onClick={() => setEditIsPrivate(!editIsPrivate)} className={`flex items-center gap-3 p-3 rounded-lg outline-1 -outline-offset-1 transition-all ${editIsPrivate ? "bg-bg-card outline-border-line text-text-muted hover:text-text-main" : "bg-brand-surface outline-brand-primary/30 text-brand-primary"}`}>
-                            {editIsPrivate ? <Lock size={16} /> : <LockOpen size={16} />}
-                            <span className="text-sm font-bold font-sans">{editIsPrivate ? "Oculto para el resto del equipo" : "Visible para el equipo SOP"}</span>
-                        </button>
+                        <VisibilityToggle
+                            value={editIsPrivate}
+                            onChange={setEditIsPrivate}
+                            privateLabel="Oculto para el resto del equipo"
+                            publicLabel="Visible para el equipo SOP"
+                        />
                     </div>
 
                     {editTarget && editTarget.files.length > 0 && (
@@ -867,30 +693,11 @@ export default function StudentReportTemplate({
                         </div>
                     )}
 
-                    <div className="flex flex-col gap-2">
-                        <span className="text-xs font-bold text-text-muted uppercase tracking-widest font-sans">Añadir PDF</span>
-                        {editFile ? (
-                            <div className="flex items-center justify-between px-4 py-3 bg-brand-surface outline-1 -outline-offset-1 outline-brand-primary/30 rounded-xl">
-                                <div className="flex items-center gap-3 min-w-0">
-                                    <FileText size={16} className="text-brand-primary shrink-0" />
-                                    <span className="text-sm font-semibold text-brand-primary truncate">{editFile.name}</span>
-                                </div>
-                                <button type="button" onClick={clearEditFile} className="text-brand-primary/60 hover:text-brand-primary"><X size={16}/></button>
-                            </div>
-                        ) : (
-                            <label className="flex items-center gap-3 px-4 py-3 bg-bg-app rounded-xl border border-dashed border-border-line cursor-pointer hover:bg-bg-card hover:border-brand-primary transition-colors">
-                                <Paperclip size={16} className="text-text-muted shrink-0" />
-                                <span className="text-sm text-text-muted font-sans">Seleccionar PDF (máx. 10 MB)</span>
-                                <input
-                                    ref={editFileRef}
-                                    type="file"
-                                    accept="application/pdf"
-                                    className="hidden"
-                                    onChange={(e) => setEditFile(e.target.files?.[0] ?? null)}
-                                />
-                            </label>
-                        )}
-                    </div>
+                    <FileUploader
+                        file={editFile}
+                        onFileChange={setEditFile}
+                        label="Añadir PDF"
+                    />
                 </div>
             </SlideOver>
 

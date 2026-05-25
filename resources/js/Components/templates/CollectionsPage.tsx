@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { router } from '@inertiajs/react';
 import { Library, Plus } from 'lucide-react';
+import { EmptyState } from '@/Components/shared/EmptyState';
 import MainLayout from '@/Layouts/MainLayout';
 import { PageHeader } from '@/Components/shared/PageHeader';
 import { TableToolbar } from '@/Components/shared/TableToolbar';
@@ -114,10 +115,7 @@ export default function CollectionsPage({ collections, filters, availableTags = 
                         ))}
                     </div>
                 ) : (
-                    <div className="flex flex-col items-center justify-center py-24 gap-3 text-text-muted">
-                        <Library size={40} className="opacity-30" />
-                        <p className="text-sm font-medium font-sans">No hay colecciones todavía</p>
-                    </div>
+                    <EmptyState icon={<Library size={40} />} message="No hay colecciones todavía" className="py-24" />
                 )}
 
             </div>

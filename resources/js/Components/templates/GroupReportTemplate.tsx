@@ -1,16 +1,10 @@
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { router } from "@inertiajs/react";
 import {
-    ArrowLeft,
     Sun,
     Cloud,
     User,
     BookOpen,
-    AlertTriangle,
-    Search,
-    Loader2,
-    X,
-    CalendarClock,
     Smile,
     Meh,
     Frown,
@@ -25,6 +19,11 @@ import { Button } from "@/Components/ui/Button";
 import { Badge } from "@/Components/ui/Badge";
 import { Card } from "@/Components/ui/Card";
 import { IconWrapper } from "@/Components/ui/IconWrapper";
+import { BackButton } from "@/Components/ui/BackButton";
+import { EmptyState } from "@/Components/shared/EmptyState";
+import { CollectionSearch } from "@/Components/shared/CollectionSearch";
+import { CollectionItem } from "@/Components/shared/CollectionItem";
+import { InfoSection, InfoItem } from "@/Components/shared/InfoSection";
 import { toast } from "@/lib/toast";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -107,84 +106,13 @@ function xsrfToken(): string {
     );
 }
 
-// ─── CollectionSearch ─────────────────────────────────────────────────────────
+// ─── Tipos locales ────────────────────────────────────────────────────────────
 
 interface CollectionSummary {
     id: string;
     name: string;
     dueDate: string | null;
     gamesCount: number;
-}
-
-function CollectionSearch({ onPick, excludeIds = [] }: { onPick: (c: CollectionSummary) => void; excludeIds?: string[] }) {
-    const [query, setQuery]     = useState("");
-    const [results, setResults] = useState<CollectionSummary[]>([]);
-    const [open, setOpen]       = useState(false);
-    const [loading, setLoading] = useState(false);
-    const hasTyped              = useRef(false);
-    const timeout               = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    const wrapRef               = useRef<HTMLDivElement>(null);
-
-    const fetchResults = async (q: string) => {
-        setLoading(true);
-        try {
-            const res  = await fetch(`/api/collections/search?q=${encodeURIComponent(q)}`);
-            const data: { value: string; label: string; meta?: { dueDate?: string } }[] = await res.json();
-            setResults(data.map(d => ({ id: d.value, name: d.label, dueDate: d.meta?.dueDate ?? null, gamesCount: 0 })));
-            setOpen(true);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        if (!hasTyped.current) return;
-        clearTimeout(timeout.current);
-        if (!query.trim()) { setResults([]); setOpen(false); return; }
-        timeout.current = setTimeout(() => fetchResults(query), 300);
-        return () => clearTimeout(timeout.current);
-    }, [query]);
-
-    useEffect(() => {
-        const h = (e: MouseEvent) => { if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false); };
-        document.addEventListener("mousedown", h);
-        return () => document.removeEventListener("mousedown", h);
-    }, []);
-
-    const available = results.filter(r => !excludeIds.includes(r.id));
-
-    return (
-        <div ref={wrapRef} className="relative">
-            <div className="flex items-center gap-2 bg-bg-app outline-1 -outline-offset-1 outline-border-line rounded-xl px-4 h-11 focus-within:outline-brand-primary focus-within:bg-bg-card transition-all">
-                {loading ? <Loader2 size={16} className="text-brand-primary animate-spin shrink-0" /> : <Search size={16} className="text-text-muted shrink-0" />}
-                <input 
-                    type="text" 
-                    value={query}
-                    onChange={e => { hasTyped.current = true; setQuery(e.target.value); }}
-                    onFocus={() => { if (results.length > 0) { setOpen(true); return; } fetchResults(""); }}
-                    placeholder="Buscar colección..."
-                    className="flex-1 text-sm outline-none bg-transparent text-text-main placeholder:text-text-muted font-sans"
-                />
-            </div>
-            {open && !loading && available.length > 0 && (
-                <div className="absolute z-50 top-full mt-2 w-full bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-xl shadow-lg overflow-hidden flex flex-col p-1">
-                    {available.map(c => (
-                        <button key={c.id} type="button"
-                            onClick={() => { onPick(c); setQuery(""); setResults([]); setOpen(false); hasTyped.current = false; }}
-                            className="w-full text-left px-3 py-2.5 rounded-lg text-sm text-text-main hover:bg-bg-app flex items-center gap-2.5 transition-colors font-sans">
-                            <BookOpen size={16} className="text-text-muted shrink-0" />
-                            <span className="truncate font-medium">{c.name}</span>
-                        </button>
-                    ))}
-                </div>
-            )}
-            {open && !loading && query.trim() && available.length === 0 && (
-                <div className="absolute z-50 top-full mt-2 w-full bg-bg-card outline-1 -outline-offset-1 outline-border-line rounded-xl shadow-sm px-4 py-3 text-sm text-text-muted font-sans text-center">
-                    Sin resultados
-                </div>
-            )}
-        </div>
-    );
 }
 
 // ─── Template ─────────────────────────────────────────────────────────────────
@@ -239,62 +167,32 @@ export default function GroupReportTemplate({
                 <PageHeader
                     title={group.name}
                     description={group.roleName === 'student' ? 'Grupo de Alumnos' : (group.roleName ?? "Grupo ensō")}
-                    action={
-                  
-                        <button
-                                                        onClick={() => router.get(backUrl)}
-
-                            className="w-9 h-9 rounded-lg border border-border-line bg-bg-card flex items-center justify-center text-text-muted hover:text-text-main hover:border-text-muted transition-colors"
-                        >
-                            <ArrowLeft size={16} />
-                        </button>
-                    }
+                    action={<BackButton onClick={() => router.get(backUrl)} />}
                 />
 
                 {/* ── Perfil del grupo ── */}
-                <div className="flex flex-wrap items-center gap-4 px-6 py-4 bg-bg-card rounded-2xl outline-1 -outline-offset-1 outline-border-line text-sm text-text-muted font-sans shadow-sm">
-                    <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-brand-surface flex items-center justify-center">
-                            <User size={14} className="text-brand-primary" />
-                        </div>
-                        <span className="font-semibold text-text-main">
-                            {group.studentsCount} {group.studentsCount === 1 ? "alumno" : "alumnos"}
-                        </span>
-                    </div>
-
+                <InfoSection>
+                    <InfoItem icon={<div className="w-8 h-8 rounded-full bg-brand-surface flex items-center justify-center"><User size={14} className="text-brand-primary" /></div>}>
+                        <span className="font-semibold text-text-main">{group.studentsCount} {group.studentsCount === 1 ? "alumno" : "alumnos"}</span>
+                    </InfoItem>
                     {group.teachers.length > 0 && (
-                        <>
-                            <div className="w-px h-6 bg-border-line" />
-                            <div className="flex items-center gap-2">
-                                <GraduationCap size={16} className="text-text-muted" />
-                                <span>{group.teachers.map(t => t.name).join(", ")}</span>
-                            </div>
-                        </>
+                        <InfoItem icon={<GraduationCap size={16} className="text-text-muted" />}>
+                            <span>{group.teachers.map(t => t.name).join(", ")}</span>
+                        </InfoItem>
                     )}
-
                     {group.climate != null && (
-                        <>
-                            <div className="w-px h-6 bg-border-line" />
-                            <div className="flex items-center gap-2">
-                                {group.climate === "sunny"
-                                    ? <><Sun size={16} className="text-state-success" /> <span className="text-text-main font-medium">Clima positivo</span></>
-                                    : <><Cloud size={16} className="text-state-warning" /> <span className="text-text-main font-medium">Clima variable</span></>
-                                }
-                            </div>
-                        </>
+                        <InfoItem icon={group.climate === "sunny" ? <Sun size={16} className="text-state-success" /> : <Cloud size={16} className="text-state-warning" />}>
+                            <span className="text-text-main font-medium">{group.climate === "sunny" ? "Clima positivo" : "Clima variable"}</span>
+                        </InfoItem>
                     )}
-
                     {group.risk && (group.risk.low + group.risk.medium + group.risk.high) > 0 && (
-                        <>
-                            <div className="w-px h-6 bg-border-line" />
-                            <div className="flex items-center gap-1.5">
-                                <Badge label={String(group.risk.low)}    variant="green"  withDot={false} />
-                                <Badge label={String(group.risk.medium)} variant="yellow" withDot={false} />
-                                <Badge label={String(group.risk.high)}   variant="red"    withDot={false} />
-                            </div>
-                        </>
+                        <div className="flex items-center gap-1.5">
+                            <Badge label={String(group.risk.low)}    variant="green"  withDot={false} />
+                            <Badge label={String(group.risk.medium)} variant="yellow" withDot={false} />
+                            <Badge label={String(group.risk.high)}   variant="red"    withDot={false} />
+                        </div>
                     )}
-                </div>
+                </InfoSection>
 
                 <Card noPadding className="overflow-hidden outline-1 -outline-offset-1 outline-border-line rounded-2xl">
                     <div className="px-6 pt-4 border-b border-border-line bg-bg-app/30 w-full">
@@ -305,10 +203,7 @@ export default function GroupReportTemplate({
                     {activeTab === "members" && (
                         <div className="overflow-x-auto w-full">
                             {members.length === 0 ? (
-                                <div className="py-20 flex flex-col items-center gap-3 text-text-muted">
-                                    <AlertTriangle size={32} className="opacity-40" />
-                                    <p className="text-sm italic font-sans">No hay alumnos en este grupo.</p>
-                                </div>
+                                <EmptyState icon={<User size={32} />} message="No hay alumnos en este grupo." className="py-20" />
                             ) : (
                                 <table className="w-full text-sm">
                                     <thead>
@@ -380,35 +275,16 @@ export default function GroupReportTemplate({
                             )}
 
                             {currentCols.length === 0 ? (
-                                <div className="py-16 flex flex-col items-center gap-3 text-text-muted bg-bg-app/30 rounded-xl outline-1 -outline-offset-1 outline-border-line">
-                                    <BookOpen size={32} className="opacity-40" />
-                                    <p className="text-sm italic font-sans">No hay colecciones asignadas.</p>
-                                </div>
+                                <EmptyState icon={<BookOpen size={32} />} message="No hay colecciones asignadas." className="py-16 bg-bg-app/30 rounded-xl outline-1 -outline-offset-1 outline-border-line" />
                             ) : (
                                 <div className="flex flex-col gap-3">
                                     {currentCols.map(c => (
-                                        <div key={c.id} className="flex items-center justify-between px-5 py-4 bg-bg-card rounded-xl outline-1 -outline-offset-1 outline-border-line shadow-sm transition-all hover:bg-bg-app/50">
-                                            <div className="flex items-center gap-3 min-w-0 flex-1">
-                                                <div className="w-10 h-10 rounded-full bg-bg-app flex items-center justify-center shrink-0 text-text-muted">
-                                                    <BookOpen size={18} />
-                                                </div>
-                                                <div className="flex flex-col min-w-0">
-                                                    <span className="text-sm font-bold text-text-main truncate font-sans">{c.name}</span>
-                                                    {c.dueDate && (
-                                                        <span className="flex items-center gap-1.5 text-xs font-semibold text-text-muted mt-0.5">
-                                                            <CalendarClock size={12} />
-                                                            Límite: {new Date(c.dueDate).toLocaleString("es-ES", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            {canManageCollections && (
-                                                <button type="button" onClick={() => removeCollection(c.id)}
-                                                    className="text-text-muted hover:text-state-error hover:bg-state-error-subtle transition-colors shrink-0 p-2 rounded-lg">
-                                                    <X size={18} />
-                                                </button>
-                                            )}
-                                        </div>
+                                        <CollectionItem
+                                            key={c.id}
+                                            name={c.name}
+                                            dueDate={c.dueDate}
+                                            onRemove={canManageCollections ? () => removeCollection(c.id) : undefined}
+                                        />
                                     ))}
                                 </div>
                             )}
