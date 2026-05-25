@@ -181,29 +181,32 @@
 
 > *Mostrar diagrama F.9 — Pipeline cognitivo.*
 
-"El sistema tiene dos módulos de inteligencia artificial que procesan los resultados en segundo plano. Ninguno bloquea la interfaz del usuario."
+"Dentro del CRM de Ensō desarrollamos dos módulos de inteligencia artificial que trabajan conjuntamente para aportar automatización, análisis cognitivo y apoyo al seguimiento psicopedagógico."
 
 ---
 
 **Ensō-Insight — Microservicio Python:**
 
-"Cuando un alumno completa un juego, Laravel encola el job `AnalyzeGameSession`. Este job envía los datos crudos al microservicio Ensō-Insight — Python con Pandas, NumPy y Scikit-learn."
+"El primero es Ensō-Insight — IA analítica, un microservicio desarrollado en Python, el lenguaje de referencia en ciencia de datos, especializado en análisis cognitivo."
 
-"Insight calcula métricas específicas por tipo de juego. Para atención: omisiones, comisiones, variabilidad, fatiga. Para memoria: span máximo, errores de orden, estabilidad. Y genera insights cualitativos sin lenguaje clínico — descripciones pedagógicas del patrón detectado."
+"Funciona en dos fases. La primera es automática: cada vez que un alumno completa un juego, el sistema ejecuta un analyzer específico en segundo plano y genera un insight cognitivo en la ficha del alumno, sin interrumpir la experiencia del usuario."
 
-"El SOP también puede solicitar un análisis longitudinal desde la ficha del alumno, que encola el job `GenerateStudentInsight` para detectar tendencias a lo largo de las últimas sesiones."
+"La fase más importante es la segunda, activada a demanda por el SOP: un analyzer general agrega las métricas de todos los juegos válidos y calcula indicadores longitudinales — slopes y coeficientes de variación — construyendo un perfil cognitivo completo que permite observar evolución real y no únicamente resultados aislados."
+
+"Toda esa información queda centralizada dentro del CRM, generando un seguimiento continuo, organizado y basado en métricas objetivas."
 
 ---
 
 **Ensō-Report — OpenAI + DomPDF:**
 
-"El segundo módulo usa la **API de OpenAI** directamente — modelo `gpt-4o-mini` — integrado con el paquete `openai-php/laravel`. Toma los insights generados por Ensō-Insight y produce un informe pedagógico en texto."
+"El segundo módulo es Ensō-Report — IA generativa. Utiliza OpenAI con `gpt-4o-mini` para transformar los insights globales generados por Ensō-Insight en informes pedagógicos redactados en lenguaje natural — basados exclusivamente en los datos cognitivos procesados y analizados por Ensō-Insight, sin incluir los trackings cualitativos del orientador, que por su naturaleza sensible quedan fuera del modelo actual, a la espera de una integración RAG futura."
 
-"Lo que hace especial a este módulo es la **selección de audiencia**: el SOP elige si el informe es para el equipo orientador —con terminología técnica psicopedagógica—, para el tutor docente —lenguaje educativo accesible—, o para la familia —lenguaje sencillo y cálido, destacando fortalezas primero."
+"Lo que hace especial a este módulo es la *selección de audiencia*: el SOP elige si el informe es para el equipo orientador —con terminología técnica psicopedagógica—, para el tutor docente —lenguaje educativo accesible—, o para la familia —lenguaje sencillo y cálido, destacando fortalezas primero."
 
-"También hay dos modos: *snapshot* —informe sobre el análisis más reciente— y *comparative* —comparación entre los dos últimos análisis globales del alumno para detectar evolución."
+"También hay dos modos: *snapshot* —el análisis más reciente— o *comparative* —la evolución entre los dos últimos insights globales del alumno. El informe se renderiza automáticamente en PDF y queda almacenado dentro del CRM para su descarga."
 
-"El texto generado pasa a DomPDF que renderiza el PDF final, que queda almacenado en el servidor y es descargable desde la ficha del alumno. Todo en el contenedor `queue` — el usuario sigue navegando."
+---
+"En resumen, ambos módulos reducen carga administrativa, mejoran la trazabilidad cognitiva y permiten que el equipo SOP pueda enfocarse más en la intervención y menos en el procesamiento manual de información."
 
 ---
 **→ Transición:** "Ahora lo mejor. Vamos a ver todo esto en vivo."
