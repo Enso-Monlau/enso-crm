@@ -214,7 +214,7 @@ HTTP interno. El job de Laravel Queue (`AnalyzeGameSession`) hace una petición 
 
 *Quieren saber si entendéis lo que usáis.*
 
-Usamos el Laravel AI SDK, que abstrae la comunicación con modelos de lenguaje. La ventaja es que el modelo concreto es configurable sin modificar código — se puede cambiar de Claude a GPT u otro modelo actualizando la configuración. Los prompts están estructurados para generar texto pedagógico sin lenguaje clínico a partir del contexto de datos reales del alumno.
+Usamos la API de OpenAI directamente, con el paquete `openai-php/laravel` y el modelo `gpt-4o-mini`. El `ReportService` construye el prompt dinámicamente en función de dos parámetros: el modo (`snapshot` para el análisis más reciente, `comparative` para comparar los dos últimos) y la audiencia (`sop`, `teacher`, `family`). Cada audiencia tiene instrucciones de sistema distintas — el informe para SOP usa terminología psicopedagógica técnica, el de familia usa lenguaje sencillo y destaca fortalezas primero. El texto generado pasa a DomPDF para producir el PDF final.
 
 ---
 
@@ -274,13 +274,31 @@ Porque en el `.env` de Laravel están disponibles para el código de la aplicaci
 
 ---
 
+**¿Qué diferencia hay entre Ensō-Insight y Ensō-Report?**
+
+*La pregunta más probable sobre el módulo de IA — son dos módulos distintos con responsabilidades diferentes.*
+
+Ensō-Insight es el microservicio Python que analiza los datos crudos de las sesiones de juego: calcula métricas objetivas (omisiones, span, fatiga, velocidad de procesamiento) y genera un insight cualitativo sin lenguaje clínico. Es determinista — mismos datos producen siempre el mismo resultado.
+
+Ensō-Report toma esos insights ya procesados y genera un informe narrativo en lenguaje natural usando OpenAI. No analiza sesiones — sintetiza y adapta el texto para una audiencia específica. Es el paso de "métricas calculadas" a "texto que puede leer un familiar".
+
+---
+
+**¿Qué hace el Family Dashboard que no hacía el panel de tutor anterior?**
+
+*Pregunta directa sobre el nuevo módulo.*
+
+El módulo `Family` (anteriormente `Tutor`) fue completamente reescrito. Ahora la familia puede: ver el historial de sesiones de juego recientes de sus hijos con los resultados, gestionar solicitudes de chat pendientes de aprobación, aprobar o rechazar citas con el SOP, y ver derivaciones de cita pendientes. El panel anterior solo mostraba solicitudes de aprobación — la nueva versión da visibilidad real sobre la actividad del hijo en la plataforma.
+
+---
+
 **¿Cuál fue el mayor desafío técnico?**
 
 *Cada miembro debería tener su propia respuesta.*
 
 - **Jan**: Integrar los canales privados de Reverb con la gestión de estado reactivo del chat en React. La autorización de canal tiene que ocurrir en el servidor, pero el cliente necesita saber el resultado para actualizar la UI de forma coherente.
-- **Elia**: Diseñar el modelo de datos para que las queries sobre tablas legacy y tablas `enso_` fueran eficientes sin introducir acoplamiento bidireccional.
-- **Alizon**: La comunicación asíncrona entre el job de Laravel y el microservicio Python — especialmente el manejo de errores cuando Insight no responde y garantizar que los datos de sesión no se pierden.
+- **Elia**: Diseñar el modelo de datos para que las queries sobre tablas legacy y tablas `enso_` fueran eficientes sin introducir acoplamiento bidireccional. Y el refactor del módulo `Tutor` → `Family` sin romper los flujos de aprobación existentes.
+- **Alizon**: Diseñar el sistema de prompts de Ensō-Report para tres audiencias distintas — encontrar el tono correcto para cada una, especialmente el equilibrio entre rigor técnico para el SOP y calidez para la familia.
 - **Xavier**: Conseguir que el reproductor dual `Play.tsx` presentara una interfaz uniforme independientemente de si el juego usa React nativo, Three.js, Tone.js o Web Speech API.
 - **Pablo**: El balance entre la experiencia gamificada del alumno y la integración transparente con el sistema de colecciones y registro de sesiones.
 
@@ -339,11 +357,14 @@ El sistema ha sido validado con el equipo SOP de Monlau usando la estructura rea
 | Pregunta | Respuesta |
 |----------|-----------|
 | ¿Cuántas tablas tiene la base de datos de Ensō? | Las propias con prefijo `enso_` más las legacy de Monlau que consultamos en lectura |
-| ¿Cuántos contenedores Docker hay? | 6: nginx, app, postgres, reverb, queue, n8n |
+| ¿Cuántos contenedores Docker hay? | 7: nginx, app, postgres, reverb, queue, n8n, insight-service |
 | ¿Qué puerto usa Reverb? | 8080 |
 | ¿Qué es un slug en vuestro RBAC? | Un permiso granular asignado a un rol (ej: `support.manage`, `users.manage`) |
-| ¿Cuántos roles hay? | 5: admin, sop, teacher, student, tutor |
-| ¿Qué es `LoadsStudentReport`? | Un trait de Laravel compartido entre los tres controladores que acceden a la ficha del alumno, para no duplicar lógica de carga de datos |
+| ¿Cuántos roles hay? | 5: admin, sop, teacher, student, family |
+| ¿Qué es `LoadsStudentReport`? | Un trait de Laravel compartido entre los controladores que acceden a la ficha del alumno, para no duplicar lógica de carga de datos |
+| ¿Qué es `LoadsGroupReport`? | Un trait compartido entre `GroupReportController` (SOP) y `ClassReportController` (Teacher) para mostrar el informe agregado de un grupo sin duplicar lógica |
 | ¿Qué hace `syncWithoutDetaching()`? | Sincroniza la membresía en grupos Ensō preservando asignaciones manuales previas — solo añade o elimina las que han cambiado en Azure AD |
-| ¿Cuántos juegos cognitivos hay? | 21, en 7 dominios |
+| ¿Cuántos juegos cognitivos hay? | 22, en 7 dominios cognitivos |
 | ¿Qué es `RiskCalculatorService`? | El servicio que evalúa las `risk_rules` de la colección al guardar cada sesión de juego y actualiza el nivel de riesgo del alumno |
+| ¿Qué modelo usa Ensō-Report? | `gpt-4o-mini` de OpenAI, con el paquete `openai-php/laravel` |
+| ¿Qué es un grupo de sistema? | Uno de los 5 grupos protegidos (`is_system=true`) que respaldan a cada rol — no se pueden borrar desde la UI; se gestionan desde `RoleMembersSlideOver` en el panel Admin |

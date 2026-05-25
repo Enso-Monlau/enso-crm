@@ -1,38 +1,48 @@
 flowchart TD
-    classDef actor   fill:#f1f5f9,stroke:#94a3b8,color:#1e293b
-    classDef step    fill:#dbeafe,stroke:#3b82f6,color:#1e40af
-    classDef db      fill:#dcfce7,stroke:#16a34a,color:#14532d
-    classDef ext     fill:#fef3c7,stroke:#d97706,color:#78350f
-    classDef ok      fill:#f0fdf4,stroke:#22c55e,color:#14532d
+    %% ─── ESTILOS ENSO (Soft UI) ───
+    classDef actor fill:#f2f0ff,stroke:#5d44a6,color:#5d44a6,stroke-width:2px,rx:24,ry:24,font-weight:bold
+    classDef step  fill:#ffffff,stroke:#e5e7eb,color:#1f2937,stroke-width:2px,rx:12,ry:12
+    classDef db    fill:#dcfce7,stroke:#16a34a,color:#16a34a,stroke-width:2px,rx:12,ry:12,font-weight:bold
+    classDef ext   fill:#fef3c7,stroke:#d97706,color:#d97706,stroke-width:2px,rx:12,ry:12,font-weight:bold
+    classDef ok    fill:#5d44a6,stroke:#5d44a6,color:#ffffff,stroke-width:2px,rx:24,ry:24,font-weight:bold
 
     subgraph AD ["① Usuarios Monlau — Azure AD (OAuth 2.0)"]
         direction TB
-        A1(["Pulsa «Entrar con Microsoft»"]):::actor
-        A2["Socialite::driver('microsoft')\n→ redirect OAuth con scopes\nopenid · profile · email · User.Read · Group.Read.All"]:::step
-        A3[/"Microsoft — autenticación\n+ consentimiento"/]:::ext
-        A4["MicrosoftAuthController::callback()\nRecibe email · nombre · azure_id · token"]:::step
-        A5["Busca external_user_id\nen tabla emails (sistema Monlau)"]:::db
-        A6["updateOrCreate enso_users\nsource='ad' · status='active'\nexternal_user_id vinculado"]:::db
-        A7[/"Graph API: GET /me/memberOf\nLista de grupos AD del usuario"/]:::ext
-        A8["Upsert ad_groups\nadGroups()->sync(adGroupIds)"]:::db
-        A9["syncWithoutDetaching enso_groups\nvía enso_groups_ad"]:::db
-        A10["activeRole() → dashboardPath()"]:::step
-        A11(["Dashboard del rol"]):::ok
+        A1(["👤 Pulsa «Entrar con Microsoft»"]):::actor
+        A2["Socialite::driver('microsoft')<br/>redirect OAuth con scopes:<br/>openid · profile · email · User.Read · Group.Read.All"]:::step
+        A3[/"🌐 Microsoft<br/>Autenticación + Consentimiento"/]:::ext
+        A4["MicrosoftAuthController<br/>Recibe: email, nombre, azure_id, token"]:::step
+        A5[("🔍 Busca external_user_id<br/>en tabla emails (Monlau)")]:::db
+        A6[("💾 updateOrCreate enso_users<br/>source='ad' · status='active'")]:::db
+        A7[/"🌐 Graph API<br/>GET /me/memberOf"/]:::ext
+        A8[("💾 Upsert ad_groups<br/>adGroups()->sync(ids)")]:::db
+        A9[("💾 Sync enso_users_groups<br/>add nuevas · elimina obsoletas (source='ad')")]:::db
+        A9B{"¿Sin rol via grupo<br/>sistema o AD?"}:::step
+        A9C[("💾 syncWithoutDetaching<br/>grupo sistema 'Alumnos'")]:::db
+        A10["Auth::login → dashboardPath()"]:::step
+        A11(["✨ Redirige a Dashboard"]):::ok
     end
 
-    subgraph LOCAL ["② Usuarios externos — Activación local"]
+    subgraph LOCAL ["② Usuarios Externos — Activación Local"]
         direction TB
-        B1(["Admin: POST /admin/users"]):::actor
-        B2["EnsoUser creado\nstatus='pending' · password=null"]:::db
-        B3["ActivationService\nToken aleatorio 64 chars\nactivation_expires_at = now() + 48h"]:::step
-        B4[/"HTTP POST → N8N_ACTIVATION_WEBHOOK\npayload: { email, name, activation_url }"/]:::ext
-        B5[/"n8n: Send Email SMTP\n«Activa tu cuenta ENSÔ»"/]:::ext
-        B6(["Usuario: GET /activate/{token}"]):::actor
-        B7["ActivationController::showForm()\nValida: token existe + no caducado"]:::step
-        B8["SetPassword.tsx\nmínimo 8 caracteres"]:::step
-        B9["Hash bcrypt (cast 'hashed')\nstatus='active' · email_verified_at=now()\nElimina token + activation_expires_at"]:::db
-        B10(["Redirect → /login"]):::ok
+        B1(["👑 Admin: POST /admin/users"]):::actor
+        B2[("💾 EnsoUser creado<br/>status='pending' · password=null")]:::db
+        B3["ActivationService<br/>Genera token (expires: 48h)"]:::step
+        B4[/"Webhook N8N<br/>payload: {email, name, url}"/]:::ext
+        B5[/"✉️ SMTP N8N<br/>Email «Activa tu cuenta ENSO»"/]:::ext
+        B6(["👤 Usuario: Clic en enlace"]):::actor
+        B7["ActivationController<br/>Valida token"]:::step
+        B8["SetPassword.tsx<br/>Establece contraseña (min. 8)"]:::step
+        B9[("💾 Hash bcrypt<br/>status='active'<br/>Elimina token")]:::db
+        B10(["✨ Redirige a Login"]):::ok
     end
 
-    A1 --> A2 --> A3 --> A4 --> A5 --> A6 --> A7 --> A8 --> A9 --> A10 --> A11
+    A1 --> A2 --> A3 --> A4 --> A5 --> A6 --> A7 --> A8 --> A9 --> A9B
+    A9B -->|"Sí"| A9C --> A10
+    A9B -->|"No"| A10
+    A10 --> A11
     B1 --> B2 --> B3 --> B4 --> B5 --> B6 --> B7 --> B8 --> B9 --> B10
+
+    %% ─── ESTILOS DE SUBGRÁFICOS ───
+    style AD fill:#f3f4f6,stroke:#e5e7eb,stroke-width:2px,color:#1f2937,rx:16,ry:16
+    style LOCAL fill:#f3f4f6,stroke:#e5e7eb,stroke-width:2px,color:#1f2937,rx:16,ry:16

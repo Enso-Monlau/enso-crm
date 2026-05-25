@@ -1,58 +1,65 @@
 flowchart TD
-    classDef external fill:#f1f5f9,stroke:#94a3b8,color:#1e293b
-    classDef service  fill:#dbeafe,stroke:#3b82f6,color:#1e40af
-    classDef data     fill:#dcfce7,stroke:#16a34a,color:#14532d
-    classDef volume   fill:#fef3c7,stroke:#d97706,color:#78350f
-    classDef port     fill:#fce7f3,stroke:#db2777,color:#831843
+    %% ─── ESTILOS ENSO (Soft UI) ───
+    classDef actor fill:#f2f0ff,stroke:#5d44a6,color:#5d44a6,stroke-width:2px,rx:24,ry:24,font-weight:bold
+    classDef service fill:#ffffff,stroke:#e5e7eb,color:#1f2937,stroke-width:2px,rx:12,ry:12
+    classDef data fill:#dcfce7,stroke:#16a34a,color:#16a34a,stroke-width:2px,rx:12,ry:12,font-weight:bold
+    classDef volume fill:#fef3c7,stroke:#d97706,color:#d97706,stroke-width:2px,rx:12,ry:12,font-weight:bold
+    classDef port fill:#f3f4f6,stroke:#9ca3af,color:#4b5563,stroke-width:2px,rx:24,ry:24,font-weight:bold
 
     %% ── Internet / clientes ───────────────────────────────────────────────────
-    INET(["Internet / Cliente"]):::external
+    INET(["🌍 Internet / Cliente"]):::actor
 
     %% ── Contenedores Docker ────────────────────────────────────────────────────
-    subgraph DOCKER ["Docker Compose — red: laravel"]
+    subgraph DOCKER ["🐳 Docker Compose — Red: laravel"]
         direction TB
 
-        subgraph NGX ["nginx"]
+        subgraph NGX ["Nginx"]
             direction LR
-            NGX_P(["8000 : 80"]):::port
-            NGX_SVC["nginx:alpine<br/>Proxy inverso"]:::service
+            NGX_P(["🔌 8000 : 80"]):::port
+            NGX_SVC["🌐 nginx:alpine<br/>Proxy Inverso"]:::service
         end
 
-        subgraph APP ["app"]
+        subgraph APP ["App"]
             direction LR
-            APP_P(["interno : 9000<br/>FastCGI"]):::port
-            APP_SVC["PHP 8.4-FPM<br/>Laravel (Inertia, Artisan)"]:::service
+            APP_P(["🔌 int : 9000<br/>FastCGI"]):::port
+            APP_SVC["🚀 PHP 8.4-FPM<br/>Laravel (Inertia, Artisan)"]:::service
         end
 
-        subgraph QUEUE ["queue"]
-            QUEUE_SVC["PHP 8.4-FPM<br/>php artisan queue:work"]:::service
+        subgraph QUEUE ["Queue"]
+            QUEUE_SVC["⏳ PHP 8.4-FPM<br/>artisan queue:work"]:::service
         end
 
-        subgraph RVB ["reverb"]
+        subgraph RVB ["Reverb"]
             direction LR
-            RVB_P(["8080 : 8080<br/>WebSocket"]):::port
-            RVB_SVC["Laravel Reverb<br/>php artisan reverb:start"]:::service
+            RVB_P(["🔌 8080 : 8080<br/>WebSocket"]):::port
+            RVB_SVC["⚡ Laravel Reverb<br/>artisan reverb:start"]:::service
         end
 
-        subgraph PG ["postgres"]
+        subgraph PG ["Postgres"]
             direction LR
-            PG_P(["5433 : 5432"]):::port
-            PG_SVC["PostgreSQL 16"]:::data
-            VOL_PG[("postgres_data<br/>volumen persistente")]:::volume
+            PG_P(["🔌 5433 : 5432"]):::port
+            PG_SVC[("🗄️ PostgreSQL 16")]:::data
+            VOL_PG[("💾 postgres_data<br/>Volumen Persistente")]:::volume
         end
 
         subgraph N8N ["n8n"]
             direction LR
-            N8N_P(["5678 : 5678"]):::port
-            N8N_SVC["n8nio/n8n:latest<br/>Automatización SMTP"]:::service
-            VOL_N8N[("n8n_data<br/>volumen persistente")]:::volume
+            N8N_P(["🔌 5678 : 5678"]):::port
+            N8N_SVC["🤖 n8nio/n8n:latest<br/>Automatización SMTP"]:::service
+            VOL_N8N[("💾 n8n_data<br/>Volumen Persistente")]:::volume
+        end
+
+        subgraph INSIGHT ["insight-service"]
+            direction LR
+            INSIGHT_P(["🔌 8001 : 8000"]):::port
+            INSIGHT_SVC["🐍 Python<br/>Ensō·Insight (Pandas + Scikit-learn)"]:::service
         end
     end
 
     %% ── Tráfico HTTP entrante ──────────────────────────────────────────────────
     INET -->|"HTTP 8000"| NGX_P
     NGX_P --> NGX_SVC
-    NGX_SVC -->|"FastCGI\napp:9000"| APP_P
+    NGX_SVC -->|"FastCGI (9000)"| APP_P
     APP_P --> APP_SVC
 
     %% ── Tráfico WebSocket directo (sin Nginx) ─────────────────────────────────
@@ -60,15 +67,19 @@ flowchart TD
     RVB_P --> RVB_SVC
 
     %% ── app → dependencias ────────────────────────────────────────────────────
-    APP_SVC -->|"Eloquent ORM\n:5432 interno"| PG_P
-    APP_SVC -->|"Broadcast dispatch\nreverb:8080"| RVB_SVC
-    APP_SVC -->|"HTTP POST\nwebhook activación"| N8N_P
+    APP_SVC -->|"Eloquent ORM (5432)"| PG_P
+    APP_SVC -->|"Broadcast dispatch"| RVB_SVC
+    APP_SVC -->|"HTTP POST (Webhook)"| N8N_P
+
+    %% ── queue → insight-service (AnalyzeGameSession job) ────────────────────
+    QUEUE_SVC -->|"HTTP POST (8001)"| INSIGHT_P
+    INSIGHT_P --> INSIGHT_SVC
 
     %% ── queue → postgres ──────────────────────────────────────────────────────
-    QUEUE_SVC -->|"Jobs: Eloquent\n:5432 interno"| PG_P
+    QUEUE_SVC -->|"Jobs: Eloquent"| PG_P
 
     %% ── reverb → postgres (auth de canales privados) ──────────────────────────
-    RVB_SVC -->|"Auth canales\n:5432 interno"| PG_P
+    RVB_SVC -->|"Auth Canales"| PG_P
 
     %% ── postgres y n8n: puertos y volúmenes ───────────────────────────────────
     PG_P  --> PG_SVC
@@ -76,3 +87,13 @@ flowchart TD
 
     PG_SVC  --- VOL_PG
     N8N_SVC --- VOL_N8N
+
+    %% ─── ESTILOS DE SUBGRÁFICOS ───
+    style DOCKER fill:#f8fafc,stroke:#e5e7eb,stroke-width:2px,color:#1f2937,rx:16,ry:16,stroke-dasharray: 5 5
+    style NGX fill:#f3f4f6,stroke:#e5e7eb,stroke-width:1px,color:#1f2937,rx:12,ry:12
+    style APP fill:#f3f4f6,stroke:#e5e7eb,stroke-width:1px,color:#1f2937,rx:12,ry:12
+    style QUEUE fill:#f3f4f6,stroke:#e5e7eb,stroke-width:1px,color:#1f2937,rx:12,ry:12
+    style RVB fill:#f3f4f6,stroke:#e5e7eb,stroke-width:1px,color:#1f2937,rx:12,ry:12
+    style PG fill:#f3f4f6,stroke:#e5e7eb,stroke-width:1px,color:#1f2937,rx:12,ry:12
+    style N8N fill:#f3f4f6,stroke:#e5e7eb,stroke-width:1px,color:#1f2937,rx:12,ry:12
+    style INSIGHT fill:#f3f4f6,stroke:#e5e7eb,stroke-width:1px,color:#1f2937,rx:12,ry:12

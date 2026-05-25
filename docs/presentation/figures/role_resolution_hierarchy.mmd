@@ -1,46 +1,58 @@
 flowchart TD
-    classDef entry    fill:#f1f5f9,stroke:#94a3b8,color:#1e293b
-    classDef check    fill:#dbeafe,stroke:#3b82f6,color:#1e40af
-    classDef found    fill:#f0fdf4,stroke:#22c55e,color:#14532d
-    classDef fallback fill:#fff7ed,stroke:#ea580c,color:#7c2d12
-    classDef slug     fill:#fce7f3,stroke:#db2777,color:#831843
-    classDef mw       fill:#fef3c7,stroke:#d97706,color:#78350f
+    %% ─── ESTILOS ENSO (Soft UI) ───
+    classDef entry fill:#f2f0ff,stroke:#5d44a6,color:#5d44a6,stroke-width:2px,rx:24,ry:24,font-weight:bold
+    classDef check fill:#f3f4f6,stroke:#9ca3af,color:#1f2937,stroke-width:2px,font-weight:bold
+    classDef found fill:#dcfce7,stroke:#16a34a,color:#16a34a,stroke-width:2px,rx:24,ry:24,font-weight:bold
+    classDef fallback fill:#fef3c7,stroke:#d97706,color:#d97706,stroke-width:2px,rx:12,ry:12,font-weight:bold
+    classDef mw fill:#ffffff,stroke:#e5e7eb,color:#1f2937,stroke-width:2px,rx:12,ry:12
+    classDef slug fill:#e5f0fa,stroke:#00519f,color:#00519f,stroke-width:2px,rx:24,ry:24,font-weight:bold
 
-    LOGIN(["Usuario autenticado\nEnsoUser::activeRole()"]):::entry
+    LOGIN(["👤 Usuario autenticado<br/>EnsoUser::activeRole()"]):::entry
 
-    L1{"Nivel 1 — Asignación directa\n¿Existe registro en enso_roles_assignations\npara este enso_user_id?"}:::check
+    L1{"Nivel 1 — Asignación Directa<br/>¿Existe en enso_roles_assignations?"}:::check
+    L2{"Nivel 2 — Vía Grupo ENSO<br/>¿Algún enso_group tiene rol?"}:::check
+    L3{"Nivel 3 — Vía Grupo AD<br/>¿Algún ad_group tiene rol?"}:::check
 
-    L2{"Nivel 2 — Vía grupo Enso\n¿Algún enso_group del usuario tiene\nrol en enso_roles_group_assignations?"}:::check
+    FB["⚠️ Fallback<br/>Rol 'student' por defecto"]:::fallback
 
-    L3{"Nivel 3 — Vía grupo AD\n¿Algún ad_group del usuario tiene\nrol en enso_roles_ad_group_assignations?"}:::check
+    ROL(["✅ Rol activo resuelto<br/>admin · sop · teacher · student · family"]):::found
 
-    FB["Fallback\nRol 'student' por defecto\nEnsoRole::where('name','student')"]:::fallback
-
-    ROL(["Rol activo resuelto\nadmin · sop · teacher · student · tutor"]):::found
-
-    subgraph PERM ["Protección de rutas — middlewares en cadena"]
+    subgraph PERM ["🛡️ Protección de Rutas (Middlewares)"]
         direction LR
-        MW1["middleware('role:X')\nCheckEnsoRole\n→ 403 si rol activo no coincide"]:::mw
-        MW2["middleware('slug:X')\nCheckEnsoSlug\n→ 403 si el rol no posee el slug"]:::mw
+        MW1["🛡️ middleware('role:X')<br/>CheckEnsoRole → 403"]:::mw
+        MW2["🔑 middleware('slug:X')<br/>CheckEnsoSlug → 403"]:::mw
+        MW1 --> MW2
     end
 
-    subgraph SLUGS ["Permisos granulares del rol (enso_slugs via enso_slugs_roles)"]
+    subgraph SLUGS ["🧩 Permisos Granulares (enso_slugs)"]
         direction LR
-        SL1["users.manage"]:::slug
-        SL2["support.manage"]:::slug
-        SL3["exercises.play"]:::slug
-        SL4["children.view"]:::slug
-        SL5["dashboard.{rol}"]:::slug
+        SL1(["users.manage"]):::slug
+        SL2(["support.manage"]):::slug
+        SL3(["exercises.play"]):::slug
+        SL4(["children.view"]):::slug
+        SL5(["dashboard.{rol}"]):::slug
     end
 
+    %% ─── CONEXIONES DE RESOLUCIÓN ───
     LOGIN --> L1
-    L1 -->|"✓ Encontrada"| ROL
+    L1 -->|"✓ Encontrado"| ROL
     L1 -->|"✗ Sin asignación"| L2
-    L2 -->|"✓ Encontrada"| ROL
+    
+    L2 -->|"✓ Encontrado"| ROL
     L2 -->|"✗ Sin asignación"| L3
-    L3 -->|"✓ Encontrada"| ROL
-    L3 -->|"✗ Sin asignación"| FB --> ROL
+    
+    L3 -->|"✓ Encontrado"| ROL
+    L3 -->|"✗ Sin asignación"| FB
+    
+    FB --> ROL
 
-    ROL --> PERM
-    MW1 --> MW2
-    ROL -->|"enso_slugs_roles (pivot)"| SLUGS
+    %% ─── CONEXIONES DE APLICACIÓN (NODO A NODO) ───
+    ROL -->|"Protege rutas"| MW1
+    ROL -.->|"Define permisos<br/>(enso_slugs_roles)"| SL3
+    
+    %% Ordenación invisible para mantener equilibrio
+    PERM ~~~ SLUGS
+
+    %% ─── ESTILOS DE SUBGRÁFICOS ───
+    style PERM fill:#f8fafc,stroke:#e5e7eb,stroke-width:2px,color:#1f2937,rx:16,ry:16
+    style SLUGS fill:#f8fafc,stroke:#e5e7eb,stroke-width:2px,color:#1f2937,rx:16,ry:16

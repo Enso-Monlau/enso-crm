@@ -1,58 +1,91 @@
-%%{init: { "theme": "base", "themeVariables": { "primaryColor": "#5d44a6", "primaryTextColor": "#fff", "primaryBorderColor": "#4a3580", "lineColor": "#9ca3af", "secondaryColor": "#f2f0ff", "tertiaryColor": "#f3f4f6" } }}%%
-flowchart TB
+flowchart LR
+    %% ─── ESTILOS ENSO (Soft UI) ───
+    classDef auth fill:#f3f4f6,stroke:#9ca3af,color:#374151,stroke-width:2px,rx:12,ry:12,font-weight:bold
+    classDef actor fill:#f2f0ff,stroke:#5d44a6,color:#5d44a6,stroke-width:2px,rx:24,ry:24,font-weight:bold
+    classDef module fill:#ffffff,stroke:#e5e7eb,color:#1f2937,stroke-width:2px,rx:12,ry:12
+    classDef infra fill:#e5f0fa,stroke:#00519f,color:#00519f,stroke-width:2px,rx:12,ry:12,font-weight:bold
 
-    subgraph AUTH["🔐 Autenticación dual"]
-        direction LR
-        AD["Microsoft OAuth\nUsuarios Monlau\nsource = 'ad'"]
-        LOC["Email + contraseña\nUsuarios externos\nsource = 'local'"]
-    end
-
-    subgraph ROLES["👥 Roles del sistema"]
-        direction LR
-        ADM["🔑 Admin"]
-        SOP["🎓 SOP"]
-        TCH["👩‍🏫 Teacher"]
-        STU["🧑‍🎓 Alumno"]
-        TUT["👨‍👩‍👧 Tutor Legal"]
-    end
-
-    subgraph MODULES["📦 Módulos principales"]
+    subgraph AUTH ["🔐 Autenticación"]
         direction TB
-        GAM["🎮 22 Juegos cognitivos\natención · memoria · lenguaje\nplanificación · visuoespacial · musical"]
-        COL["📚 Colecciones\nconjuntos de juegos\ncon parámetros de riesgo"]
-        CHAT["💬 Chat de orientación\nflujo de aprobación por tutor"]
-        CAL["📅 Citas y calendario\nsolicitud multidireccional"]
-        REP["📋 Informe de alumno\ntrackings · insights IA · sesiones"]
-        REF["🔀 Derivaciones\nteacher → SOP"]
+        AD["🌐 Microsoft OAuth<br/>(source = 'ad')"]:::auth
+        LOC["✉️ Email + contraseña<br/>(source = 'local')"]:::auth
     end
 
-    subgraph INFRA["⚙️ Infraestructura"]
-        direction LR
-        INE["Inertia.js\nSPA monolítica\nsin API REST separada"]
-        WS["Laravel Reverb\n6 canales WebSocket\n8 eventos broadcast"]
-        AI["ensō·Insight\nindicadores de riesgo IA\nAnthopic API"]
+    subgraph ROLES ["👥 Roles del sistema"]
+        direction TB
+        ADM(["🔑 Admin"]):::actor
+        TCH(["👩‍🏫 Teacher"]):::actor
+        SOP(["🎓 SOP"]):::actor
+        STU(["🧑‍🎓 Alumno"]):::actor
+        TUT(["👨‍👩‍👧 Tutor Legal"]):::actor
     end
 
+    subgraph MODULES ["📦 Módulos principales"]
+        direction TB
+        REQ["📥 Peticiones Admin"]:::module
+        REF["🔀 Derivaciones"]:::module
+        REP["📋 Informe de alumno"]:::module
+        GREP["📊 Informe de grupo"]:::module
+        COL["📚 Colecciones"]:::module
+        GAM["🎮 22 Juegos cognitivos"]:::module
+        CHAT["💬 Chat de orientación"]:::module
+        CAL["📅 Citas y calendario"]:::module
+    end
+
+    subgraph INFRA ["⚙️ Infraestructura"]
+        direction TB
+        INE["⚡ Inertia.js<br/>SPA monolítica"]:::infra
+        WS["📡 Laravel Reverb<br/>WebSockets"]:::infra
+        AI["🧠 ensō·Insight (Python)<br/>+ ensō·Report (OpenAI)"]:::infra
+    end
+
+    %% ─── CONEXIONES PRINCIPALES (Flujo de Izquierda a Derecha) ───
     AUTH --> ROLES
 
-    ADM -->|"CRUD usuarios, grupos, roles"| ROLES
-    ADM -->|"gestiona solicitudes"| MODULES
+    %% Admin
+    ADM -->|"Resuelve"| REQ
 
-    SOP -->|"gestiona"| CHAT & CAL & REP
-    SOP -->|"crea y asigna"| COL
-    SOP -->|"resuelve"| REF
+    %% Teacher (Emparejado arriba)
+    TCH -->|"Solicita"| REQ
+    TCH -->|"Deriva"| REF
+    TCH -->|"Observa"| REP
+    TCH -->|"Asigna"| COL
 
-    TCH -->|"observa informes parciales"| REP
-    TCH -->|"deriva alumnos al SOP"| REF
-    TCH -->|"asigna colecciones"| COL
+    %% SOP (En el centro, conecta con casi todo)
+    SOP -->|"Atiende"| REF
+    SOP -->|"Gestiona"| REP
+    SOP -->|"Crea/Asigna"| COL
+    SOP -->|"Gestiona"| CHAT
+    SOP -->|"Organiza"| CAL
 
-    STU -->|"juega"| GAM
-    STU -->|"solicita chat o cita"| CHAT & CAL
+    %% Student (Emparejado abajo)
+    STU -->|"Juega"| GAM
+    STU -->|"Solicita"| CHAT
+    STU -->|"Solicita"| CAL
 
-    TUT -->|"aprueba / rechaza"| CHAT & CAL
+    %% Teacher: también observa informe de grupo/clase
+    TCH -->|"Ve"| GREP
 
-    GAM -->|"métricas cognitivas"| AI
-    AI -->|"nivel de riesgo\nbajo · medio · alto"| REP
-    COL -->|"asignadas a grupos\no alumnos"| GAM
+    %% SOP: gestiona informe de grupo
+    SOP -->|"Ve"| GREP
 
-    ROLES --- INFRA
+    %% Family (Familiar legal)
+    TUT -->|"Autoriza"| CHAT
+    TUT -->|"Autoriza"| CAL
+    TUT -->|"Ve sesiones"| GAM
+
+    %% ─── RELACIONES INTERNAS ───
+    COL -.->|"Agrupa"| GAM
+    GAM -.->|"Envía métricas"| AI
+    AI -.->|"Calcula riesgo"| REP
+    GREP -.->|"Agrega"| REP
+
+    %% Separadores invisibles para posicionar la infraestructura
+    MODULES ~~~ INE
+    MODULES ~~~ WS
+
+    %% ─── ESTILOS DE SUBGRÁFICOS ───
+    style AUTH fill:#f8fafc,stroke:#e5e7eb,stroke-width:2px,color:#1f2937,rx:16,ry:16
+    style ROLES fill:#f8fafc,stroke:#e5e7eb,stroke-width:2px,color:#1f2937,rx:16,ry:16
+    style MODULES fill:#f8fafc,stroke:#e5e7eb,stroke-width:2px,color:#1f2937,rx:16,ry:16
+    style INFRA fill:#f8fafc,stroke:#e5e7eb,stroke-width:2px,color:#1f2937,rx:16,ry:16

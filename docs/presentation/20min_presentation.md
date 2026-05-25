@@ -51,11 +51,11 @@
 "Antes de Ensō, el equipo SOP de Monlau tenía la información del alumnado repartida entre distintas herramientas. No existía forma de correlacionar resultados cognitivos, notas de seguimiento y comunicaciones. Y la información sensible no estaba controlada por roles — cualquiera podía ver lo que no debía."
 
 **La solución:**
-"Ensō centraliza todo en un único sistema, organizado por cinco roles: administrador, SOP —orientación y psicología—, docente, alumno y tutor legal."
+"Ensō centraliza todo en un único sistema, organizado por cinco roles: administrador, SOP —orientación y psicología—, docente, alumno y familia —el tutor legal del menor."
 
 > *Mostrar slide del diagrama de actores.*
 
-"Cada rol tiene un panel propio y accede únicamente a lo que le corresponde. El SOP tiene la visión completa. El alumno ve su dashboard gamificado. El tutor legal aprueba las interacciones de su hijo."
+"Cada rol tiene un panel propio y accede únicamente a lo que le corresponde. El SOP tiene la visión completa. El alumno ve su dashboard gamificado. La familia aprueba las interacciones de su hijo y puede ver sus sesiones de juego."
 
 **El nombre:**
 "Ensō viene del japonés 円相, el círculo zen. Totalidad y ciclo continuo. Todo en un único sistema — y el seguimiento del alumno avanza sin interrupciones a lo largo del tiempo."
@@ -77,7 +77,7 @@
 - Base de datos: **PostgreSQL 16**
 - WebSockets: **Laravel Reverb**
 - Build: **Vite 7.x + Tailwind CSS v4**
-- Infraestructura: **Docker Compose** (6 servicios)
+- Infraestructura: **Docker Compose** (7 servicios)
 
 ---
 
@@ -130,6 +130,8 @@
 "El método `EnsoUser::activeRole()` evalúa tres niveles en orden descendente: asignación directa al usuario, asignación por grupo Ensō, y asignación por grupo de Azure AD. Si ninguno aplica, el rol por defecto es `student`."
 
 "Esto permite que si el departamento TIC de Monlau mueve a alguien al grupo AD `Orientacio-SOP`, en el siguiente login obtiene el rol `sop` automáticamente. Sin intervención manual."
+
+"Cada rol tiene un **grupo de sistema** asociado — cinco grupos protegidos que no pueden borrarse. Desde el panel admin, el nuevo componente `RoleMembersSlideOver` permite ver y gestionar quién pertenece a cada rol: miembros directos y grupos de Azure AD vinculados."
 
 ---
 
@@ -193,11 +195,15 @@
 
 ---
 
-**Ensō-Report — Laravel AI SDK:**
+**Ensō-Report — OpenAI + DomPDF:**
 
-"El segundo módulo usa el Laravel AI SDK. Toma las métricas de Insight, el historial de sesiones y las notas del SOP, y genera un resumen pedagógico exportable a PDF."
+"El segundo módulo usa la **API de OpenAI** directamente — modelo `gpt-4o-mini` — integrado con el paquete `openai-php/laravel`. Toma los insights generados por Ensō-Insight y produce un informe pedagógico en texto."
 
-"Todo esto corre en el contenedor `queue` con `php artisan queue:work`. El análisis puede tardar segundos o minutos — el usuario sigue navegando."
+"Lo que hace especial a este módulo es la **selección de audiencia**: el SOP elige si el informe es para el equipo orientador —con terminología técnica psicopedagógica—, para el tutor docente —lenguaje educativo accesible—, o para la familia —lenguaje sencillo y cálido, destacando fortalezas primero."
+
+"También hay dos modos: *snapshot* —informe sobre el análisis más reciente— y *comparative* —comparación entre los dos últimos análisis globales del alumno para detectar evolución."
+
+"El texto generado pasa a DomPDF que renderiza el PDF final, que queda almacenado en el servidor y es descargable desde la ficha del alumno. Todo en el contenedor `queue` — el usuario sigue navegando."
 
 ---
 **→ Transición:** "Ahora lo mejor. Vamos a ver todo esto en vivo."
@@ -250,14 +256,21 @@
 
 ---
 
-### 6. Chat en tiempo real *(~1:00)*
+### 6. Family Dashboard *(~30s)*
+> *Abrir la sesión de familiar en otra ventana.*
+
+"El tutor legal tiene un panel completo en el módulo `/family/dashboard`. Puede ver las sesiones de juego recientes de sus hijos, las solicitudes de chat pendientes de aprobación y las citas con el SOP."
+
+---
+
+### 7. Chat en tiempo real *(~1:00)*
 > *Desde la sesión del alumno: ir a Mi Espacio → solicitar chat.*
 
 "El alumno solicita una sesión de apoyo psicológico."
 
-> *Cambiar a sesión de tutor legal en otra ventana.*
+> *Cambiar a sesión de familiar en otra ventana.*
 
-"El tutor legal recibe la solicitud en su dashboard y la aprueba."
+"La familia recibe la solicitud en su dashboard y la aprueba."
 
 > *Volver al dashboard del SOP.*
 
@@ -265,10 +278,10 @@
 
 ---
 
-### 7. Calendario SOP *(~30s)*
+### 8. Calendario SOP *(~30s)*
 > *Ir al calendario.*
 
-"El calendario del SOP muestra citas y fechas límite de colecciones activas en la misma vista. Las citas con alumnos menores pasan por aprobación del tutor — el mismo flujo que el chat."
+"El calendario del SOP muestra citas y fechas límite de colecciones activas en la misma vista. Las citas con alumnos menores pasan por aprobación de la familia — el mismo flujo que el chat."
 
 > *Volver a presentación.*
 
@@ -282,11 +295,11 @@
 
 > *Mostrar diagrama F.4 — Topología de red.*
 
-"La infraestructura son **6 servicios Docker Compose** en una red interna compartida."
+"La infraestructura son **7 servicios Docker Compose** en una red interna compartida."
 
 "Nginx actúa como proxy inverso frontal. PHP-FPM nunca se expone al exterior — solo Nginx puede acceder a él por FastCGI interno en el puerto 9000. Los WebSockets van directamente al contenedor Reverb en el 8080."
 
-"El contenedor `queue` comparte la misma imagen que `app` pero su único propósito es `php artisan queue:work` — procesa los jobs de IA sin interferir con las peticiones HTTP."
+"El contenedor `queue` comparte la misma imagen que `app` pero su único propósito es `php artisan queue:work` — procesa los jobs de IA sin interferir con las peticiones HTTP. Los jobs llaman vía HTTP al microservicio `insight-service` en el puerto 8001 — un contenedor Python separado con Pandas y Scikit-learn."
 
 "n8n gestiona el envío de emails de activación de forma completamente aislada. Las credenciales SMTP nunca tocan el código de la aplicación — solo viven en n8n."
 
@@ -302,10 +315,12 @@
 
 **Objetivos alcanzados:**
 - Centralización completa de la información del alumnado
-- RBAC a tres niveles con sincronización dinámica Azure AD
-- 21 juegos cognitivos integrados con análisis automático de riesgo
+- RBAC a tres niveles con sincronización dinámica Azure AD y grupos de sistema protegidos
+- 22 juegos cognitivos integrados con análisis automático de riesgo
 - Chat supervisado con WebSockets en tiempo real
-- Pipeline de IA asíncrona — Insight + Report
+- Pipeline de IA asíncrona — Ensō·Insight (Python) + Ensō·Report (OpenAI, 3 audiencias, PDF)
+- Family Dashboard — el tutor legal tiene visibilidad real de sus hijos
+- Informes de grupo — SOP y docente tienen vista agregada por grupo/clase
 
 **Lo que no está pero sabemos cómo hacerlo:**
 - **Multi-tenant SaaS** — añadir `tenant_id` y middleware de resolución por subdominio
@@ -368,7 +383,9 @@
 - [ ] Base de datos con seeders aplicados (`make migrate`)
 - [ ] Sesión de SOP activa en ventana principal
 - [ ] Sesión de alumno activa en ventana incógnito
-- [ ] Sesión de tutor legal activa en segundo navegador
+- [ ] Sesión de **familiar** (`family@enso.local`) activa en segundo perfil de navegador
+- [ ] El alumno de la sesión incógnito tiene al menos una sesión de juego registrada
 - [ ] Reverb corriendo — verificar con `docker compose ps`
+- [ ] `OPENAI_API_KEY` configurada en `.env` (necesaria para demo de Ensō·Report)
 - [ ] `npm run dev` activo (o build de producción)
 - [ ] Zoom/resolución del navegador al 100% para el proyector
