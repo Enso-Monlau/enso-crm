@@ -12,11 +12,14 @@ class DashboardController extends Controller
     public function index()
     {
         // ── KPIs ──────────────────────────────────────────────────────────────
-        $usersByRole = DB::table('enso_roles_assignations')
-            ->join('enso_roles', 'enso_roles.id', '=', 'enso_roles_assignations.role_id')
-            ->select('enso_roles.name', DB::raw('COUNT(*) as count'))
-            ->groupBy('enso_roles.name')
-            ->pluck('count', 'enso_roles.name');
+        $usersByRole = DB::table('enso_users_groups as ug')
+            ->join('enso_groups as g', 'g.id', '=', 'ug.group_id')
+            ->join('enso_roles_group_assignations as rga', 'rga.enso_group_id', '=', 'g.id')
+            ->join('enso_roles as r', 'r.id', '=', 'rga.role_id')
+            ->where('g.is_system', true)
+            ->select('r.name', DB::raw('COUNT(DISTINCT ug.user_id) as count'))
+            ->groupBy('r.name')
+            ->pluck('count', 'r.name');
 
         $pendingAdminRequests = EnsoAdminRequest::where('status', 'pending')->count();
 

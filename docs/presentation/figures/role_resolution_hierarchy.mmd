@@ -1,19 +1,22 @@
 flowchart TD
     %% ─── ESTILOS ENSO (Soft UI) ───
-    classDef entry fill:#f2f0ff,stroke:#5d44a6,color:#5d44a6,stroke-width:2px,rx:24,ry:24,font-weight:bold
-    classDef check fill:#f3f4f6,stroke:#9ca3af,color:#1f2937,stroke-width:2px,font-weight:bold
-    classDef found fill:#dcfce7,stroke:#16a34a,color:#16a34a,stroke-width:2px,rx:24,ry:24,font-weight:bold
+    classDef entry    fill:#f2f0ff,stroke:#5d44a6,color:#5d44a6,stroke-width:2px,rx:24,ry:24,font-weight:bold
+    classDef check    fill:#f3f4f6,stroke:#9ca3af,color:#1f2937,stroke-width:2px,font-weight:bold
+    classDef found    fill:#dcfce7,stroke:#16a34a,color:#16a34a,stroke-width:2px,rx:24,ry:24,font-weight:bold
     classDef fallback fill:#fef3c7,stroke:#d97706,color:#d97706,stroke-width:2px,rx:12,ry:12,font-weight:bold
-    classDef mw fill:#ffffff,stroke:#e5e7eb,color:#1f2937,stroke-width:2px,rx:12,ry:12
-    classDef slug fill:#e5f0fa,stroke:#00519f,color:#00519f,stroke-width:2px,rx:24,ry:24,font-weight:bold
+    classDef mw       fill:#ffffff,stroke:#e5e7eb,color:#1f2937,stroke-width:2px,rx:12,ry:12
+    classDef slug     fill:#e5f0fa,stroke:#00519f,color:#00519f,stroke-width:2px,rx:24,ry:24,font-weight:bold
+    classDef detail   fill:#f9fafb,stroke:#d1d5db,color:#6b7280,stroke-width:1px,rx:8,ry:8
 
     LOGIN(["👤 Usuario autenticado<br/>EnsoUser::activeRole()"]):::entry
 
-    L1{"Nivel 1 — Asignación Directa<br/>¿Existe en enso_roles_assignations?"}:::check
-    L2{"Nivel 2 — Vía Grupo ENSO<br/>¿Algún enso_group tiene rol?"}:::check
-    L3{"Nivel 3 — Vía Grupo AD<br/>¿Algún ad_group tiene rol?"}:::check
+    L1{"Nivel 1 — Grupo de sistema<br/>¿Pertenece a un enso_group<br/>con is_system = true?"}:::check
+    L1D["enso_users_groups<br/>→ enso_groups (is_system=true)<br/>→ enso_roles_group_assignations"]:::detail
 
-    FB["⚠️ Fallback<br/>Rol 'student' por defecto"]:::fallback
+    L2{"Nivel 2 — Grupo Azure AD<br/>¿Algún ad_group del usuario<br/>tiene rol asignado?"}:::check
+    L2D["ad_groups (SSO)<br/>→ enso_roles_ad_group_assignations"]:::detail
+
+    FB["⚠️ Defecto<br/>Rol 'student'"]:::fallback
 
     ROL(["✅ Rol activo resuelto<br/>admin · sop · teacher · student · family"]):::found
 
@@ -33,23 +36,20 @@ flowchart TD
         SL5(["dashboard.{rol}"]):::slug
     end
 
-    %% ─── CONEXIONES DE RESOLUCIÓN ───
+    %% ─── RESOLUCIÓN DE ROL ───
     LOGIN --> L1
     L1 -->|"✓ Encontrado"| ROL
-    L1 -->|"✗ Sin asignación"| L2
-    
+    L1 -->|"✗ Sin grupo de sistema"| L1D
+    L1D --> L2
     L2 -->|"✓ Encontrado"| ROL
-    L2 -->|"✗ Sin asignación"| L3
-    
-    L3 -->|"✓ Encontrado"| ROL
-    L3 -->|"✗ Sin asignación"| FB
-    
+    L2 -->|"✗ Sin grupo AD"| L2D
+    L2D --> FB
     FB --> ROL
 
-    %% ─── CONEXIONES DE APLICACIÓN (NODO A NODO) ───
+    %% ─── APLICACIÓN DEL ROL ───
     ROL -->|"Protege rutas"| MW1
     ROL -.->|"Define permisos<br/>(enso_slugs_roles)"| SL3
-    
+
     %% Ordenación invisible para mantener equilibrio
     PERM ~~~ SLUGS
 
