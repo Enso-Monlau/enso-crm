@@ -206,7 +206,6 @@ export default function StudentReportTemplate({
     const [editFile, setEditFile] = useState<File | null>(null);
     const [pendingDeleteIds, setPendingDeleteIds] = useState<string[]>([]);
     const editFileRef = useRef<HTMLInputElement>(null);
-    const [insightMessage, setInsightMessage] = useState<string | null>(null);
     const [insightLoading, setInsightLoading] = useState(false);
     const [unchanged, setUnchanged] = useState(false);
     const [reportModalOpen, setReportModalOpen] = useState(false);
@@ -335,31 +334,30 @@ export default function StudentReportTemplate({
 
     const handleAnalyzeInsight = async () => {
         setInsightLoading(true);
-        setInsightMessage(null);
 
         try {
             const res = await axios.post(`/api/students/${student.id}/analyze-insight`);
 
             if (res.data.unchanged) {
-                setInsightMessage("No ha habido cambios en las métricas.");
+                toast.info("No ha habido cambios en las métricas.");
                 setInsightLoading(false);
                 return;
             }
 
             if (res.data.updated) {
-                setInsightMessage("Insight global generado correctamente.");
+                toast.success("Insight global generado correctamente.");
                 router.reload({ only: ['insights'], preserveUrl: true });
                 return;
             }
 
-            setInsightMessage(res.data.message ?? "Insight generado.");
+            toast.success(res.data.message ?? "Insight generado.");
             router.reload({ only: ['insights'], preserveUrl: true });
 
         } catch (error) {
             if (axios.isAxiosError(error) && error.response?.data?.message) {
-                setInsightMessage(error.response.data.message);
+                toast.error(error.response.data.message);
             } else {
-                setInsightMessage("Error al generar el insight.");
+                toast.error("Error al generar el insight.");
             }
         } finally {
             setInsightLoading(false);
@@ -433,12 +431,6 @@ export default function StudentReportTemplate({
                         </>
                     )}
                 </div>
-
-                {insightMessage && (
-                    <div className="px-5 py-4 bg-state-success-subtle border border-state-success/30 text-state-success rounded-xl text-sm font-bold font-sans">
-                        {insightMessage}
-                    </div>
-                )}
 
                 <Card noPadding className="overflow-hidden outline-1 -outline-offset-1 outline-border-line rounded-2xl">
                     <div className="px-6 pt-4 border-b border-border-line bg-bg-app/30 w-full">
@@ -528,9 +520,11 @@ export default function StudentReportTemplate({
                                     <Button variant="primary" icon={<BarChart2 size={16} />} iconPosition="left" onClick={handleAnalyzeInsight}>
                                         Generar Insight con IA
                                     </Button>
-                                    <Button variant="secondary" icon={<FileText size={16} />} iconPosition="left" onClick={() => toast.success("Reporte descargado")}>
-                                        Descargar PDF
-                                    </Button>
+                                    {hasGlobalInsights && (
+                                        <Button variant="secondary" icon={<FileText size={16} />} iconPosition="left" onClick={() => setReportModalOpen(true)}>
+                                            Generar Report
+                                        </Button>
+                                    )}
                                 </div>
                             )}
 
@@ -905,11 +899,11 @@ export default function StudentReportTemplate({
                 isOpen={reportModalOpen}
                 onClose={() => setReportModalOpen(false)}
                 onSuccess={(msg) => {
-                    setInsightMessage(msg);
+                    toast.success(msg);
                     setReportModalOpen(false);
                 }}
                 onError={(msg) => {
-                    setInsightMessage(msg);
+                    toast.error(msg);
                     setReportModalOpen(false);
                 }}
             />
