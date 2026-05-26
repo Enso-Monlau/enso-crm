@@ -32,12 +32,11 @@ Ambos devuelven `403` si no se cumplen. Las rutas usan ambos para garantizar que
 
 ### Resolución del rol activo (`activeRole()`)
 
-El método `EnsoUser::activeRole()` resuelve el rol en tres niveles (prioridad descendente):
+El método `EnsoUser::activeRole()` resuelve el rol en dos niveles (prioridad descendente):
 
-1. **Asignación directa** — `enso_roles_assignations` (user → role)
-2. **Asignación por grupo Enso** — `enso_roles_group_assignations` (enso_group → role)
-3. **Asignación por grupo AD** — `enso_roles_ad_group_assignations` (ad_group → role)
-4. **Fallback** — rol `student` si no hay ninguna asignación
+1. **Asignación por grupo Enso del sistema** — `enso_roles_group_assignations` (enso_group con `is_system = true` → role)
+2. **Asignación por grupo AD** — `enso_roles_ad_group_assignations` (ad_group → role)
+3. **Fallback** — rol `student` si no hay ninguna asignación
 
 ---
 
@@ -298,5 +297,5 @@ Alumno (student)
 | `database/seeders/EnsoSlugsSeeder.php` | Define todos los slugs y sus asignaciones a roles |
 | `app/Http/Middleware/CheckEnsoRole.php` | Middleware `role:X` |
 | `app/Http/Middleware/CheckEnsoSlug.php` | Middleware `slug:X` |
-| `app/Models/EnsoUser.php` | `activeRole()` — resolución de rol en 3 niveles |
+| `app/Models/EnsoUser.php` | `activeRole()` — resolución de rol en 2 niveles + fallback |
 | `routes/web.php` | Definición completa de rutas con middleware |

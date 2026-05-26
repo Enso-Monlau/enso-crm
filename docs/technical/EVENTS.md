@@ -43,9 +43,9 @@ Definidos en `routes/channels.php`:
 ---
 
 ### `StudentSentMessage`
-**Canal:** `notifications.user.{tutor_id}`  
+**Canal:** `notifications.user.{family_id}`  
 **Evento broadcast:** `.StudentSentMessage`  
-**Disparado por:** `Student/SupportRequestController::sendMessage()` cuando hay tutor asignado
+**Disparado por:** `Student/SupportRequestController::sendMessage()` cuando hay familiar asignado
 
 ```json
 {
@@ -60,7 +60,7 @@ Definidos en `routes/channels.php`:
 ### `SupportRequestUpdated`
 **Canal:** `sop.inbox`  
 **Evento broadcast:** `.SupportRequestUpdated`  
-**Disparado por:** `Tutor/SupportRequestController::approve()`, `Tutor/SupportRequestController::reject()`
+**Disparado por:** `Family/SupportRequestController::approve()`, `Family/SupportRequestController::reject()`
 
 ```json
 {
@@ -69,7 +69,7 @@ Definidos en `routes/channels.php`:
     "studentName": "string",
     "status": "approved | rejected"
   },
-  "tutorName": "string | null"
+  "familyName": "string | null"
 }
 ```
 
@@ -102,8 +102,8 @@ Definidos en `routes/channels.php`:
 **Canal:** `notifications.user.{sop_id}`  
 **Evento broadcast:** `.AppointmentUpdated`  
 **Disparado por:**
-- `Tutor/SessionController::approve()` — tutor aprueba cita
-- `Tutor/SessionController::reject()` — tutor rechaza cita
+- `Family/SessionController::approve()` — familiar aprueba cita
+- `Family/SessionController::reject()` — familiar rechaza cita
 - `Sop/CalendarController::confirm()` — SOP confirma cita `pending_sop`
 - `Sop/CalendarController::rejectRequest()` — SOP rechaza cita `pending_sop`
 
@@ -112,7 +112,7 @@ Definidos en `routes/channels.php`:
   "id": "string",
   "title": "string",
   "status": "approved | rejected",
-  "tutorName": "string",
+  "familyName": "string",
   "dateLabel": "string"
 }
 ```
@@ -179,14 +179,14 @@ Definidos en `routes/channels.php`:
 
 | Acción | Evento emitido | Receptor |
 |---|---|---|
-| Alumno solicita chat | — (estado `pending_tutor`) | Tutor ve en su dashboard via polling |
+| Alumno solicita chat | — (estado `pending_family`) | Familiar ve en su dashboard via polling |
 | Tutor aprueba chat | `SupportRequestUpdated` | SOP: notificación + actualiza lista |
 | Tutor rechaza chat | `SupportRequestUpdated` | SOP: notificación de rechazo |
 | Alumno envía mensaje | `ChatMessageSent` + `StudentSentMessage` | SOP: chat live + Header tutor |
 | SOP envía mensaje | `ChatMessageSent` | Alumno: chat live |
 | Alumno solicita cita | `AppointmentRequested` | SOP: Header con botones Aceptar/Rechazar |
 | Tutor solicita cita | `AppointmentRequested` | SOP: Header con botones Aceptar/Rechazar |
-| SOP crea cita con menor | — (estado `pending_tutor`) | Tutor ve en dashboard via polling |
+| SOP crea cita con menor | — (estado `pending_family`) | Familiar ve en dashboard via polling |
 | Tutor aprueba cita | `AppointmentUpdated` | SOP: Header notificación |
 | Tutor rechaza cita | `AppointmentUpdated` | SOP: Header notificación |
 | SOP acepta cita (desde notif.) | — | Notif. eliminada del panel |
@@ -203,7 +203,7 @@ Definidos en `routes/channels.php`:
 Todos los roles autenticados:
   notifications.user.{userId} → .AppointmentUpdated
 
-Tutor:
+Family (Familiar):
   notifications.user.{userId} → .StudentSentMessage
 
 Teacher:

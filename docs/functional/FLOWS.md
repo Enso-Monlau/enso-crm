@@ -47,19 +47,19 @@ Todos los flujos de negocio implementados. Para el esquema técnico de eventos a
 3. Si el slug está en `registry.tsx` → renderiza componente React nativo
 4. Si no → carga iframe con postMessage fallback
 5. Al terminar: `onGameComplete({ numErrors, duration, detail })` → `POST /student/game/{collectionGameId}/result`
-6. Se crea `enso_games_sessions` + `enso_game_metrics` (asíncronamente por Job)
+6. Se crea `enso_games_sessions`; `RiskCalculatorService::compute()` evalúa riesgos (síncrono); `AnalyzeGameSession` se encola (asíncrono)
 7. Dashboard refresca juegos pendientes
 
 ---
 
 ## 3. Chat SOP ↔ Alumno
 
-### 3.1 Alumno solicita apoyo (menor con tutor)
+### 3.1 Alumno solicita apoyo (menor con familiar)
 1. Alumno accede a `/student/my-space`
 2. Hace clic en "Pedir apoyo" → `POST /student/support-request`
-3. `requested_by = 'student'`, `status = 'pending_tutor'`
-4. Tutor ve la solicitud en su dashboard (polling cada 5s)
-5. Tutor **aprueba** → `POST /family/chat-requests/{id}/approve`
+3. `requested_by = 'student'`, `status = 'pending_family'`
+4. Familiar ve la solicitud en su dashboard (polling cada 5s)
+5. Familiar **aprueba** → `POST /family/chat-requests/{id}/approve`
 6. `status = 'approved'` → broadcast `SupportRequestUpdated` al SOP
 7. SOP ve nueva conversación en chat → comienza el diálogo
 
@@ -101,15 +101,15 @@ Todos los flujos de negocio implementados. Para el esquema técnico de eventos a
 3. `POST /api/appointments` → lógica de aprobación automática:
    - Sin alumno asignado → `status = 'approved'`
    - Alumno mayor de edad → `status = 'approved'`
-   - Alumno menor **con tutor** → `status = 'pending_tutor'`
-   - Alumno menor **sin tutor** → error 422
+   - Alumno menor **con familiar** → `status = 'pending_family'`
+   - Alumno menor **sin familiar** → error 422
 
 ### 4.2 Alumno solicita cita al SOP
 1. Alumno en `/student/dashboard` → botón "Solicitar cita con orientación"
 2. Formulario: título, fecha/hora inicio-fin
 3. `POST /student/appointment-request`
-   - Menor con tutor → `status = 'pending_tutor'` (tutor debe aprobar primero)
-   - Adulto sin tutor → `status = 'pending_sop'` + broadcast `AppointmentRequested`
+   - Menor con familiar → `status = 'pending_family'` (familiar debe aprobar primero)
+   - Adulto sin familiar → `status = 'pending_sop'` + broadcast `AppointmentRequested`
 4. SOP recibe notificación en Header → botones **Aceptar** / **Rechazar** inline
 5. Aceptar → `POST /sop/calendar/{id}/confirm` → `status = 'approved'`, `sop_id = auth()->id()`
 
@@ -120,8 +120,8 @@ Todos los flujos de negocio implementados. Para el esquema técnico de eventos a
 4. `status = 'pending_sop'` + broadcast `AppointmentRequested` al SOP
 5. SOP confirma o rechaza desde el panel de notificaciones
 
-### 4.4 Tutor aprueba/rechaza cita (pending_tutor)
-1. Tutor ve solicitud en su dashboard (polling)
+### 4.4 Familiar aprueba/rechaza cita (pending_family)
+1. Familiar ve solicitud en su dashboard (polling)
 2. Aprueba → `POST /family/sessions/{id}/approve` → `status = 'approved'`
 3. Rechaza → `POST /family/sessions/{id}/reject` → `status = 'rejected'`
 4. Broadcast `AppointmentUpdated` al SOP
@@ -197,13 +197,13 @@ Regla crítica que condiciona varios flujos:
 ```
 isMinor() = null     → Fecha de nacimiento desconocida → BLOQUEAR
 isMinor() = true     + sin tutor → BLOQUEAR (no puede solicitar ni recibir citas)
-isMinor() = true     + con tutor → pendiente aprobación del tutor (pending_tutor)
+isMinor() = true     + con familiar → pendiente aprobación del familiar (pending_family)
 isMinor() = false    → Sin paso de tutor (directo o pending_sop si lo inicia alumno/tutor)
 ```
 
 **Pantallas de bloqueo en MySpace:**
 - `NoBirthdateScreen`: fecha de nacimiento no registrada → enlace al perfil
-- `NoTutorScreen`: menor sin tutor asignado → mensaje de contacto con el centro
+- `NoFamilyScreen`: menor sin familiar asignado → mensaje de contacto con el centro
 
 **Resolución de birthdate:**
 - Usuario AD: prioriza `users_data.birthdate` (Monlau). Si no tiene, usa `enso_users.birthdate`.

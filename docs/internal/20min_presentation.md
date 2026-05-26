@@ -123,11 +123,11 @@
 
 ---
 
-**RBAC a tres niveles:**
+**RBAC a dos niveles:**
 
 > *Mostrar diagrama F.6 — RBAC.*
 
-"El método `EnsoUser::activeRole()` evalúa tres niveles en orden descendente: asignación directa al usuario, asignación por grupo Ensō, y asignación por grupo de Azure AD. Si ninguno aplica, el rol por defecto es `student`."
+"El método `EnsoUser::activeRole()` evalúa dos niveles en orden descendente: primero, si el usuario pertenece a un grupo Ensō de sistema —`is_system = true`— con rol asignado; segundo, si pertenece a un grupo de Azure AD vinculado a un rol. Si ninguno aplica, el rol por defecto es `student`."
 
 "Esto permite que si el departamento TIC de Monlau mueve a alguien al grupo AD `Orientacio-SOP`, en el siguiente login obtiene el rol `sop` automáticamente. Sin intervención manual."
 

@@ -292,16 +292,13 @@ Si necesitas ocultar una funcionalidad solo para un rol (p.ej. el botón "Nueva 
 
 ### Resolución de rol (`EnsoUser::activeRole()`)
 
-El sistema evalúa tres niveles en orden de prioridad; el primero que aplica gana:
+El sistema evalúa dos niveles en orden de prioridad; el primero que aplica gana:
 
 ```
-Nivel 1 (máxima prioridad) → Asignación directa al usuario
-        enso_roles_assignations (enso_user_id → role_id)
-
-Nivel 2 → Asignación vía grupo Enso
+Nivel 1 (máxima prioridad) → Asignación vía grupo Enso del sistema (is_system = true)
         enso_roles_group_assignations (enso_group_id → role_id)
 
-Nivel 3 → Asignación vía grupo de Azure AD
+Nivel 2 → Asignación vía grupo de Azure AD
         enso_roles_ad_group_assignations (ad_group_id → role_id)
 
 Fallback → Rol 'student' por defecto
@@ -351,7 +348,7 @@ GET /auth/microsoft/callback (MicrosoftAuthController)
 3. Microsoft Graph API → GET /me/memberOf → grupos AD
 4. Upsert ad_groups + sync enso_user_ad_groups
 5. Propagar a enso_groups vía enso_groups_ad
-6. activeRole() → rol resuelto en 3 niveles
+6. activeRole() → rol resuelto en 2 niveles + fallback
         ↓
 Redirect → dashboardPath() (ej: /sop/dashboard)
 ```
@@ -406,7 +403,8 @@ Juego finaliza → onGameComplete / postMessage
 POST /student/game/{collectionGameId}/result
         └── Valida numErrors y duration
         └── Crea EnsoGameSession
-        └── Evalúa risk_rules → genera alertas automáticas
+        └── RiskCalculatorService::compute() — sincrónico, evalúa risk_rules
+        └── AnalyzeGameSession::dispatch() — asíncrono (cola), análisis IA
                 ↓
 Inertia back() → Dashboard refresca (juego desaparece de pendientes)
 ```
@@ -836,10 +834,10 @@ services:
   nginx:
     image: nginx:alpine
     ports: ["80:80", "443:443"]
-    depends_on: [php]
-    # Proxy inverso → php:9000 (FastCGI)
+    depends_on: [app]
+    # Proxy inverso → app:9000 (FastCGI)
 
-  php:
+  app:
     build: .  # PHP 8.4-FPM + extensiones Laravel
     expose: [9000]
     depends_on: [postgres]
@@ -850,7 +848,7 @@ services:
     volumes: [pgdata:/var/lib/postgresql/data]
 
   reverb:
-    # Laravel Reverb arranca dentro del mismo contenedor PHP
+    # Laravel Reverb (WebSockets)
     # php artisan reverb:start --port=8080
     expose: [8080]
 
@@ -859,6 +857,14 @@ services:
     ports: ["5678:5678"]
     volumes: [n8n_data:/home/node/.n8n]
     # workflow: n8n/workflows/activation-enso.json
+
+  queue:
+    # Worker de colas Laravel
+    # php artisan queue:work
+
+  insight-service:
+    # Microservicio Python para análisis cognitivo
+    expose: [5000]
 ```
 
 ### Mapa de puertos y responsabilidades

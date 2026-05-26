@@ -45,7 +45,7 @@ Tabla central. Un registro por persona activa en el CRM.
 **Métodos relevantes en el modelo:**
 - `resolvedBirthdate()` — AD users: prioriza `users_data.birthdate`, fallback a `enso_users.birthdate`
 - `isMinor()` → `?bool` — `null` si no hay fecha, `true/false` según edad
-- `activeRole()` → resolución en 3 niveles (ver ROLES_PERMISSIONS.md)
+- `activeRole()` → resolución en 2 niveles + fallback (ver ROLES_PERMISSIONS.md)
 - `fullName()` — concatena nombre + apellidos
 
 ---
@@ -58,7 +58,7 @@ Tabla central. Un registro por persona activa en el CRM.
 | `name` | VARCHAR(50) UNIQUE |
 | `description` | VARCHAR nullable |
 
-Roles fijos: `admin`, `sop`, `teacher`, `student`, `tutor`.
+Roles fijos: `admin`, `sop`, `teacher`, `student`, `family`.
 
 **Tablas de asignación de rol:**
 
@@ -79,7 +79,7 @@ Permisos granulares. Un slug = una capacidad.
 | `dashboard.sop` | Acceso al dashboard de SOP |
 | `dashboard.teacher` | Acceso al dashboard de teacher |
 | `dashboard.student` | Acceso al dashboard de alumno |
-| `dashboard.tutor` | Acceso al dashboard de tutor |
+| `dashboard.family` | Acceso al dashboard de familiar |
 | `users.manage` | CRUD de usuarios y grupos (admin) |
 | `roles.manage` | Gestión de roles y slugs (admin) |
 | `students.view` | Ver alumnos y sus informes |
@@ -92,8 +92,8 @@ Permisos granulares. Un slug = una capacidad.
 | `collections.view` | Solo lectura de colecciones |
 | `mood.set` | Registrar estado de ánimo |
 | `support.request` | Solicitar apoyo al SOP |
-| `children.view` | Ver datos del hijo (tutor) |
-| `support.approve` | Aprobar solicitudes del hijo (tutor) |
+| `children.view` | Ver datos del hijo (familiar) |
+| `support.approve` | Aprobar solicitudes del hijo (familiar) |
 
 ---
 
@@ -220,19 +220,19 @@ Una conversación SOP ↔ alumno.
 | `id` | BIGSERIAL PK | |
 | `student_id` | FK → `enso_users` | |
 | `sop_id` | FK → `enso_users` nullable | Se asigna al aprobar |
-| `requested_by` | VARCHAR(10) | `'student'` \| `'sop'` \| `'tutor'` |
-| `status` | VARCHAR default `'pending_tutor'` | Ver estados ↓ |
+| `requested_by` | VARCHAR(10) | `'student'` \| `'sop'` \| `'family'` |
+| `status` | VARCHAR default `'pending_family'` | Ver estados ↓ |
 
 **Estados del chat:**
 
 ```
-pending_tutor → approved → closed
-              → rejected
+pending_family → approved → closed
+               → rejected
 ```
 
-- `pending_tutor`: alumno o tutor solicitó, espera aprobación del tutor legal
+- `pending_family`: alumno o familiar solicitó, espera aprobación del familiar legal
 - `approved`: chat activo
-- `rejected`: tutor rechazó
+- `rejected`: familiar rechazó
 - `closed`: SOP cerró la conversación
 
 ### `enso_chat_messages`
@@ -269,15 +269,15 @@ pending_tutor → approved → closed
 **Estados de la cita:**
 
 ```
-pending_tutor → approved
-              → rejected
+pending_family → approved
+               → rejected
 
-pending_sop   → approved  (via SOP confirm)
-              → rejected  (via SOP rejectRequest)
+pending_sop    → approved  (via SOP confirm)
+               → rejected  (via SOP rejectRequest)
 ```
 
-- `pending_tutor`: SOP creó cita con alumno menor que tiene tutor → espera aprobación del tutor
-- `pending_sop`: alumno o tutor solicitó cita → espera que SOP confirme hueco
+- `pending_family`: SOP creó cita con alumno menor que tiene familiar → espera aprobación del familiar
+- `pending_sop`: alumno o familiar solicitó cita → espera que SOP confirme hueco
 - `approved`: cita confirmada
 - `rejected`: rechazada
 

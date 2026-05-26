@@ -1,5 +1,7 @@
 # ensō — Pendientes de implementación (final_gaps)
 
+> **DOCUMENTO HISTÓRICO**: Este documento recoge los gaps de implementación identificados durante la revisión del TFG (2026-05-18). Algunos de estos elementos pueden haber sido implementados posteriormente. Para el estado actual del sistema, consultar `docs/ROLES.md` y el código fuente.
+
 > Recopilación de funcionalidades proyectadas en la memoria técnica que aún no están
 > completamente implementadas. Generado durante la revisión del TFG (2026-05-18).
 

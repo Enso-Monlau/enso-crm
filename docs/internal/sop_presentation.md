@@ -143,7 +143,7 @@
 
 ### VIDEO 7 — Familiar aprueba solicitud
 
-**Login:** `tutor@enso.local`
+**Login:** `family@enso.local`
 
 **Grabar:**
 1. Login → dashboard del familiar

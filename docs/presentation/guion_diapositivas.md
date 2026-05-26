@@ -18,7 +18,7 @@
 | 5 | Arquitectura Inertia.js | 2 | Jan |
 | 6 | WebSockets — Laravel Reverb | 2 | Jan |
 | 7 | Base de datos | 3 | Elia |
-| 8 | RBAC a tres niveles | 3 | Elia |
+| 8 | RBAC — resolución de rol | 3 | Elia |
 | 9 | Motor de juegos | 4 | Xavier |
 | 10 | Play.tsx — el reproductor universal | 4 | Xavier |
 | 11 | ensō-Insight — pipeline cognitivo | 5 | Alizon |
@@ -164,7 +164,7 @@ enso_collections → enso_collections_games → enso_games_sessions
 
 ---
 
-## SLIDE 8 — RBAC a tres niveles
+## SLIDE 8 — RBAC — Resolución de rol
 **Bloque 3 · Elia · ~2:00** *(segunda mitad)*
 
 **Visual principal:**  
@@ -296,7 +296,7 @@ Modos:
 **Preparar en el browser antes de empezar** (ver checklist en `20min_presentation.md`):
 - Pestaña 1: Dashboard SOP (login como SOP)
 - Pestaña 2: Dashboard alumno (ventana incógnito)
-- Pestaña 3: Dashboard tutor legal (segundo perfil de navegador)
+- Pestaña 3: Dashboard familiar legal (segundo perfil de navegador)
 
 **Si hay fallo técnico:** backup de 4 capturas estáticas en grid 2×2:
 1. Dashboard SOP con badges de riesgo
@@ -371,8 +371,8 @@ docs/
 
 ```
 ✅  Centralización completa de la información del alumnado
-✅  RBAC a tres niveles con sincronización dinámica Azure AD
-✅  22 juegos cognitivos con análisis automático de riesgo
+✅  RBAC con sincronización dinámica Azure AD (resolución por grupo sistema + grupo AD)
+✅  21 juegos cognitivos registrados con análisis automático de riesgo
 ✅  Chat supervisado con WebSockets en tiempo real
 ✅  Pipeline de IA: Ensō·Insight (Python) + Ensō·Report (OpenAI, 3 audiencias, PDF)
 ✅  Family Dashboard — tutor legal con visibilidad real de sus hijos

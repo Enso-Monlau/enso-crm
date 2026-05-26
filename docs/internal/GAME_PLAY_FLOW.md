@@ -12,7 +12,7 @@ Este documento describe la arquitectura del reproductor de juegos, el sistema de
 | Dashboard del alumno con juegos pendientes | `app/Http/Controllers/Student/DashboardController.php` | ✅ |
 | Guardado de resultado vía Inertia | `app/Http/Controllers/Student/GamesController.php` | ✅ |
 | Guardado de resultado vía JSON (fetch) | `app/Http/Controllers/Api/GamesController.php` | ✅ |
-| Registro slug → componente React (22 juegos) | `resources/js/Components/games/registry.tsx` | ✅ |
+| Registro slug → componente React (21 juegos) | `resources/js/Components/games/registry.tsx` | ✅ |
 | Toggle de validez de sesión | `app/Http/Controllers/Api/GameSessionsController.php` | ✅ |
 
 ---
@@ -44,7 +44,8 @@ Todos los juegos están implementados como componentes React nativos y registrad
 | `color-discrimination` | `ColorDiscrimination` | visuospatial |
 | `melodic-sequence` | `MelodicSequence` | musicals |
 | `rhythm-memory` | `RhythmMemory` | musicals |
-| `voice-flow` | `VoiceFlow` | VoiceFlow |
+
+> **Nota:** `VoiceFlow` existe como componente en `resources/js/Components/games/VoiceFlow/` pero **no está registrado** en `registry.tsx`. El slug `voice-flow` no está en el mapa de juegos.
 
 ---
 

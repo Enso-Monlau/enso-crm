@@ -132,11 +132,11 @@ Actores: **admin**, **sop**, **teacher**, **student**, **family**.
 → `ARCHITECTURE.md` §5.
 → `docs/ROLES.md` (tabla completa de slugs por rol y mapa de rutas).
 
-**Diagrama necesario ★**: Jerarquía de roles — cascada de resolución en 3 niveles (directa → grupo Enso → grupo AD → fallback student).
+**Diagrama necesario ★**: Jerarquía de roles — cascada de resolución: grupo Enso del sistema → grupo AD → fallback student.
 
 - Cinco roles inmutables: `admin`, `sop`, `teacher`, `student`, `family`.
 - Middleware `role:X` + `slug:X` en cada ruta protegida.
-- `EnsoUser::activeRole()` evalúa los tres niveles de asignación; el primero que aplica gana.
+- `EnsoUser::activeRole()` evalúa dos niveles de asignación; el primero que aplica gana.
 
 #### 5.3 Motor de Juegos y Colecciones Cognitivas
 → `ARCHITECTURE.md` §7 y §8. → `docs/internal/GAME_PLAY_FLOW.md`.
@@ -144,12 +144,12 @@ Actores: **admin**, **sop**, **teacher**, **student**, **family**.
 **Diagrama necesario ★**: Flujo de sesión de juego y alertas — colección → dashboard → Play.tsx → resultado → evaluación risk_rules → alerta.
 
 **Sub-secciones** (contenido ya redactado en el Word, pendiente de numerar explícitamente):
-- **5.3.1** Catálogo de juegos y motores gráficos — 22 juegos en 7 categorías (atención, memoria, planificación, lenguaje, visuoespacial, musical + VoiceFlow). Los motores Phaser/Three.js/Tone.js se usan **dentro** de los componentes React, no como aplicaciones iframe separadas.
-- **5.3.2** Reproductor dual `Play.tsx` — modo React nativo (`registry.tsx`) vs. modo iframe (`postMessage`). Actualmente los 22 juegos usan el modo nativo; el iframe es fallback para futuros juegos externos.
+- **5.3.1** Catálogo de juegos y motores gráficos — 21 juegos en 7 categorías (atención, memoria, planificación, lenguaje, visuoespacial, musical, voz). Los motores Phaser/Three.js/Tone.js se usan **dentro** de los componentes React, no como aplicaciones iframe separadas. Nota: VoiceFlow existe como componente pero no está registrado en `registry.tsx`.
+- **5.3.2** Reproductor dual `Play.tsx` — modo React nativo (`registry.tsx`) vs. modo iframe (`postMessage`). Actualmente los 21 juegos registrados usan el modo nativo; el iframe es fallback para futuros juegos externos.
 - **5.3.3** Colecciones y parámetros de configuración — `min/max_errors`, `min/max_time`, `xp`, `risk_rules` (JSON).
 - **5.3.4** Registro de sesiones y evaluación automática de riesgo — `enso_game_sessions`, `risk_rules` → alertas `low/medium/high`.
 
-> **Corrección factual pendiente en el Word**: VoiceFlow no es un módulo adicional a los 22 — es el juego 22 (7ª categoría). La frase "22 juegos... más un módulo VoiceFlow" implica 23 en total. Corregir a: "22 juegos: 21 en seis dominios cognitivos más VoiceFlow como categoría de reconocimiento de voz".
+> **Corrección factual pendiente en el Word**: El registry contiene 21 juegos registrados. VoiceFlow existe como componente pero no está registrado en `registry.tsx`. Corregir a: "21 juegos registrados en 7 dominios cognitivos (atención, memoria, planificación, lenguaje, visuoespacial, musical, voz)".
 
 #### 5.4 Flujo de Comunicación y Soporte
 → `ARCHITECTURE.md` §11. → `docs/internal/FAMILY_FLOW.md`.
@@ -263,7 +263,7 @@ Los siguientes 6 diagramas son obligatorios para la memoria. Todos los flujos es
 | 1 | **Arquitectura de red e infraestructura** — Nginx → PHP-FPM → PostgreSQL / Reverb / n8n | ★★★ | `ARCHITECTURE.md` §1, §15 |
 | 2 | **Ciclo de vida SPA (Inertia)** — Request → Laravel → Inertia → React (primera carga vs. navegación) | ★★★ | `ARCHITECTURE.md` §2 |
 | 3 | **Flujo de autenticación mixto** — Azure AD (OAuth) vs. login local + activación vía n8n | ★★★ | `ARCHITECTURE.md` §6, §12 |
-| 4 | **Jerarquía de roles (RBAC)** — cascada de resolución: directa → grupo Enso → grupo AD → fallback | ★★★ | `ARCHITECTURE.md` §5 |
+| 4 | **Jerarquía de roles (RBAC)** — cascada de resolución: grupo Enso del sistema → grupo AD → fallback | ★★★ | `ARCHITECTURE.md` §5 |
 | 5 | **Flujo de sesión de juego y alertas** — colección → reproducción (nativo/iframe) → resultado → risk_rules → alerta | ★★★ | `ARCHITECTURE.md` §7–8 |
 | 6 | **Flujo WebSocket del familiar legal** — alumno solicita → familiar aprueba/rechaza → evento Reverb → inbox SOP | ★★★ | `ARCHITECTURE.md` §11 |
 

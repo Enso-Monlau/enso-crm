@@ -93,12 +93,11 @@ Por nivel de dependencia. El nivel 1 son tablas completamente independientes. El
 
 *La pregunta más probable sobre RBAC — es un sistema custom y el tribunal querrá entenderlo.*
 
-`EnsoUser::activeRole()` evalúa tres niveles en orden descendente:
-1. Asignación directa en `enso_roles_assignations` para ese `enso_user_id`
-2. Algún grupo Ensō al que pertenece el usuario tiene un rol asignado colectivamente en `enso_roles_group_assignations`
-3. Algún grupo de Azure AD del usuario está vinculado a un rol en `enso_roles_ad_group_assignations`
+`EnsoUser::activeRole()` evalúa dos niveles en orden descendente:
+1. Si el usuario pertenece a algún grupo Ensō de sistema (`is_system = true`) con rol asignado en `enso_role_group_assignations` — los grupos ordinarios son organizacionales y no otorgan roles.
+2. Si algún grupo de Azure AD del usuario está vinculado a un rol en `enso_role_ad_group_assignations`.
 
-Si ninguno produce resultado, el fallback es `student`. La sincronización con Azure AD ocurre en cada login OAuth — el sistema actualiza los grupos AD del usuario y recalcula su membresía en grupos Ensō.
+Si ninguno produce resultado, el fallback es `student` (recuperado de `enso_roles` por nombre). La sincronización con Azure AD ocurre en cada login OAuth — `AzureGroupService` actualiza los grupos AD del usuario en la tabla pivot.
 
 ---
 
@@ -170,7 +169,7 @@ Cada evento se emite a un canal privado específico. `SupportRequestUpdated` emi
 
 *Pregunta de seguridad sobre el endpoint de guardado.*
 
-El endpoint `POST /student/game/{collectionGameId}/result` está protegido por autenticación. El `collection_game_id` se valida contra las colecciones asignadas al alumno autenticado — no puede enviar resultados para juegos que no tiene asignados. El `student_id` se toma de `Auth::id()`, no del payload.
+El endpoint `POST /student/game/{collectionGameId}/result` está protegido por autenticación. `EnsoCollectionGame::findOrFail($collectionGameId)` verifica que el juego existe — las rutas del dashboard del alumno solo exponen collection_game_ids de sus propias colecciones. El `student_id` se toma de `Auth::id()`, no del payload. Inmediatamente tras guardar la sesión, `RiskCalculatorService::compute()` actualiza el nivel de riesgo del alumno de forma síncrona.
 
 ---
 
@@ -331,6 +330,190 @@ Los juegos son actividades asignadas por el equipo profesional del centro — el
 *Pregunta sobre el impacto real.*
 
 El sistema ha sido validado con el equipo SOP de Monlau usando la estructura real de la base de datos del centro. El despliegue en producción definitivo está pendiente de la validación pedagógica final con el equipo y del proceso de revisión institucional previo a usar datos reales de alumnos.
+
+---
+
+---
+
+## 9. TÉCNICAS
+
+---
+
+**¿Qué ocurre a nivel HTTP en una navegación Inertia?**
+
+*Quieren saber si entendéis el protocolo, no solo la abstracción.*
+
+Inertia intercepta el click antes de que el navegador haga la navegación. Emite un `XMLHttpRequest` con la cabecera `X-Inertia: true`. Laravel detecta esa cabecera en el middleware `HandleInertiaRequests` y en vez de devolver HTML completo responde con un JSON `{component, props, url, version}`. React recibe ese JSON y sustituye el componente actual sin recargar la página — sin perder el estado global de la aplicación.
+
+---
+
+**¿Cómo se compilan las variables `VITE_` y qué pasa si cambiáis el `.env` sin recompilar?**
+
+*Relevante porque el WebSocket usa `VITE_REVERB_HOST` — un error aquí explica muchos bugs de entorno.*
+
+Vite hace un reemplazo literal de `import.meta.env.VITE_*` en tiempo de compilación. Los valores quedan grabados en el bundle JavaScript resultante — no se leen en runtime. Si cambiáis `.env` sin ejecutar `npm run dev` (o `npm run build`), el bundle antiguo sigue usando los valores anteriores. Es por eso que en un nuevo entorno el primer paso obligatorio es recompilar.
+
+---
+
+**¿Cómo funciona `SoftDeletes` a nivel SQL?**
+
+*Pregunta técnica de ORM — buscan profundidad real.*
+
+Eloquent registra un global scope en el modelo que añade `AND deleted_at IS NULL` a todas las queries automáticamente. Esto incluye relaciones cargadas con `with()`. Para incluir registros eliminados se usa `withTrashed()`, para solo los eliminados `onlyTrashed()`. Las foreign keys siguen existiendo en base de datos — ningún registro se huerfana. La restauración es un `UPDATE` de `deleted_at` a `NULL`.
+
+---
+
+**¿Qué devuelve el servidor cuando `CheckEnsoRole` rechaza la petición?**
+
+*Seguridad a nivel middleware — diferente en Inertia que en una API REST tradicional.*
+
+El middleware llama a `abort(403)`. En una petición Inertia, el middleware `HandleInertiaRequests` detecta el código 403 y Inertia en el cliente redirige a la página de error configurada. En una petición API pura (sin cabecera `X-Inertia`), Laravel devuelve un JSON `{"message": "Forbidden"}` con HTTP 403.
+
+---
+
+**¿Cómo garantizáis que los props de Inertia no filtran datos sensibles del modelo?**
+
+*Sobre el riesgo de serialización automática.*
+
+Nunca pasamos el modelo completo — siempre construimos un array explícito con solo los campos necesarios en el controlador. El método `Inertia::render('Componente', ['prop' => valor])` solo expone lo que se pone ahí. El middleware `HandleInertiaRequests` comparte datos globales (nombre, rol, slugs) también definidos explícitamente — no hay serialización automática de modelos Eloquent.
+
+---
+
+**¿Cómo sincroniza `AzureGroupService` los grupos AD sin perder asignaciones manuales?**
+
+*Detalle de implementación del RBAC.*
+
+Usa `syncWithoutDetaching()` en la relación BelongsToMany entre `EnsoUser` y `AdGroup`. Este método añade los grupos nuevos y elimina los que ya no vienen de Azure AD, pero no toca ninguna otra relación (asignaciones directas, membresías en grupos Ensō). La sincronización ocurre en cada login OAuth via `MicrosoftAuthController@callback`.
+
+---
+
+**¿Cómo calcula `RiskCalculatorService` el nivel de riesgo del alumno?**
+
+*Quieren entender el algoritmo concreto, no solo "evalúa las reglas".*
+
+`compute(studentId)` recoge las últimas sesiones válidas del alumno del último mes. Para cada sesión evalúa las `risk_rules` de la colección en orden `alto → medio → bajo` y asigna un peso numérico (alto=3, medio=2, bajo=1). Calcula la media de todos los pesos y la mapea de vuelta a un nivel: el resultado se persiste en `enso_student_metrics` via `upsert()` — un solo SQL que crea o actualiza.
+
+---
+
+## 10. DE DECISIÓN
+
+---
+
+**¿Por qué usáis conexión directa a la BD de Monlau y no una API?**
+
+*Quieren saber si fue una decisión deliberada o una chapuza.*
+
+Deliberada. Monlau no tiene una API pública sobre su base de datos — construir y mantener una requeriría implicar al departamento de TIC del centro durante el desarrollo. La conexión directa en solo lectura (nunca INSERT ni UPDATE en tablas sin prefijo `enso_`) nos daba acceso inmediato a datos reales. El riesgo —acoplamiento al esquema legacy— está documentado y acotado: si el esquema cambia, solo afecta a las queries de lectura de Ensō, no a sus datos propios.
+
+---
+
+**¿Por qué `database` como driver de colas en vez de Redis?**
+
+*Trade-off clásico simplidad vs rendimiento.*
+
+PostgreSQL ya estaba en el stack. Redis añadiría un séptimo contenedor, configuración adicional y un punto más de fallo. Para el volumen actual — pocos jobs de análisis por día — el driver de base de datos es más que suficiente. Si el sistema escala a miles de sesiones simultáneas, migrar a Redis solo requiere cambiar `QUEUE_CONNECTION` en `.env` — la lógica de los jobs es indiferente al driver.
+
+---
+
+**¿Por qué n8n para los emails de activación en vez de usar Laravel Mail?**
+
+*Buscan que entiendáis las implicaciones de seguridad.*
+
+Dos razones: seguridad y mantenibilidad. Primero, las credenciales SMTP nunca tocan el `.env` de Laravel — si hay una vulnerabilidad de exposición de variables de entorno, las credenciales de correo no se ven comprometidas. Segundo, el equipo de TIC del centro puede cambiar plantillas de email o credenciales SMTP en n8n sin tocar código ni hacer deploy — es operacional, no técnico.
+
+---
+
+**¿Por qué Python para Ensō-Insight en vez de PHP?**
+
+*El único microservicio — necesitan justificación.*
+
+PHP no tiene equivalentes maduros de Pandas, NumPy y Scikit-learn. El cálculo de métricas cognitivas — fatiga, variabilidad, span de memoria — requiere operaciones estadísticas sobre arrays de ensayos que en Python son triviales y bien testeadas. La separación como microservicio también permite evolucionar el análisis (añadir modelos ML más complejos) sin modificar Laravel.
+
+---
+
+**¿Por qué React 19 + Inertia en vez de Livewire para el frontend reactivo?**
+
+*Comparación con la alternativa más natural en Laravel.*
+
+Livewire acopla la reactividad al servidor: cada interacción dispara un request. Los juegos cognitivos tienen estado local complejo — timers, animaciones, feedback inmediato — que requiere control total en el cliente. Con React, ese estado vive en el componente sin roundtrips al servidor. Inertia nos da lo mejor de ambos mundos: autenticación y autorización de Laravel con la capacidad de React para estado local complejo.
+
+---
+
+**¿Por qué el chat requiere aprobación del familiar pero los juegos no?**
+
+*Buscan que justifiquéis el diseño desde la lógica pedagógica y legal, no solo técnica.*
+
+Los juegos son actividades asignadas por el profesional del centro — el SOP o el docente los configuran explícitamente. La autorización ya está en la asignación. El chat, en cambio, es comunicación directa entre un menor y un orientador fuera del contexto de aula — algo que requiere que el responsable legal esté informado. Es un requisito pedagógico del equipo SOP de Monlau, no solo una decisión técnica nuestra.
+
+---
+
+## 11. DE FLUJOS
+
+---
+
+**Traza el flujo completo desde que el alumno pulsa "Enviar" en el chat hasta que el SOP ve el mensaje.**
+
+*La pregunta más representativa de los WebSockets — deben conocer cada paso.*
+
+1. React llama `router.post('/student/chat/{requestId}/message', {content})` via Inertia.
+2. `ChatController@store` valida, crea `EnsoChatMessage` en base de datos, dispara el evento `ChatMessageSent`.
+3. `ChatMessageSent` implementa `ShouldBroadcast`. Reverb lo emite al canal `chat.{supportRequestId}`.
+4. Tanto el SOP como el alumno tienen Laravel Echo suscrito a ese canal privado.
+5. El listener en React recibe el evento y añade el mensaje al estado local — sin recargar la página.
+
+---
+
+**Traza el flujo completo de un login OAuth con Microsoft desde el click hasta el dashboard.**
+
+*Quieren verificar que entendéis el ciclo completo de autenticación.*
+
+1. Usuario hace click en "Entrar con Microsoft" → `GET /auth/microsoft` → `MicrosoftAuthController@redirect` genera el URL de autorización de Azure con el `client_id` y `tenant_id` del `.env`.
+2. Usuario se autentica en Microsoft → redirige a `/auth/microsoft/callback` con un `code`.
+3. `MicrosoftAuthController@callback` intercambia el código por un access token via Microsoft OAuth2.
+4. Llama a Microsoft Graph (`/me` y `/me/memberOf`) para obtener perfil y grupos AD.
+5. `AzureGroupService` sincroniza los grupos AD del usuario en la tabla pivot usando `syncWithoutDetaching()`.
+6. `EnsoUser` se encuentra por `external_user_id` o se crea si es el primer login.
+7. La sesión de Laravel se crea. `activeRole()` determina el rol. `dashboardPath()` devuelve la ruta correspondiente. Redirect al dashboard.
+
+---
+
+**Traza el flujo desde que el alumno completa un juego hasta que el SOP ve el riesgo actualizado.**
+
+*Integra React, Laravel, RiskCalculatorService, Queue y Insight — el flujo más completo del sistema.*
+
+1. El componente React del juego llama `onGameComplete({numErrors, duration, detail})`.
+2. `Play.tsx` invoca el callback `onResult(collectionGameId, result)` del padre.
+3. El padre llama `router.post('/student/game/{collectionGameId}/result', data)`.
+4. `GamesController@result` (Student) llama al padre `ApiGamesController@result`: valida datos, crea `EnsoGameSession` con `student_id = Auth::id()`, despacha `AnalyzeGameSession::dispatch($session->id)` y llama `RiskCalculatorService::compute(Auth::id())` de forma síncrona.
+5. `compute()` recoge las sesiones válidas del último mes, evalúa las `risk_rules` de cada colección, pondera los niveles y persiste el resultado en `enso_student_metrics` via `upsert()`.
+6. En paralelo, el worker del contenedor `queue` procesa `AnalyzeGameSession`: llama `InsightService::analyze($sessionId)` → HTTP POST al `insight-service` Python → recibe métricas y texto → persiste en `enso_game_metrics` y `enso_insights`.
+7. La próxima vez que el SOP abre la ficha del alumno, `LoadsStudentReport` carga los datos actualizados incluyendo el nuevo `risk_level` de `enso_student_metrics`.
+
+---
+
+**Traza el flujo de activación de un usuario local (familiar externo).**
+
+*Detalle de seguridad — token, TTL, canal n8n.*
+
+1. Admin crea el usuario familiar desde el panel → `ActivationService` genera `Str::random(64)`, lo almacena hasheado en `enso_users.activation_token` con `activation_expires_at = now() + 48h`.
+2. Laravel hace `POST http://n8n:5678/webhook/send-activation-email` con `{email, name, activation_url}`.
+3. n8n recibe el webhook y envía el email de activación via SMTP (credenciales solo en n8n).
+4. El familiar hace click en el enlace → `GET /activate/{token}` → `ActivationController@show` busca el usuario por token, verifica que no ha expirado y que está bajo el middleware `guest`.
+5. El familiar introduce su contraseña → `POST /activate/{token}` → contraseña hasheada guardada, `activation_token` y `activation_expires_at` se eliminan de la fila (single-use).
+6. El familiar es redirigido al login con acceso activo.
+
+---
+
+**Traza el flujo de una solicitud de apoyo desde el alumno hasta que el chat se abre.**
+
+*Flujo multi-actor — alumno, familiar y SOP en secuencia.*
+
+1. Alumno en "Mi Espacio" hace click en "Solicitar apoyo" → `POST /student/support-request`.
+2. `SupportRequestController@store` crea `EnsoSupportRequest` con `status = pending`.
+3. Si el alumno es menor (`isMinor() === true`), el SOP ve la solicitud en su inbox (`private-sop.inbox`) pero el chat no está activo — necesita aprobación del familiar.
+4. El evento `SupportRequestUpdated` se emite a `notifications.user.{familyId}`. El familiar ve la notificación en su dashboard.
+5. Familiar aprueba: `PATCH /family/support-request/{id}/approve` → status cambia a `approved` → `SupportRequestUpdated` se emite de nuevo.
+6. El SOP ve el estado actualizado en su inbox via WebSocket. Puede abrir el chat — el canal `chat.{supportRequestId}` ya autoriza al SOP y al alumno a suscribirse.
 
 ---
 

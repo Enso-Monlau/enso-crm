@@ -122,17 +122,16 @@ Los slugs **sí son modificables** por el Admin: se pueden añadir o quitar slug
 
 ### 5.3 Asignación de roles
 
-Un rol puede asignarse en **tres niveles**, evaluados en orden de prioridad (el primero que aplica gana):
+Un rol se asigna en **dos niveles**, evaluados en orden de prioridad (el primero que aplica gana):
 
 | Prioridad | Nivel | Entidad receptora | Tabla |
 | --- | --- | --- | --- |
-| 1 (mayor) | Directa | Usuario individual (`enso_users`) | `enso_roles_assignations` |
-| 2 | Via grupo Enso | Grupo Enso (`enso_groups`) | `enso_roles_group_assignations` ❌ falta |
-| 3 (menor) | Via grupo AD | Grupo de AD (`ad_groups`) | `enso_roles_ad_group_assignations` ❌ falta |
+| 1 (mayor) | Via grupo Enso del sistema | Grupo Enso (`enso_groups`, `is_system = true`) | `enso_roles_group_assignations` |
+| 2 (menor) | Via grupo AD | Grupo de AD (`ad_groups`) | `enso_roles_ad_group_assignations` |
 
-La resolución se ejecuta en `EnsoUser::activeRole()` al hacer login. Actualmente solo opera el nivel 1.
+Si ningún nivel aplica → **fallback**: rol `student` por defecto.
 
-> **Nota de esquema:** Los niveles 2 y 3 requieren tablas que aún no existen. Ver `DB_GAPS.md` gap #1.
+La resolución se ejecuta en `EnsoUser::activeRole()` al hacer login.
 
 ---
 
@@ -140,7 +139,7 @@ La resolución se ejecuta en `EnsoUser::activeRole()` al hacer login. Actualment
 
 ### 6.1 Juegos implementados (`enso_games` + `registry.tsx`)
 
-Hay **22 juegos cognitivos** implementados como componentes React nativos, organizados por dominio. Cada uno está registrado en `registry.tsx` con su slug:
+Hay **21 juegos cognitivos** registrados en `registry.tsx` como componentes React nativos, organizados por dominio:
 
 | Dominio | Juegos (componente) |
 | --- | --- |
@@ -150,7 +149,7 @@ Hay **22 juegos cognitivos** implementados como componentes React nativos, organ
 | Lenguaje | Known Words (`KnownWords`), Decisión Léxica (`LexicalDecision`), Words Box (`WordsBox`), Conciencia Fonológica (`PhonologicAwerness`) |
 | Visuoespacial | Ubongo (`Ubongo`), Figuras Superpuestas (`OverlappedFigures`), Búsqueda Visual (`VisualSearch`), Discriminación Cromática (`ColorDiscrimination`) |
 | Musical | Secuencia Melódica (`MelodicSequence`), Memoria Rítmica (`RhythmMemory`) |
-| Voz | VoiceFlow — reconocimiento de voz multilingüe ES/CA/EN (`VoiceFlow`) |
+| Voz | VoiceFlow — reconocimiento de voz multilingüe ES/CA/EN (`VoiceFlow`) *(componente implementado, pendiente de registrar en `registry.tsx`)* |
 
 ### 6.2 Colecciones (`enso_collections`)
 

@@ -14,23 +14,21 @@ Los roles son **fijos e inmutables** (no se pueden crear ni eliminar desde la UI
 | `sop` | `/sop/dashboard` | Equipo de orientación psicopedagógica |
 | `teacher` | `/teacher/dashboard` | Tutor docente / profesor |
 | `student` | `/student/dashboard` | Alumno |
-| `tutor` | `/family/dashboard` | Tutor legal (familiar) |
+| `family` | `/family/dashboard` | Familiar legal (padre/madre/guardián) |
 
 ---
 
 ## Resolución del rol activo
 
-`EnsoUser::activeRole()` resuelve el rol del usuario con 3 niveles de prioridad:
+`EnsoUser::activeRole()` resuelve el rol del usuario con 2 niveles de prioridad:
 
 ```
-1. Asignación directa      enso_roles_assignations     (usuario ← rol)
-2. Vía grupo Enso          enso_roles_group_assignations (grupo Enso ← rol)
-3. Vía grupo AD            enso_roles_ad_group_assignations (grupo AD ← rol)
+1. Vía grupo Enso del sistema   enso_roles_group_assignations (grupo Enso con is_system=true ← rol)
+2. Vía grupo AD                 enso_roles_ad_group_assignations (grupo AD ← rol)
+Fallback: rol 'student' por defecto si ningún nivel aplica
 ```
 
-Si un usuario tiene asignaciones en varios niveles, prevalece la de mayor prioridad (1 > 2 > 3).
-
-Si el usuario no tiene ningún rol resuelto → acceso denegado (redirect a login).
+Si un usuario tiene asignaciones en varios niveles, prevalece la de mayor prioridad (1 > 2).
 
 ---
 
@@ -40,13 +38,13 @@ Los slugs son capacidades granulares que se asignan a roles. Un rol puede tener 
 
 ### Mapa de slugs por rol por defecto
 
-| Slug | admin | sop | teacher | student | tutor |
+| Slug | admin | sop | teacher | student | family |
 |---|---|---|---|---|---|
 | `dashboard.admin` | ✅ | | | | |
 | `dashboard.sop` | | ✅ | | | |
 | `dashboard.teacher` | | | ✅ | | |
 | `dashboard.student` | | | | ✅ | |
-| `dashboard.tutor` | | | | | ✅ |
+| `dashboard.family` | | | | | ✅ |
 | `users.manage` | ✅ | | | | |
 | `roles.manage` | ✅ | | | | |
 | `students.view` | | ✅ | ✅ | | |

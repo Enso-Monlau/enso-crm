@@ -14,7 +14,7 @@ Las rutas API `/api/*` sí devuelven JSON puro (para AsyncSelect, SlideOvers, et
 - `auth.user` — usuario autenticado con rol activo
 - `upcomingNotifications` — próximas citas del usuario
 - `actionNotifications` — notificaciones de acción pendientes (server-side)
-- `tutorStudents`, `tutorSelectedStudentId` — solo para tutores
+- `familyStudents`, `familySelectedStudentId` — solo para familiares legales (rol `family`)
 
 ---
 
@@ -189,15 +189,15 @@ Las rutas API `/api/*` sí devuelven JSON puro (para AsyncSelect, SlideOvers, et
 
 ---
 
-## Tutor — prefijo `/family`, middleware `role:tutor`
+## Family — prefijo `/family`, middleware `role:family`
 
 | Método | Ruta | Controlador |
 |---|---|---|
-| GET | `/family/dashboard` | `TutorDashboardController::index` |
-| POST | `/family/chat-requests` | `SupportRequestController::store` — tutor inicia chat |
+| GET | `/family/dashboard` | `Family\DashboardController::index` |
+| POST | `/family/chat-requests` | `Family\SupportRequestController::store` — familiar inicia chat |
 | POST | `/family/chat-requests/{id}/approve` | `::approve` |
 | POST | `/family/chat-requests/{id}/reject` | `::reject` |
-| POST | `/family/sessions` | `SessionController::store` — tutor solicita cita |
+| POST | `/family/sessions` | `Family\SessionController::store` — familiar solicita cita |
 | POST | `/family/sessions/{id}/approve` | `::approve` |
 | POST | `/family/sessions/{id}/reject` | `::reject` |
 

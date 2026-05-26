@@ -24,7 +24,7 @@
 
 > Sin video. Presentación oral.
 
-"ENSO es la plataforma de seguimiento cognitivo del centro. Hoy os voy a mostrar cómo funciona desde vuestra perspectiva como SOP, y también os voy a explicar qué ven el resto de actores: alumnos, tutores, profesores y administración. Todo está conectado."
+"ENSO es la plataforma de seguimiento cognitivo del centro. Hoy os voy a mostrar cómo funciona desde vuestra perspectiva como SOP, y también os voy a explicar qué ven el resto de actores: alumnos, familiares, profesores y administración. Todo está conectado."
 
 **Mensaje clave:** el SOP es el eje central del sistema.
 
@@ -137,23 +137,23 @@
 
 ---
 
-## Bloque 3 — El tutor: la familia en el circuito
+## Bloque 3 — El familiar: la familia en el circuito
 
-"Hay un actor que muchas veces no se ve pero que es fundamental: el tutor legal del alumno. Cuando vosotros queréis iniciar una comunicación con un alumno, el sistema notifica al tutor para que lo apruebe."
+"Hay un actor que muchas veces no se ve pero que es fundamental: el familiar legal del alumno. Cuando vosotros queréis iniciar una comunicación con un alumno, el sistema notifica al familiar para que lo apruebe."
 
-### VIDEO 7 — Tutor aprueba solicitud
+### VIDEO 7 — Familiar aprueba solicitud
 
-**Login:** `tutor@enso.local`
+**Login:** `family@enso.local`
 
 **Grabar:**
-1. Login → dashboard del tutor
+1. Login → dashboard del familiar
 2. Ver la solicitud pendiente de aprobación
 3. Aprobarla
 4. (Volver al panel SOP y ver que el chat ya está activo)
 
 **Duración aprox.:** 0:45
 
-"El tutor también puede ver la actividad general de su hijo y las citas programadas. Es solo visibilidad — no interviene en los juegos ni en el seguimiento cognitivo."
+"El familiar también puede ver la actividad general de su hijo y las citas programadas. Es solo visibilidad — no interviene en los juegos ni en el seguimiento cognitivo."
 
 ---
 
@@ -200,7 +200,7 @@
 
 > Sin video. Presentación oral.
 
-"En resumen: el alumno juega y pide ayuda. Vosotros analizáis, asignáis y comunicáis. El tutor da el visto bueno. El profesor tiene visibilidad. Y admin mantiene todo en orden. ENSO no reemplaza vuestro criterio clínico — lo complementa con datos."
+"En resumen: el alumno juega y pide ayuda. Vosotros analizáis, asignáis y comunicáis. El familiar da el visto bueno. El profesor tiene visibilidad. Y admin mantiene todo en orden. ENSO no reemplaza vuestro criterio clínico — lo complementa con datos."
 
 ---
 
@@ -214,7 +214,7 @@
 | 4 | Colecciones: asignar ejercicios | sop | 1:30 |
 | 5 | Chat SOP ↔ alumno | sop | 1:00 |
 | 6 | Calendario y citas | sop | 0:45 |
-| 7 | Tutor aprueba solicitud | tutor | 0:45 |
+| 7 | Familiar aprueba solicitud | family | 0:45 |
 | 8 | Panel de profesor | teacher | 0:45 |
 | 9 | Panel de admin | admin | 1:00 |
 

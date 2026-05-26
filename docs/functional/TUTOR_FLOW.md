@@ -4,7 +4,7 @@
 
 ## Contexto
 
-El tutor legal es el responsable legal de uno o varios alumnos (relación via `enso_tutor_student`). Accede al sistema en `/family/dashboard` con rol `tutor`.
+El familiar legal es el responsable legal de uno o varios alumnos (relación via `enso_family_student`). Accede al sistema en `/family/dashboard` con rol `family`.
 
 ---
 
@@ -15,11 +15,11 @@ El tutor legal es el responsable legal de uno o varios alumnos (relación via `e
 **`enso_appointments`** — añadidos:
 - `student_id` (FK nullable → `enso_users`) — alumno al que va dirigida la sesión
 - `sop_id` (FK nullable → `enso_users`) — SOP que la solicitó
-- `status` (`pending_tutor` | `approved` | `rejected`, default `approved`)
+- `status` (`pending_family` | `approved` | `rejected`, default `approved`)
 
 > Las citas sin alumno (internas del equipo SOP) se crean con `status = 'approved'` directamente.
-> Las citas con un alumno **que tiene tutor asignado** se crean con `status = 'pending_tutor'`.
-> Las citas con un alumno **sin tutor** se crean con `status = 'approved'` directamente (no hay tutor que las apruebe).
+> Las citas con un alumno **que tiene familiar asignado** se crean con `status = 'pending_family'`.
+> Las citas con un alumno **sin familiar** se crean con `status = 'approved'` directamente (no hay familiar que las apruebe).
 
 ### Tablas nuevas
 
@@ -30,7 +30,7 @@ El tutor legal es el responsable legal de uno o varios alumnos (relación via `e
 | `student_id` | FK `enso_users` | Alumno que solicita o recibe la solicitud |
 | `sop_id` | FK nullable `enso_users` | SOP asignado (se asigna al acceder al chat) |
 | `requested_by` | `student` \| `sop` | Quién inició la solicitud |
-| `status` | `pending_tutor` \| `approved` \| `rejected` \| `closed` | Estado del flujo |
+| `status` | `pending_family` \| `approved` \| `rejected` \| `closed` | Estado del flujo |
 | `created_at`, `updated_at` | timestamps | |
 
 **`enso_chat_messages`**
@@ -45,42 +45,42 @@ El tutor legal es el responsable legal de uno o varios alumnos (relación via `e
 
 ---
 
-## Requisito previo: el alumno debe tener tutor
+## Requisito previo: el alumno debe tener familiar
 
-Un alumno **sin tutor legal asignado** no puede usar el flujo de chat ni el flujo de aprobación de citas:
+Un alumno **sin familiar legal asignado** no puede usar el flujo de chat ni el flujo de aprobación de citas:
 
-- **MySpace**: si el alumno no tiene tutor, se muestra `NoTutorScreen` en lugar del botón de solicitud de ayuda. No puede crear `EnsoSupportRequest`.
-- **Backend**: `Student\SupportRequestController@store` valida con `abort_unless($student->tutors()->exists(), 422)`.
-- **Citas**: si el SOP añade a un alumno sin tutor como asistente, la cita se crea con `status = 'approved'` directamente (no entra en el flujo `pending_tutor`).
+- **MySpace**: si el alumno no tiene familiar, se muestra `NoFamilyScreen` en lugar del botón de solicitud de ayuda. No puede crear `EnsoSupportRequest`.
+- **Backend**: `Student\SupportRequestController@store` valida con `abort_unless($student->guardians()->exists(), 422)`.
+- **Citas**: si el SOP añade a un alumno sin familiar como asistente, la cita se crea con `status = 'approved'` directamente (no entra en el flujo `pending_family`).
 
 ---
 
 ## Flujo: Chat alumno ↔ SOP
 
 ```
-[Requisito] El alumno debe tener tutor legal asignado
+[Requisito] El alumno debe tener familiar legal asignado
 
 Alumno (MySpace) → POST /student/support-request
-    → crea EnsoSupportRequest { status: pending_tutor, requested_by: student }
+    → crea EnsoSupportRequest { status: pending_family, requested_by: student }
     → broadcast(SupportRequestUpdated) → sop.inbox
     ← SOP ve la nueva conversación en tiempo real sin recargar
 
-Tutor (Dashboard) ve la solicitud → POST /family/chat-requests/{id}/approve
+Familiar (Dashboard) ve la solicitud → POST /family/chat-requests/{id}/approve
     → status → approved
     → broadcast(SupportRequestUpdated) → sop.inbox + notifications.user.{student_id}
-    ← SOP ve la conversación activa; campana: "Chat aprobado por tutor" (verde)
+    ← SOP ve la conversación activa; campana: "Chat aprobado por familiar" (verde)
 
-Tutor rechaza → POST /family/chat-requests/{id}/reject
+Familiar rechaza → POST /family/chat-requests/{id}/reject
     → status → rejected
     → broadcast(SupportRequestUpdated) → sop.inbox + notifications.user.{student_id}
-    ← SOP campana: "Chat rechazado por el tutor" (amarillo)
+    ← SOP campana: "Chat rechazado por el familiar" (amarillo)
     ← Lista de conversaciones del SOP se actualiza sin recargar
 
 Chat activo (status = approved):
   - Alumno envía: POST /student/support-request/{id}/messages
       → broadcast(ChatMessageSent) → chat.{id}          (mensaje en tiempo real)
-      → broadcast(StudentSentMessage) → notifications.user.{tutor_id}
-      ← Tutor recibe notificación: "{nombre} ha enviado un mensaje" (amarillo)
+      → broadcast(StudentSentMessage) → notifications.user.{family_id}
+      ← Familiar recibe notificación: "{nombre} ha enviado un mensaje" (amarillo)
   - SOP envía: POST /sop/chat/{id}/messages
       → broadcast(ChatMessageSent) → chat.{id}
 
@@ -96,23 +96,23 @@ Cierre de conversación:
 
 ```
 SOP (Calendario) → crea cita con alumno como asistente
-    → CalendarController detecta al alumno y comprueba si tiene tutor
-    → Si tiene tutor:  EnsoAppointment { status: pending_tutor, student_id, sop_id }
-    → Si no tiene tutor: EnsoAppointment { status: approved, student_id, sop_id }
+    → CalendarController detecta al alumno y comprueba si tiene familiar
+    → Si tiene familiar:  EnsoAppointment { status: pending_family, student_id, sop_id }
+    → Si no tiene familiar: EnsoAppointment { status: approved, student_id, sop_id }
 
-Tutor (Dashboard) ve la sesión → POST /family/sessions/{id}/approve
+Familiar (Dashboard) ve la sesión → POST /family/sessions/{id}/approve
     → status → approved
     → broadcast(AppointmentUpdated) → notifications.user.{sop_id}
-    ← SOP campana: "Sesión aprobada por el tutor" (verde)
+    ← SOP campana: "Sesión aprobada por el familiar" (verde)
     ← Calendario recarga datos automáticamente (sin recargar página)
 
-Tutor rechaza → POST /family/sessions/{id}/reject
+Familiar rechaza → POST /family/sessions/{id}/reject
     → status → rejected
     → broadcast(AppointmentUpdated) → notifications.user.{sop_id}
-    ← SOP campana: "Sesión rechazada por el tutor" (rojo)
+    ← SOP campana: "Sesión rechazada por el familiar" (rojo)
     ← Calendario recarga datos automáticamente
     ← Badge amarillo con TriangleAlert en el día del calendario
-    ← Slide-over: banner amarillo "Rechazada por el tutor de: {nombre}", campos deshabilitados
+    ← Slide-over: banner amarillo "Rechazada por el familiar de: {nombre}", campos deshabilitados
 ```
 
 ---
@@ -132,21 +132,21 @@ Tutor rechaza → POST /family/sessions/{id}/reject
 | Evento | Canal(es) | Emisor | Payload |
 |---|---|---|---|
 | `ChatMessageSent` | `chat.{id}` | Alumno o SOP | Datos del mensaje (id, contenido, hora) |
-| `StudentSentMessage` | `notifications.user.{tutor_id}` | `Student\SupportRequestController` | `{ studentName }` |
-| `SupportRequestUpdated` | `sop.inbox` + `notifications.user.{student_id}` | Controllers de SupportRequest | `{ conversation: {...}, tutorName }` |
-| `AppointmentUpdated` | `notifications.user.{sop_id}` | `Tutor\SessionController` | `{ id, title, status, tutorName, dateLabel }` |
+| `StudentSentMessage` | `notifications.user.{family_id}` | `Student\SupportRequestController` | `{ studentName }` |
+| `SupportRequestUpdated` | `sop.inbox` + `notifications.user.{student_id}` | Controllers de SupportRequest | `{ conversation: {...}, familyName }` |
+| `AppointmentUpdated` | `notifications.user.{sop_id}` | `Family\SessionController` | `{ id, title, status, familyName, dateLabel }` |
 
 ### Qué recibe cada rol en tiempo real
 
 **SOP** (escucha `sop.inbox` + `notifications.user.{sopId}`):
 - Nueva conversación creada por alumno → aparece en el inbox del chat
 - Conversación aprobada/rechazada/cerrada → se actualiza el inbox y el panel activo
-- Chat rechazado por tutor → campana amarilla
-- Chat aprobado por tutor → campana verde
-- Sesión aprobada por tutor → campana verde + calendario recarga
-- Sesión rechazada por tutor → campana roja + calendario recarga + badge warning
+- Chat rechazado por familiar → campana amarilla
+- Chat aprobado por familiar → campana verde
+- Sesión aprobada por familiar → campana verde + calendario recarga
+- Sesión rechazada por familiar → campana roja + calendario recarga + badge warning
 
-**Tutor** (escucha `notifications.user.{tutorId}`):
+**Familiar** (escucha `notifications.user.{familyId}`):
 - `StudentSentMessage` → campana amarilla: "{nombre alumno} ha enviado un mensaje"
 - `AppointmentUpdated` → campana verde/roja según estado de la cita
 
@@ -169,14 +169,14 @@ Esto significa que si el alumno cierra el chat mientras el SOP lo tiene abierto,
 
 ## Rutas
 
-### Family (Tutor)
+### Family (Familiar)
 | Método | URL | Controlador | Descripción |
 |---|---|---|---|
-| GET | `/family/dashboard` | `Tutor\DashboardController@index` | Dashboard con selector de alumno |
-| POST | `/family/chat-requests/{id}/approve` | `Tutor\SupportRequestController@approve` | Aprobar chat → emite `SupportRequestUpdated` |
-| POST | `/family/chat-requests/{id}/reject` | `Tutor\SupportRequestController@reject` | Rechazar chat → emite `SupportRequestUpdated` |
-| POST | `/family/sessions/{id}/approve` | `Tutor\SessionController@approve` | Aprobar sesión → emite `AppointmentUpdated` |
-| POST | `/family/sessions/{id}/reject` | `Tutor\SessionController@reject` | Rechazar sesión → emite `AppointmentUpdated` |
+| GET | `/family/dashboard` | `Family\DashboardController@index` | Dashboard con selector de alumno |
+| POST | `/family/chat-requests/{id}/approve` | `Family\SupportRequestController@approve` | Aprobar chat → emite `SupportRequestUpdated` |
+| POST | `/family/chat-requests/{id}/reject` | `Family\SupportRequestController@reject` | Rechazar chat → emite `SupportRequestUpdated` |
+| POST | `/family/sessions/{id}/approve` | `Family\SessionController@approve` | Aprobar sesión → emite `AppointmentUpdated` |
+| POST | `/family/sessions/{id}/reject` | `Family\SessionController@reject` | Rechazar sesión → emite `AppointmentUpdated` |
 
 ### Student
 | Método | URL | Controlador | Descripción |
@@ -195,7 +195,7 @@ Esto significa que si el alumno cierra el chat mientras el SOP lo tiene abierto,
 
 ---
 
-## Dashboard del Tutor (`/family/dashboard`)
+## Dashboard del Familiar (`/family/dashboard`)
 
 **Datos que recibe:**
 - `students[]` — todos los alumnos a cargo
@@ -203,11 +203,11 @@ Esto significa que si el alumno cierra el chat mientras el SOP lo tiene abierto,
 - `mood` — estado de ánimo del día (`bad | regular | good | great | null`)
 - `riskLevel` — nivel de riesgo (`low | medium | high | null`)
 - `gameSessions[]` — últimas 5 partidas (nombre, fecha, validez)
-- `chatRequests[]` — solicitudes de chat `pending_tutor`
-- `sessionRequests[]` — sesiones `pending_tutor` en el calendario
+- `chatRequests[]` — solicitudes de chat `pending_family`
+- `sessionRequests[]` — sesiones `pending_family` en el calendario
 
 **Comportamiento:**
-- Si el tutor tiene >1 alumno, aparece un selector en la parte superior
+- Si el familiar tiene >1 alumno, aparece un selector en la parte superior
 - El cambio de alumno recarga la página con `?student={id}`
 - Las aprobaciones/rechazos hacen `POST` y refrescan la página
 - Polling cada 5 s para recargar `chatRequests` y `sessionRequests`
@@ -216,27 +216,27 @@ Esto significa que si el alumno cierra el chat mientras el SOP lo tiene abierto,
 
 ## Calendario SOP — Display de sesiones rechazadas
 
-Cuando un tutor rechaza una sesión (`EnsoAppointment.status = 'rejected'`):
+Cuando un familiar rechaza una sesión (`EnsoAppointment.status = 'rejected'`):
 
 - El calendario recibe `AppointmentUpdated` por WebSocket y llama a `router.reload({ only: ['days'] })` → los datos se actualizan sin recargar la página completa.
 - El badge del evento usa el tema `warning` → fondo amarillo con icono `TriangleAlert`.
 - Al hacer clic se abre el slide-over en **modo solo lectura**:
-  - Banner amarillo: _"Sesión rechazada por el tutor"_
-  - Subtexto: _"Rechazada por el tutor de: {nombre del tutor}"_
+  - Banner amarillo: _"Sesión rechazada por el familiar"_
+  - Subtexto: _"Rechazada por el familiar de: {nombre del familiar}"_
   - Campos deshabilitados; solo se puede eliminar la cita para reprogramarla.
 
-El nombre del tutor se obtiene en `CalendarController` con eager loading `with(['attendees', 'student.tutors'])`.
+El nombre del familiar se obtiene en `CalendarController` con eager loading `with(['attendees', 'student.guardians'])`.
 
 ---
 
-## Restricciones del sistema: alumno sin tutor
+## Restricciones del sistema: alumno sin familiar
 
 | Contexto | Comportamiento |
 |---|---|
-| `Student/MySpace` — estado `none` | Muestra `NoTutorScreen`; no hay botón de solicitud |
-| `POST /student/support-request` | `abort_unless(tutors()->exists(), 422)` — rechaza la petición |
-| Creación de cita en calendario | Si el alumno no tiene tutor → `status = 'approved'` directamente |
-| Actualización de cita en calendario | Idem: si se cambia el alumno a uno sin tutor → `status = 'approved'` |
+| `Student/MySpace` — estado `none` | Muestra `NoFamilyScreen`; no hay botón de solicitud |
+| `POST /student/support-request` | `abort_unless(guardians()->exists(), 422)` — rechaza la petición |
+| Creación de cita en calendario | Si el alumno no tiene familiar → `status = 'approved'` directamente |
+| Actualización de cita en calendario | Idem: si se cambia el alumno a uno sin familiar → `status = 'approved'` |
 
 ---
 
@@ -264,9 +264,9 @@ El nombre del tutor se obtiene en `CalendarController` con eager loading `with([
 
 | Controlador | Archivo |
 |---|---|
-| `Tutor\DashboardController` | `app/Http/Controllers/Tutor/DashboardController.php` |
-| `Tutor\SupportRequestController` | `app/Http/Controllers/Tutor/SupportRequestController.php` |
-| `Tutor\SessionController` | `app/Http/Controllers/Tutor/SessionController.php` |
+| `Family\DashboardController` | `app/Http/Controllers/Family/DashboardController.php` |
+| `Family\SupportRequestController` | `app/Http/Controllers/Family/SupportRequestController.php` |
+| `Family\SessionController` | `app/Http/Controllers/Family/SessionController.php` |
 | `Student\MySpaceController` | `app/Http/Controllers/Student/MySpaceController.php` |
 | `Student\SupportRequestController` | `app/Http/Controllers/Student/SupportRequestController.php` |
 | `Sop\ChatController` | `app/Http/Controllers/Sop/ChatController.php` |

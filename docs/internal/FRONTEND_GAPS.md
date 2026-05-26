@@ -89,7 +89,7 @@ El back-end usa renders separados por rol (no un componente Shared/) para manten
 
 ---
 
-## Juegos cognitivos implementados (22 juegos)
+## Juegos cognitivos implementados (21 juegos registrados en registry.tsx)
 
 | Categoría | Componente | Estado |
 | --- | --- | --- |
@@ -114,6 +114,6 @@ El back-end usa renders separados por rol (no un componente Shared/) para manten
 | Visuoespacial | `ColorDiscrimination` | ✅ |
 | Musical | `MelodicSequence` | ✅ |
 | Musical | `RhythmMemory` | ✅ |
-| Voz | `VoiceFlow` | ✅ |
+| Voz | `VoiceFlow` | ⚠️ Componente implementado — pendiente de registrar en `registry.tsx` |
 
-Todos los componentes están registrados en `registry.tsx` con su slug correspondiente. El `Play.tsx` los renderiza en modo nativo (sin iframe) cuando detecta el slug en el registry.
+Los 21 componentes registrados están en `registry.tsx` con su slug correspondiente. El `Play.tsx` los renderiza en modo nativo (sin iframe) cuando detecta el slug en el registry.
