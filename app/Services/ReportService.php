@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Models\EnsoInsight;
 use App\Models\EnsoReport;
+use App\Models\EnsoSopTracking;
 use App\Models\EnsoUser;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use OpenAI\Laravel\Facades\OpenAI;
 
@@ -15,7 +17,8 @@ class ReportService
         int $studentId,
         int $generatedBy,
         string $mode = 'snapshot',
-        string $audience = 'sop'
+        string $audience = 'sop',
+        string $type = 'standard'
     ): EnsoReport {
 
         $student = EnsoUser::findOrFail($studentId);
@@ -79,6 +82,15 @@ class ReportService
             'Nunca emites diagnósticos clínicos ni etiquetas. ' .
             'Responde siempre en español. ' .
             'No incluyas firma, nombre ni cargo al final del informe.';
+        
+        $sopContext = '';
+        if ($type === 'advanced') {
+            $sopContext = $this->ingestAndRetrieveSopContext($studentId, $audience);
+        }
+
+        $sopContextBlock = $sopContext
+            ? "\nContexto de seguimiento (resumen local):\n{$sopContext}"
+            : '';
 
         $prompt = <<<PROMPT
         {$audienceInstructions}
@@ -87,6 +99,8 @@ class ReportService
         Informe {$modeLabel}:
 
         {$insightTexts}
+
+        {$sopContextBlock}
 
         Redacta el informe ahora. No incluyas firma, nombre ni cargo al final.
         PROMPT;
@@ -119,8 +133,53 @@ class ReportService
             'generated_by' => $generatedBy,
             'mode'         => $mode,
             'audience'     => $audience,
+            'type'         => $type,
             'content'      => $reportContent,
             'pdf_path'     => $filename,
         ]);
+    }
+
+    private function ingestAndRetrieveSopContext(
+        int $studentId,
+        string $audience
+    ): string {
+        $trackings = EnsoSopTracking::where('student_id', $studentId)
+            ->whereNull('deleted_at')
+            ->where(fn($q) => $q
+                ->where('is_private', false)
+                ->orWhere('author_id', auth()->id())
+            )
+            ->orderByDesc('tracking_date')
+            ->limit(20)
+            ->get(['notes', 'tracking_date'])
+            ->map(fn($t) => [
+                'content' => $t->notes,
+                'date'    => $t->tracking_date?->toDateString() ?? '',
+            ])
+            ->toArray();
+
+        if (empty($trackings)) {
+            return '';
+        }
+
+        try {
+            Http::timeout(30)->post(
+                config('services.insight.url') . '/api/v1/rag/ingest-sop',
+                ['student_id' => $studentId, 'trackings' => $trackings]
+            );
+
+            $response = Http::timeout(60)->post(
+                config('services.insight.url') . '/api/v1/rag/retrieve-sop',
+                ['student_id' => $studentId, 'audience' => $audience]
+            );
+
+            return $response->ok()
+                ? $response->json('sop_context', '')
+                : '';
+
+        } catch (\Throwable $e) {
+            report($e);
+            return '';
+        }
     }
 }

@@ -44,11 +44,41 @@ services:
       context: ./services/insight-service
     ports:
       - "8001:8000"
-    volumes:
-      - ./services/insight-service/app:/app
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    depends_on:
+      - chromadb
+      - ollama
     networks:
       - laravel
   
+  chromadb:
+    image: chromadb/chroma:latest
+    ports:
+      - "8002:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    environment:
+      - IS_PERSISTENT=TRUE
+      - PERSIST_DIRECTORY=/chroma/chroma
+    networks:
+      - laravel
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama      
+    ports:
+      - "11434:11434"
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    volumes:
+      - ollama_data:/root/.ollama
+      - ./docker/ollama/entrypoint.sh:/entrypoint.sh
+    networks:
+      - laravel
+
   n8n:
     image: n8nio/n8n:latest
     restart: unless-stopped
@@ -108,3 +138,5 @@ networks:
 volumes:
   postgres_data:
   n8n_data:
+  chroma_data:
+  ollama_data:

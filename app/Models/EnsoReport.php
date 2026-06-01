@@ -14,6 +14,7 @@ class EnsoReport extends Model
         'generated_by',
         'mode',
         'audience',
+        'type',
         'content',
         'pdf_path',
     ];
