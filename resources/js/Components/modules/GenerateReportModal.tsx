@@ -40,8 +40,22 @@ const AUDIENCES = [
     },
 ] as const;
 
+const TYPES = [
+    {
+        value: 'standard',
+        label: 'Estándar',
+        description: 'Basado en métricas cognitivas e insights de Ensō·Insight',
+    },
+    {
+        value: 'advanced',
+        label: 'Avanzado',
+        description: 'Incluye el contexto de seguimiento SOP (procesado localmente)',
+    },
+] as const;
+
 type Mode     = typeof MODES[number]['value'];
 type Audience = typeof AUDIENCES[number]['value'];
+type ReportType = typeof TYPES[number]['value'];
 
 export function GenerateReportModal({
     studentId,
@@ -52,6 +66,7 @@ export function GenerateReportModal({
 }: Props) {
     const [mode, setMode]       = useState<Mode>('snapshot');
     const [audience, setAudience] = useState<Audience>('sop');
+    const [reportType, setReportType] = useState<ReportType>('standard');
     const [loading, setLoading] = useState(false);
 
     if (!isOpen) return null;
@@ -62,6 +77,7 @@ export function GenerateReportModal({
             const { data } = await axios.post(`/api/students/${studentId}/reports`, {
                 mode,
                 audience,
+                type: reportType,
             });
 
             const link = document.createElement('a');
@@ -168,6 +184,42 @@ export function GenerateReportModal({
                                     </p>
                                     <p className="text-xs text-text-muted font-sans">
                                         {a.description}
+                                    </p>
+                                </div>
+                            </label>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Tipo de informe */}
+                <div className="flex flex-col gap-2">
+                    <span className="text-xs font-semibold text-text-muted uppercase tracking-wider font-sans">
+                        Tipo de informe
+                    </span>
+                    <div className="flex flex-col gap-2">
+                        {TYPES.map(t => (
+                            <label
+                                key={t.value}
+                                className={`flex items-start gap-3 px-4 py-3 rounded-lg cursor-pointer outline-1 -outline-offset-1 transition-colors ${
+                                    reportType === t.value
+                                        ? 'bg-brand-surface outline-brand-primary'
+                                        : 'bg-bg-app outline-border-line hover:bg-bg-card'
+                                }`}
+                            >
+                                <input
+                                    type="radio"
+                                    name="type"
+                                    value={t.value}
+                                    checked={reportType === t.value}
+                                    onChange={() => setReportType(t.value)}
+                                    className="mt-0.5 accent-brand-primary"
+                                />
+                                <div>
+                                    <p className="text-sm font-medium text-text-main font-sans">
+                                        {t.label}
+                                    </p>
+                                    <p className="text-xs text-text-muted font-sans">
+                                        {t.description}
                                     </p>
                                 </div>
                             </label>

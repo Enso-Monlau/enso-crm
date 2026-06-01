@@ -7,3 +7,9 @@ pandas
 numpy
 scikit-learn
 pydantic-settings
+langchain==0.3.25
+langchain-community==0.3.24
+langchain-chroma==0.2.4
+chromadb==1.0.9
+ollama==0.4.7
+pypdf==5.4.0

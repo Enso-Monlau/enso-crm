@@ -15,6 +15,7 @@ class ReportController extends Controller
         $validated = $request->validate([
             'mode'     => ['required', 'in:snapshot,comparative'],
             'audience' => ['required', 'in:sop,teacher,family'],
+            'type'     => ['sometimes', 'in:standard,advanced'],
         ]);
 
         try {
@@ -23,6 +24,7 @@ class ReportController extends Controller
                 generatedBy: auth()->id(),
                 mode:        $validated['mode'],
                 audience:    $validated['audience'],
+                type:        $validated['type'] ?? 'standard',
             );
 
             return response()->json([

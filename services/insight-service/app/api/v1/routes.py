@@ -24,6 +24,8 @@ from models.schemas import (
 )
 from services.insight_engine import analyze_game_session
 from analyzers.global_insight import analyze_global_insight
+from rag.ingest_sop import ingest_sop_trackings
+from rag.retrieve_sop import retrieve_sop_context
 import pandas as pd
 
 router = APIRouter()
@@ -115,3 +117,31 @@ def student_insight(payload: dict):
         "insight_text": insight_text,
         "confidence": 0.89,
     }
+
+
+@router.post("/rag/ingest-sop")
+def rag_ingest_sop(payload: dict):
+    from rag.ingest_sop import ingest_sop_trackings
+
+    student_id = payload.get("student_id")
+    trackings  = payload.get("trackings", [])
+
+    if not student_id or not trackings:
+        return {"error": "student_id y trackings son requeridos"}
+
+    count = ingest_sop_trackings(int(student_id), trackings)
+    return {"chunks_indexed": count}
+
+
+@router.post("/rag/retrieve-sop")
+def rag_retrieve_sop(payload: dict):
+    from rag.retrieve_sop import retrieve_sop_context
+
+    student_id = payload.get("student_id")
+    audience   = payload.get("audience", "sop")
+
+    if not student_id:
+        return {"error": "student_id requerido"}
+
+    context = retrieve_sop_context(int(student_id), audience)
+    return {"sop_context": context}
