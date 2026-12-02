@@ -30,7 +30,20 @@ class InsightService
             $payload
         );
 
-        return $response->json();
+        $data = $response->json();
+
+        // Antes se devolvía $response->json() sin comprobar nada: con un 500 del
+        // insight-service era null y el job fallaba con un TypeError poco claro.
+        if ($response->failed() || ! \is_array($data) || ! \is_array($data['metrics'] ?? null)) {
+            throw new \RuntimeException(sprintf(
+                'insight-service /analyze falló para la sesión %d (HTTP %d): %s',
+                $sessionId,
+                $response->status(),
+                mb_substr($response->body(), 0, 300)
+            ));
+        }
+
+        return $data;
     }
 
     public function generateStudentInsight(int $studentId): array
