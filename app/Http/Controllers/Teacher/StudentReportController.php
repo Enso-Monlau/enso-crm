@@ -61,7 +61,7 @@ class StudentReportController extends Controller
 
         if ($request->hasFile('file')) {
             $file = $request->file('file');
-            $path = $file->store('trackings', 'public');
+            $path = $file->store('trackings', 'private');
 
             EnsoFile::create([
                 'owner_id'   => Auth::id(),
@@ -106,7 +106,7 @@ class StudentReportController extends Controller
 
         if ($request->hasFile('file')) {
             $file = $request->file('file');
-            $path = $file->store('trackings', 'public');
+            $path = $file->store('trackings', 'private');
 
             EnsoFile::create([
                 'owner_id'   => Auth::id(),

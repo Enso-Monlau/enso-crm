@@ -46,9 +46,8 @@ use App\Http\Controllers\Teacher\ClassReportController as TeacherClassReportCont
 use App\Http\Controllers\Teacher\ReferralController as TeacherReferralController;
 use App\Http\Controllers\Teacher\StudentsController as TeacherStudentsController;
 use App\Http\Controllers\Sop\ReferralController as SopReferralController;
-use App\Models\EnsoFile;
+use App\Http\Controllers\TrackingFileController;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 
@@ -93,16 +92,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
 
-    Route::get('/files/tracking/{fileId}', function (string $fileId) {
-        $file     = EnsoFile::where('table_name', 'enso_sop_tracking')->findOrFail($fileId);
-        $tracking = \App\Models\EnsoSopTracking::with('ensoUser')->find($file->fk_id);
-        $ext      = pathinfo($file->name, PATHINFO_EXTENSION);
-        $date     = $tracking?->tracking_date?->format('Y-m-d') ?? '';
-        $student  = $tracking?->ensoUser?->fullName() ?? '';
-        $title    = trim("Seguimiento {$date} - {$student}") ?: $file->name;
-        abort_unless(Storage::disk('public')->exists($file->path), 404);
-        return Storage::disk('public')->response($file->path, "{$title}.{$ext}");
-    })->name('files.tracking.download');
+    // Archivos de seguimiento: solo personal SOP/profesorado, respetando seguimientos privados
+    Route::get('/files/tracking/{fileId}', [TrackingFileController::class, 'download'])
+        ->middleware('role:sop,teacher')
+        ->name('files.tracking.download');
 });
 
 // ─── Admin ────────────────────────────────────────────────────────────────────
@@ -292,48 +285,71 @@ Route::prefix('/family')->name('family.')->middleware(['auth', 'role:family', 's
 
 
 // ─── API JSON (SlideOvers y búsquedas) ───────────────────────────────────────
+//
+// Cada subgrupo declara explícitamente qué roles pueden usarlo. Ninguna ruta
+// /api debe quedar protegida solo por 'auth': alumnos y familias también
+// están autenticados.
 
 Route::prefix('/api')->name('api.')->middleware(['auth'])->group(function () {
-    Route::get('/users/search',        [SearchController::class, 'users'])->name('users.search');
-    Route::get('/groups/search',       [SearchController::class, 'groups'])->name('groups.search');
-    Route::get('/ad-groups/search',    [SearchController::class, 'adGroups'])->name('ad-groups.search');
-    Route::get('/slugs/search',        [SearchController::class, 'slugs'])->name('slugs.search');
-    Route::get('/collections/search',  [SearchController::class, 'collections'])->name('collections.search');
-
-    Route::get('/users/{id}',                      [ApiUsersController::class,    'show'])->name('users.show');
-    Route::post('/users/{id}/resend-invitation',   [ApiUsersController::class,    'resendInvitation'])->name('users.resend-invitation');
-    Route::get('/groups/{id}',                     [ApiGroupsController::class,   'show'])->name('groups.show');
-    Route::get('/groups/{id}/collections',         [ApiGroupsController::class,   'collections'])->name('groups.collections');
-    Route::put('/groups/{id}/collections',         [ApiGroupsController::class,   'updateCollections'])->name('groups.collections.update');
-    Route::get('/roles/{id}',                      [ApiRolesController::class,    'show'])->name('roles.show');
-    Route::get('/roles/{id}/members',              [ApiRolesController::class,    'members'])->name('roles.members');
-    Route::post('/roles/{id}/members',             [ApiRolesController::class,    'addMember'])->name('roles.members.store');
-    Route::delete('/roles/{id}/members/{userId}',  [ApiRolesController::class,    'removeMember'])->name('roles.members.destroy');
-    Route::get('/roles/{id}/ad-groups',                      [ApiRolesController::class,    'adGroups'])->name('roles.adGroups.index');
-    Route::post('/roles/{id}/ad-groups',                     [ApiRolesController::class,    'addAdGroup'])->name('roles.adGroups.store');
-    Route::delete('/roles/{id}/ad-groups/{adGroupId}',       [ApiRolesController::class,    'removeAdGroup'])->name('roles.adGroups.destroy');
-    Route::get('/students/search-for-chat',        [ApiStudentsController::class, 'searchForChat'])->name('students.search-for-chat');
-    Route::get('/students/{id}',                   [ApiStudentsController::class, 'show'])->name('students.show');
-    Route::post('/students/{id}/tracking',         [ApiStudentsController::class, 'storeTracking'])->name('students.tracking.store');
-    Route::get('/students/{id}/collections',       [ApiStudentsController::class, 'collections'])->name('students.collections');
-    Route::put('/students/{id}/collections',       [ApiStudentsController::class, 'updateCollections'])->name('students.collections.update');
-    Route::post('/students/{id}/analyze-insight',  [ApiStudentsController::class, 'analyzeInsight'])->name('students.analyze-insight');
-    Route::post('/students/{id}/reports',          [ReportController::class, 'generate']) ->name('students.reports.generate');
-    Route::get('/students/{id}/reports',           [ReportController::class, 'index'])    ->name('students.reports.index');
-    Route::get('/students/{id}/reports/{reportId}/download', [ReportController::class, 'download'])->name('students.reports.download');
-
-    // Resultado de juego (JSON — usado por Play.tsx en modo componente React)
-    Route::post('/games/{collectionGameId}/result', [ApiGamesController::class, 'result'])->name('games.result');
-
-    // Sesiones de juego
-    Route::patch('/game-sessions/{sessionId}/is-valid', [ApiGameSessionsController::class, 'toggleValidity'])->name('game-sessions.toggle-validity');
-
-    Route::post('/appointments', [CalendarController::class, 'store']);
-    Route::put('/appointments/{id}', [CalendarController::class, 'update']);
-    Route::delete('/appointments/{id}', [CalendarController::class, 'destroy']);
 
     // Solicitudes al administrador (cualquier rol autenticado puede enviar)
     Route::post('/admin-requests', [AdminRequestsController::class, 'store'])->name('admin-requests.store');
+
+    // ── Solo admin: gestión de usuarios, roles y permisos ────────────────────
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/slugs/search',                    [SearchController::class,      'slugs'])->name('slugs.search');
+        Route::get('/users/{id}',                      [ApiUsersController::class,    'show'])->name('users.show');
+        Route::post('/users/{id}/resend-invitation',   [ApiUsersController::class,    'resendInvitation'])->name('users.resend-invitation');
+        Route::get('/roles/{id}',                      [ApiRolesController::class,    'show'])->name('roles.show');
+        Route::get('/roles/{id}/members',              [ApiRolesController::class,    'members'])->name('roles.members');
+        Route::post('/roles/{id}/members',             [ApiRolesController::class,    'addMember'])->name('roles.members.store');
+        Route::delete('/roles/{id}/members/{userId}',  [ApiRolesController::class,    'removeMember'])->name('roles.members.destroy');
+        Route::get('/roles/{id}/ad-groups',                [ApiRolesController::class, 'adGroups'])->name('roles.adGroups.index');
+        Route::post('/roles/{id}/ad-groups',               [ApiRolesController::class, 'addAdGroup'])->name('roles.adGroups.store');
+        Route::delete('/roles/{id}/ad-groups/{adGroupId}', [ApiRolesController::class, 'removeAdGroup'])->name('roles.adGroups.destroy');
+    });
+
+    // ── Personal del centro (admin, SOP, profesorado): búsquedas y grupos ────
+    Route::middleware('role:admin,sop,teacher')->group(function () {
+        Route::get('/users/search',        [SearchController::class, 'users'])->name('users.search');
+        Route::get('/groups/search',       [SearchController::class, 'groups'])->name('groups.search');
+        Route::get('/ad-groups/search',    [SearchController::class, 'adGroups'])->name('ad-groups.search');
+        Route::get('/collections/search',  [SearchController::class, 'collections'])->name('collections.search');
+        Route::get('/groups/{id}',         [ApiGroupsController::class, 'show'])->name('groups.show');
+    });
+
+    // ── SOP y profesorado: expediente del alumno, colecciones e informes ─────
+    Route::middleware('role:sop,teacher')->group(function () {
+        Route::get('/groups/{id}/collections',         [ApiGroupsController::class,   'collections'])->name('groups.collections');
+        Route::put('/groups/{id}/collections',         [ApiGroupsController::class,   'updateCollections'])->name('groups.collections.update');
+        Route::get('/students/{id}',                   [ApiStudentsController::class, 'show'])->whereNumber('id')->name('students.show');
+        Route::post('/students/{id}/tracking',         [ApiStudentsController::class, 'storeTracking'])->name('students.tracking.store');
+        Route::get('/students/{id}/collections',       [ApiStudentsController::class, 'collections'])->name('students.collections');
+        Route::put('/students/{id}/collections',       [ApiStudentsController::class, 'updateCollections'])->name('students.collections.update');
+        Route::post('/students/{id}/analyze-insight',  [ApiStudentsController::class, 'analyzeInsight'])->name('students.analyze-insight');
+        Route::post('/students/{id}/reports',          [ReportController::class, 'generate'])->name('students.reports.generate');
+        Route::get('/students/{id}/reports',           [ReportController::class, 'index'])->name('students.reports.index');
+        Route::get('/students/{id}/reports/{reportId}/download', [ReportController::class, 'download'])->name('students.reports.download');
+    });
+
+    // ── SOP y admin: validez de sesiones de juego ────────────────────────────
+    Route::patch('/game-sessions/{sessionId}/is-valid', [ApiGameSessionsController::class, 'toggleValidity'])
+        ->middleware('role:sop,admin')
+        ->name('game-sessions.toggle-validity');
+
+    // ── Solo SOP: calendario de citas y chat ─────────────────────────────────
+    Route::middleware('role:sop')->group(function () {
+        Route::get('/students/search-for-chat', [ApiStudentsController::class, 'searchForChat'])->name('students.search-for-chat');
+        Route::post('/appointments',            [CalendarController::class, 'store'])->name('appointments.store');
+        Route::put('/appointments/{id}',        [CalendarController::class, 'update'])->name('appointments.update');
+        Route::delete('/appointments/{id}',     [CalendarController::class, 'destroy'])->name('appointments.destroy');
+    });
+
+    // Resultado de juego (JSON — usado por Play.tsx en modo componente React).
+    // Lo envía el propio alumno; el controlador usa siempre Auth::id().
+    Route::post('/games/{collectionGameId}/result', [ApiGamesController::class, 'result'])
+        ->middleware('role:student')
+        ->name('games.result');
 });
 
 // Cambio de estado de solicitud admin (solo admin)
