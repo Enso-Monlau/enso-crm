@@ -250,3 +250,11 @@ it('restringe la descarga de adjuntos', function () {
     $tracking->update(['is_private' => false]);
     $this->actingAs($otherSop)->get($url)->assertOk();
 });
+
+it('permite al personal del centro usar las búsquedas de la API', function (string $role) {
+    $user = ensoUserWithRole($role);
+
+    foreach (['/api/users/search?q=a', '/api/groups/search?q=a', '/api/collections/search?q=a'] as $uri) {
+        $this->actingAs($user)->getJson($uri)->assertOk();
+    }
+})->with(['admin', 'sop', 'teacher']);

@@ -298,8 +298,9 @@ Route::prefix('/api')->name('api.')->middleware(['auth'])->group(function () {
     // ── Solo admin: gestión de usuarios, roles y permisos ────────────────────
     Route::middleware('role:admin')->group(function () {
         Route::get('/slugs/search',                    [SearchController::class,      'slugs'])->name('slugs.search');
-        Route::get('/users/{id}',                      [ApiUsersController::class,    'show'])->name('users.show');
-        Route::post('/users/{id}/resend-invitation',   [ApiUsersController::class,    'resendInvitation'])->name('users.resend-invitation');
+        // whereNumber: si no, '/users/search' (más abajo, para SOP y profesorado) cae aquí y da 403
+        Route::get('/users/{id}',                      [ApiUsersController::class,    'show'])->whereNumber('id')->name('users.show');
+        Route::post('/users/{id}/resend-invitation',   [ApiUsersController::class,    'resendInvitation'])->whereNumber('id')->name('users.resend-invitation');
         Route::get('/roles/{id}',                      [ApiRolesController::class,    'show'])->name('roles.show');
         Route::get('/roles/{id}/members',              [ApiRolesController::class,    'members'])->name('roles.members');
         Route::post('/roles/{id}/members',             [ApiRolesController::class,    'addMember'])->name('roles.members.store');
