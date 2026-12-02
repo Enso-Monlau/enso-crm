@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckEnsoRole::class,
             'slug' => \App\Http\Middleware\CheckEnsoSlug::class,
+            'teacher.scope' => \App\Http\Middleware\EnsureTeacherScope::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
