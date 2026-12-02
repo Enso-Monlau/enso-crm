@@ -1,0 +1,96 @@
+# Entorno aislado para los tests E2E (Playwright).
+#   npm run build          # los tests usan los assets compilados
+#   docker compose -f docker-compose.e2e.yml up -d --build --wait
+#   npx playwright test
+#   docker compose -f docker-compose.e2e.yml down -v
+#
+# BD efímera (tmpfs) sembrada con DatabaseSeeder en cada arranque.
+# Puertos solo en 127.0.0.1 y distintos a los de desarrollo (8010 web, 8090 Reverb).
+name: enso-e2e
+
+x-laravel-env: &laravel-env
+  APP_NAME: enso
+  APP_ENV: e2e
+  # Clave solo para este entorno de pruebas desechable (no se usa en ningún otro sitio)
+  APP_KEY: base64:ZTJlLW9ubHkta2V5LWVuc28tY3JtLXBsYXl3cmlnaHQ=
+  APP_DEBUG: "true"
+  APP_URL: http://localhost:8010
+  APP_LOCALE: es
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: warning
+  DB_CONNECTION: pgsql
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_DATABASE: enso
+  DB_USERNAME: postgres
+  DB_PASSWORD: postgres
+  SESSION_DRIVER: database
+  CACHE_STORE: database
+  # Sin worker: los análisis de partidas quedan en cola (los cubren los tests PHP/pytest)
+  QUEUE_CONNECTION: database
+  FILESYSTEM_DISK: local
+  MAIL_MAILER: array
+  BROADCAST_CONNECTION: reverb
+  REVERB_APP_ID: e2e
+  REVERB_APP_KEY: e2e-key
+  REVERB_APP_SECRET: e2e-secret
+  REVERB_HOST: reverb
+  REVERB_PORT: "8080"
+  REVERB_SCHEME: http
+  INSIGHT_URL: http://127.0.0.1:9
+  N8N_ACTIVATION_WEBHOOK: http://127.0.0.1:9
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: enso
+      POSTGRES_PASSWORD: postgres
+    tmpfs:
+      - /var/lib/postgresql/data
+    # Mismo arranque que en desarrollo: roles, extensiones y tablas legacy (02-estructura.sql)
+    volumes:
+      - ./docker/postgres/00-init-roles.sql:/docker-entrypoint-initdb.d/00-init-roles.sql:ro
+      - ./docker/postgres/01-init-extensions.sql:/docker-entrypoint-initdb.d/01-init-extensions.sql:ro
+      - ./database/sql/02-estructura.sql:/e2e/02-estructura.sql:ro
+      - ./e2e/docker/load-structure.sh:/docker-entrypoint-initdb.d/02-estructura.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d enso"]
+      interval: 2s
+      retries: 30
+
+  app:
+    build:
+      context: ./docker/php
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    environment:
+      <<: *laravel-env
+      PHP_CLI_SERVER_WORKERS: "4"
+    command: sh e2e/docker/serve.sh
+    ports:
+      - "127.0.0.1:8010:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@file_get_contents(\"http://127.0.0.1:8000/up\") === false ? 1 : 0);'"]
+      interval: 3s
+      retries: 100
+      start_period: 30s
+
+  reverb:
+    build:
+      context: ./docker/php
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+    environment:
+      <<: *laravel-env
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    ports:
+      - "127.0.0.1:8090:8080"
+    depends_on:
+      app:
+        condition: service_healthy
