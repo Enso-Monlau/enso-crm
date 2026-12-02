@@ -11,8 +11,11 @@ def analyze_sustained_attention(detail) -> tuple[list[dict], str, float]:
     variability = float(detail.responseVariability)
 
     try:
+        # Un bloque sin respuestas (hits + omisiones + comisiones = 0) daría 0/0 = NaN
+        # en pandas sin lanzar excepción; se excluye del cálculo.
         block_accuracy = (
             blocks.assign(total=lambda x: x["hits"] + x["omissions"] + x["commissions"])
+                  .loc[lambda x: x["total"] > 0]
                   .assign(acc=lambda x: (x["hits"] / x["total"]) * 100)
                   [["block", "acc"]]
                   .set_index("block")["acc"]
