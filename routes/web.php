@@ -62,7 +62,7 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
     // Máx. 5 intentos por minuto e IP contra fuerza bruta
     Route::post('/login', [AuthController::class, 'login'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:login')
         ->name('login.perform');
 
     Route::get('/auth/microsoft', [MicrosoftAuthController::class, 'redirect'])
@@ -74,7 +74,7 @@ Route::middleware('guest')->group(function () {
         ->name('activation.form');
 
     Route::post('/activate/{token}', [ActivationController::class, 'activate'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:activation')
         ->name('activation.submit');
 });
 

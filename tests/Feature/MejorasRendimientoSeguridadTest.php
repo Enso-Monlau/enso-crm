@@ -100,6 +100,16 @@ it('limita los intentos de login a 5 por minuto', function () {
     $this->post('/login', ['email' => 'demo@enso.test', 'password' => 'mala'])->assertStatus(429);
 });
 
+it('no bloquea a otras cuentas que comparten la IP del centro', function () {
+    foreach (range(1, 6) as $_) {
+        $this->post('/login', ['email' => 'atacada@enso.test', 'password' => 'mala']);
+    }
+
+    // Misma IP (NAT del centro), otra cuenta: sigue pudiendo intentarlo
+    $this->post('/login', ['email' => 'otra@enso.test', 'password' => 'mala'])->assertStatus(302);
+    $this->post('/login', ['email' => 'ATACADA@enso.test', 'password' => 'mala'])->assertStatus(429);
+});
+
 // ─── Rendimiento ─────────────────────────────────────────────────────────────
 
 it('memoriza el rol activo dentro de la misma instancia', function () {
