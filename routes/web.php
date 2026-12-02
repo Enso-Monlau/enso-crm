@@ -60,7 +60,10 @@ if (app()->environment('local')) {
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.perform');
+    // Máx. 5 intentos por minuto e IP contra fuerza bruta
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:login')
+        ->name('login.perform');
 
     Route::get('/auth/microsoft', [MicrosoftAuthController::class, 'redirect'])
         ->name('login.microsoft.redirect');
@@ -71,6 +74,7 @@ Route::middleware('guest')->group(function () {
         ->name('activation.form');
 
     Route::post('/activate/{token}', [ActivationController::class, 'activate'])
+        ->middleware('throttle:activation')
         ->name('activation.submit');
 });
 
@@ -203,7 +207,7 @@ Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher',
     Route::prefix('/classes')->name('classes')->middleware('slug:students.view')->group(function () {
         Route::get('/',        [TeacherClassesController::class,     'index'] )->name('classes');
         Route::put('/{id}',    [TeacherClassesController::class,     'update'])->name('classes.update');
-        Route::get('/{id}',    [TeacherClassReportController::class, 'show']  )->name('classes.show');
+        Route::get('/{id}',    [TeacherClassReportController::class, 'show']  )->middleware('teacher.scope:group')->name('classes.show');
     });
 
     Route::prefix('/students')->name('students')->middleware('slug:students.view')->group(function () {
@@ -212,7 +216,7 @@ Route::prefix('/teacher')->name('teacher.')->middleware(['auth', 'role:teacher',
 
 
 
-    Route::prefix('/students/{id}/report')->name('students.report.')->middleware('slug:students.view')->group(function () {
+    Route::prefix('/students/{id}/report')->name('students.report.')->middleware(['slug:students.view', 'teacher.scope:student'])->group(function () {
         Route::get('/',                                          [TeacherStudentReportController::class, 'show'])->name('show');
         Route::get('/trackings/create',                          [TeacherStudentReportController::class, 'createTracking'])->name('trackings.create');
         Route::post('/trackings',                                [TeacherStudentReportController::class, 'storeTracking'])->name('trackings.store');
@@ -321,16 +325,19 @@ Route::prefix('/api')->name('api.')->middleware(['auth'])->group(function () {
 
     // ── SOP y profesorado: expediente del alumno, colecciones e informes ─────
     Route::middleware('role:sop,teacher')->group(function () {
-        Route::get('/groups/{id}/collections',         [ApiGroupsController::class,   'collections'])->name('groups.collections');
-        Route::put('/groups/{id}/collections',         [ApiGroupsController::class,   'updateCollections'])->name('groups.collections.update');
-        Route::get('/students/{id}',                   [ApiStudentsController::class, 'show'])->whereNumber('id')->name('students.show');
-        Route::post('/students/{id}/tracking',         [ApiStudentsController::class, 'storeTracking'])->name('students.tracking.store');
-        Route::get('/students/{id}/collections',       [ApiStudentsController::class, 'collections'])->name('students.collections');
-        Route::put('/students/{id}/collections',       [ApiStudentsController::class, 'updateCollections'])->name('students.collections.update');
-        Route::post('/students/{id}/analyze-insight',  [ApiStudentsController::class, 'analyzeInsight'])->name('students.analyze-insight');
-        Route::post('/students/{id}/reports',          [ReportController::class, 'generate'])->name('students.reports.generate');
-        Route::get('/students/{id}/reports',           [ReportController::class, 'index'])->name('students.reports.index');
-        Route::get('/students/{id}/reports/{reportId}/download', [ReportController::class, 'download'])->name('students.reports.download');
+        Route::get('/groups/{id}/collections',         [ApiGroupsController::class,   'collections'])->middleware('teacher.scope:group')->name('groups.collections');
+        Route::put('/groups/{id}/collections',         [ApiGroupsController::class,   'updateCollections'])->middleware('teacher.scope:group')->name('groups.collections.update');
+        // El profesorado solo accede a alumnado de sus grupos
+        Route::middleware('teacher.scope:student')->group(function () {
+            Route::get('/students/{id}',                   [ApiStudentsController::class, 'show'])->whereNumber('id')->name('students.show');
+            Route::post('/students/{id}/tracking',         [ApiStudentsController::class, 'storeTracking'])->name('students.tracking.store');
+            Route::get('/students/{id}/collections',       [ApiStudentsController::class, 'collections'])->name('students.collections');
+            Route::put('/students/{id}/collections',       [ApiStudentsController::class, 'updateCollections'])->name('students.collections.update');
+            Route::post('/students/{id}/analyze-insight',  [ApiStudentsController::class, 'analyzeInsight'])->name('students.analyze-insight');
+            Route::post('/students/{id}/reports',          [ReportController::class, 'generate'])->name('students.reports.generate');
+            Route::get('/students/{id}/reports',           [ReportController::class, 'index'])->name('students.reports.index');
+            Route::get('/students/{id}/reports/{reportId}/download', [ReportController::class, 'download'])->name('students.reports.download');
+        });
     });
 
     // ── SOP y admin: validez de sesiones de juego ────────────────────────────

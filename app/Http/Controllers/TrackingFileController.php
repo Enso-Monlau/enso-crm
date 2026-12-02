@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\EnsoFile;
 use App\Models\EnsoSopTracking;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -29,6 +30,16 @@ class TrackingFileController extends Controller
             || (int) $tracking->author_id === (int) Auth::id();
 
         abort_if($tracking->is_private && ! $isOwnTracking, 403);
+
+        // El profesorado solo descarga adjuntos de alumnado de sus grupos
+        if (Auth::user()->activeRole()?->name === 'teacher') {
+            $inMyGroups = DB::table('enso_users_groups')
+                ->where('user_id', $tracking->student_id)
+                ->whereIn('group_id', DB::table('enso_group_teachers')->where('teacher_id', Auth::id())->select('group_id'))
+                ->exists();
+
+            abort_unless($inMyGroups, 403);
+        }
 
         $disk = self::diskContaining($file->path);
         abort_if($disk === null, 404);

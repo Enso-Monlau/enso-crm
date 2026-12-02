@@ -21,64 +21,6 @@ use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
-/** Crea (o reutiliza) el rol y su grupo de sistema, y devuelve el id del rol. */
-function ensoRole(string $name): int
-{
-    $roleId = DB::table('enso_roles')->where('name', $name)->value('id')
-        ?? DB::table('enso_roles')->insertGetId([
-            'name' => $name, 'created_at' => now(), 'updated_at' => now(),
-        ]);
-
-    $groupExists = DB::table('enso_roles_group_assignations')->where('role_id', $roleId)->exists();
-
-    if (! $groupExists) {
-        $groupId = DB::table('enso_groups')->insertGetId([
-            'name' => "Sistema {$name}", 'is_system' => true,
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
-        DB::table('enso_roles_group_assignations')->insert([
-            'enso_group_id' => $groupId, 'role_id' => $roleId,
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
-    }
-
-    return $roleId;
-}
-
-function ensoUserWithRole(string $role): EnsoUser
-{
-    $roleId  = ensoRole($role);
-    $groupId = DB::table('enso_roles_group_assignations')->where('role_id', $roleId)->value('enso_group_id');
-
-    $user = EnsoUser::create([
-        'source' => 'local',
-        'email'  => $role . '-' . uniqid() . '@enso.test',
-        'name'   => ucfirst($role),
-        'status' => 'active',
-    ]);
-
-    DB::table('enso_users_groups')->insert([
-        'user_id' => $user->id, 'group_id' => $groupId, 'source' => 'direct',
-        'created_at' => now(), 'updated_at' => now(),
-    ]);
-
-    return $user;
-}
-
-function grantSlugs(string $role, array $slugs): void
-{
-    $roleId = ensoRole($role);
-
-    foreach ($slugs as $slug) {
-        $slugId = DB::table('enso_slugs')->where('slug', $slug)->value('id')
-            ?? DB::table('enso_slugs')->insertGetId(['slug' => $slug, 'created_at' => now(), 'updated_at' => now()]);
-
-        DB::table('enso_slugs_roles')->insertOrIgnore([
-            'role_id' => $roleId, 'slug_id' => $slugId, 'created_at' => now(), 'updated_at' => now(),
-        ]);
-    }
-}
-
 beforeEach(function () {
     foreach (['admin', 'sop', 'teacher', 'student', 'family'] as $role) {
         ensoRole($role);
