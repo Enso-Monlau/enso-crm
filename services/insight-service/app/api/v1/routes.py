@@ -24,6 +24,7 @@ from models.schemas import (
 )
 from services.insight_engine import analyze_game_session
 from analyzers.global_insight import analyze_global_insight
+from core.numbers import finite_metrics, is_finite
 import pandas as pd
 
 router = APIRouter()
@@ -72,9 +73,9 @@ def analyze(payload: dict):
     metrics, insight_text, confidence = analyze_game_session(parsed)
 
     return {
-        "metrics": metrics,
+        "metrics": finite_metrics(metrics),
         "insight_text": insight_text,
-        "confidence": confidence,
+        "confidence": confidence if is_finite(confidence) else 0.0,
     }
 
 
