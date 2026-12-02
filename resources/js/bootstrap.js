@@ -16,7 +16,10 @@ if (reverbKey) {
         wsHost: import.meta.env.VITE_REVERB_HOST,
         wsPort: Number(import.meta.env.VITE_REVERB_PORT),
         wssPort: Number(import.meta.env.VITE_REVERB_PORT),
-        forceTLS: false,
-        enabledTransports: ['ws'],
+        // En producción Reverb va detrás del proxy HTTPS (wss + ruta propia);
+        // en local se usa ws directo. Ver VITE_REVERB_SCHEME / VITE_REVERB_PATH.
+        wsPath: import.meta.env.VITE_REVERB_PATH,
+        forceTLS: import.meta.env.VITE_REVERB_SCHEME === 'wss',
+        enabledTransports: ['ws', 'wss'],
     });
 }
