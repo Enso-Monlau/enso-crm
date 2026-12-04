@@ -56,9 +56,9 @@ services:
       - laravel
   
   chromadb:
-    image: chromadb/chroma:latest
+    image: chromadb/chroma:1.5.9
     ports:
-      - "8002:8000"
+      - "127.0.0.1:8002:8000"   # solo local: el servidor de Chroma tiene avisos sin parche
     volumes:
       - chroma_data:/chroma/chroma
     environment:

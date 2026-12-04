@@ -87,7 +87,7 @@ trait LoadsStudentReport
     {
         $currentUserId = Auth::id();
 
-        return EnsoSopTracking::where('student_id', $studentId)
+        $trackings = EnsoSopTracking::where('student_id', $studentId)
             ->whereNull('deleted_at')
             ->where(fn($q) => $q
                 ->where('is_private', false)
@@ -96,7 +96,17 @@ trait LoadsStudentReport
             )
             ->with('author')
             ->orderByDesc('tracking_date')
+            ->get();
+
+        // Adjuntos de todos los seguimientos en una sola consulta (antes, una por seguimiento)
+        $filesByTracking = EnsoFile::where('table_name', 'enso_sop_tracking')
+            ->whereIn('fk_id', $trackings->pluck('id'))
+            ->whereNull('deleted_at')
+            ->latest()
             ->get()
+            ->groupBy('fk_id');
+
+        return $trackings
             ->map(fn($t) => [
                 'id'         => (string) $t->id,
                 'date'       => $t->tracking_date?->toDateString() ?? '',
@@ -104,11 +114,7 @@ trait LoadsStudentReport
                 'isPrivate'  => (bool) $t->is_private,
                 'authorName' => $t->author?->fullName() ?? '—',
                 'canEdit'    => $currentUserId !== null && (int) $t->author_id === (int) $currentUserId,
-                'files'      => EnsoFile::where('table_name', 'enso_sop_tracking')
-                    ->where('fk_id', $t->id)
-                    ->whereNull('deleted_at')
-                    ->latest()
-                    ->get()
+                'files'      => ($filesByTracking->get($t->id) ?? collect())
                     ->map(fn($f) => [
                         'id'   => (string) $f->id,
                         'name' => $f->name,

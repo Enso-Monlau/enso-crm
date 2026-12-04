@@ -44,7 +44,10 @@ return [
     ],
 
     'n8n' => [
-        'activation_webhook'=> env('N8N_ACTIVATION_WEBHOOK'),
+        'activation_webhook' => env('N8N_ACTIVATION_WEBHOOK'),
+        // Cabecera secreta que exige el Header Auth del webhook en n8n
+        'secret_header'      => env('N8N_WEBHOOK_SECRET_HEADER', 'X-Enso-Webhook-Secret'),
+        'activation_secret'  => env('N8N_ACTIVATION_SECRET'),
     ],
 
     'insight' => [

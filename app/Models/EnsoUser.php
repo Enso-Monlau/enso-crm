@@ -101,7 +101,34 @@ class EnsoUser extends Authenticatable
         return $this->ensoGroups()->where('is_system', false)->first();
     }
 
+    /**
+     * Rol activo memorizado por instancia. En una sola petición se consulta
+     * muchas veces (middleware role:, slug:, HandleInertiaRequests, controladores)
+     * y cada resolución cuesta 2-4 consultas SQL.
+     */
+    private bool $activeRoleResolved = false;
+    private ?EnsoRole $activeRoleCache = null;
+
     public function activeRole(): ?EnsoRole
+    {
+        if (! $this->activeRoleResolved) {
+            $this->activeRoleCache    = $this->resolveActiveRole();
+            $this->activeRoleResolved = true;
+        }
+
+        return $this->activeRoleCache;
+    }
+
+    /** Olvida el rol memorizado (tras cambiar grupos del usuario en la misma petición). */
+    public function forgetActiveRole(): static
+    {
+        $this->activeRoleResolved = false;
+        $this->activeRoleCache    = null;
+
+        return $this;
+    }
+
+    private function resolveActiveRole(): ?EnsoRole
     {
         // Level 1: via system group only — regular groups are organisational and do not grant roles
         $groupRole = EnsoRoleGroupAssignation::whereIn(

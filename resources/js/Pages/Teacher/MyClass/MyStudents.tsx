@@ -69,7 +69,7 @@ export default function MyStudents({ students, pagination, filters }: Props) {
     };
 
     const applyFilter = (params: Record<string, string>) => {
-        router.get('/teacher/my-class/students', { ...filters, page: '1', ...params }, {
+        router.get('/teacher/students', { ...filters, page: '1', ...params }, {
             preserveState: true,
             replace: true,
         });

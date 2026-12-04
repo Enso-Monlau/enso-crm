@@ -1,6 +1,8 @@
 import os
 import chromadb
-from langchain_chroma import Chroma
+# Chroma de langchain-community: no exige el paquete `chromadb` completo (servidor incluido);
+# basta con `chromadb-client`, el cliente HTTP.
+from langchain_community.vectorstores import Chroma
 from langchain_community.embeddings import OllamaEmbeddings
 
 def get_vectorstore() -> Chroma:

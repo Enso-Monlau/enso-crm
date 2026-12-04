@@ -4,9 +4,14 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "build:e2e": "vite build --mode e2e",
+        "e2e:up": "docker compose -f docker-compose.e2e.yml up -d --build --wait",
+        "e2e:down": "docker compose -f docker-compose.e2e.yml down -v",
+        "test:e2e": "playwright test"
     },
     "devDependencies": {
+        "@playwright/test": "^1.65.2",
         "@tailwindcss/vite": "^4.2.2",
         "@types/howler": "^2.2.12",
         "@types/react": "^19.2.14",
@@ -26,7 +31,7 @@
     "dependencies": {
         "@inertiajs/react": "^2.3.17",
         "howler": "^2.2.4",
-        "i18next": "^25.10.10",
+        "i18next": "^27.2.10",
         "laravel-echo": "^2.3.4",
         "lucide-react": "^0.576.0",
         "pusher-js": "^8.5.0",
@@ -38,5 +43,8 @@
         "tone": "^15.1.22",
         "uuid": "^13.0.2",
         "zod": "^4.4.3"
+    },
+    "overrides": {
+        "ws": "^8.23.1"
     }
 }

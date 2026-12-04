@@ -20,6 +20,8 @@ help:
 	@echo "  make migrate      -> Ejecuta migraciones"
 	@echo "  make bash         -> Entra al contenedor app"
 	@echo "  make reset-db     -> Resetea la BD sin borrar el cluster"
+	@echo "  make test         -> Ejecuta los tests (crea la BD enso_testing si falta)"
+	@echo "  make e2e          -> Tests E2E con Playwright en un entorno Docker aislado"
 
 # =========================
 # Instalación
@@ -72,3 +74,19 @@ reset-db:
 	@echo "🧱 Ejecutando migraciones..."
 	$(DOCKER_COMPOSE) exec $(APP_CONTAINER) php artisan migrate --seed
 	@echo "✅ Base de datos reseteada correctamente"
+
+# =========================
+# Tests (PostgreSQL: las migraciones usan DDL específico de pg)
+# =========================
+test:
+	-$(DOCKER_COMPOSE) exec postgres psql -U postgres -tc "SELECT 1 FROM pg_database WHERE datname='enso_testing'" | grep -q 1 || \
+		$(DOCKER_COMPOSE) exec postgres psql -U postgres -c "CREATE DATABASE enso_testing"
+	$(DOCKER_COMPOSE) exec $(APP_CONTAINER) php artisan test
+
+# =========================
+# Tests E2E (Playwright) — entorno aislado docker-compose.e2e.yml (puertos 8010/8090)
+# =========================
+e2e:
+	npm run build:e2e
+	npm run e2e:up
+	npx playwright test; status=$$?; npm run e2e:down; exit $$status

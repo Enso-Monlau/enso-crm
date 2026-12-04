@@ -61,15 +61,22 @@ class StudentsController extends Controller
     {
         $student = EnsoUser::with('studentMetric')->findOrFail($id);
 
+        // Los seguimientos privados solo los ve su autor (misma regla que LoadsStudentReport)
         $trackingEntries = EnsoSopTracking::where('student_id', $id)
             ->whereNull('deleted_at')
+            ->where(fn($q) => $q
+                ->where('is_private', false)
+                ->orWhereNull('author_id')
+                ->orWhere('author_id', Auth::id())
+            )
+            ->with('author')
             ->orderByDesc('tracking_date')
             ->get()
             ->map(fn($t) => [
                 'id'         => (string) $t->id,
                 'date'       => $t->tracking_date?->toDateString(),
                 'notes'      => $t->notes ?? '',
-                'authorName' => 'Sistema',
+                'authorName' => $t->author?->fullName() ?? 'Sistema',
             ]);
 
         $files = EnsoFile::where('table_name', 'enso_users')
@@ -119,8 +126,11 @@ class StudentsController extends Controller
     {
         $data = $request->validate(['notes' => 'required|string|max:5000']);
 
+        $student = EnsoUser::findOrFail($id);
+
         $entry = EnsoSopTracking::create([
-            'student_id'    => $id,
+            'student_id'    => $student->id,
+            'author_id'     => Auth::id(),
             'tracking_date' => now(),
             'notes'         => $data['notes'],
         ]);
