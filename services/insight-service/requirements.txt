@@ -9,7 +9,6 @@ scikit-learn
 pydantic-settings
 langchain==0.3.30
 langchain-community==0.3.31
-langchain-chroma==0.2.6
-chromadb==1.5.9
+chromadb-client==1.5.9
 ollama==0.4.7
 pypdf>=6.21.2,<7
