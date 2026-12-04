@@ -1,0 +1,60 @@
+services:
+  queue:
+    build:
+      context: ./docker/php
+    command: php artisan queue:work --sleep=3 --tries=3
+    # Misma ruta que en el host: bootstrap/cache/config.php (generado con
+    # config:cache en el host) contiene rutas absolutas del host.
+    working_dir: /var/www/vhosts/alumnes-monlau.com/enso.alumnes-monlau.com
+    volumes:
+      - .:/var/www/vhosts/alumnes-monlau.com/enso.alumnes-monlau.com
+    restart: unless-stopped
+    # Red del host: PostgreSQL del servidor solo escucha en 127.0.0.1
+    network_mode: host
+    environment:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: enso
+      DB_USERNAME: ensodb
+
+  reverb:
+    build:
+      context: ./docker/php
+    container_name: enso-reverb
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    working_dir: /var/www/vhosts/alumnes-monlau.com/enso.alumnes-monlau.com   # misma ruta que el host (config cacheada)
+    volumes:
+      - .:/var/www/vhosts/alumnes-monlau.com/enso.alumnes-monlau.com
+    ports:
+      - "127.0.0.1:8080:8080"   # público solo vía nginx /reverb/
+    restart: unless-stopped
+    networks:
+      - laravel
+    environment:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      CACHE_STORE: file
+      REVERB_HOST: 0.0.0.0
+      REVERB_PORT: 8080
+
+  insight-service:
+    build:
+      context: ./services/insight-service
+    ports:
+      - "127.0.0.1:8001:8000"   # solo Laravel/cola en el host
+    volumes:
+      - ./services/insight-service/app:/app
+    restart: unless-stopped
+    networks:
+      - laravel
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      DB_HOST: host.docker.internal
+      DB_PORT: 5432
+      DB_DATABASE: enso
+      DB_USERNAME: ensodb
+
+networks:
+  laravel:
+    driver: bridge
